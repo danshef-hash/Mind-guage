@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>מכויל — כיול, זיכרון וחשיבה</title>
+<title>Mind Gauge</title>
 <meta name="description" content="אימון יומי לכיול ביטחון, זיכרון לטווח קצר וארוך, וחשיבה הסתברותית. עובד גם בלי אינטרנט.">
 <meta name="theme-color" content="#0a1830">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="מכויל">
+<meta name="apple-mobile-web-app-title" content="Mind Gauge">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -2425,7 +2425,7 @@ function render() {
   var n = $(".needle"); if (n) requestAnimationFrame(function () { requestAnimationFrame(function () { n.style.transform = "rotate(" + n.dataset.deg + "deg)"; }); });
 }
 function dateLine() { var d = new Date(); return HEB_DAYS_L[d.getDay()] + ", " + d.getDate() + " " + HEB_MONTHS[d.getMonth()]; }
-function topBar() { return '<header class="top">' + MARK + '<div><h1>מכויל</h1><div class="sub">' + dateLine() + '</div></div><span class="sp"></span><button class="icon-btn" type="button" data-a="settings" aria-label="הגדרות">' + ic("gear") + "</button></header>"; }
+function topBar() { return '<header class="top">' + MARK + '<div><h1>Mind Gauge</h1><div class="sub">' + dateLine() + '</div></div><span class="sp"></span><button class="icon-btn" type="button" data-a="settings" aria-label="הגדרות">' + ic("gear") + "</button></header>"; }
 function signed(v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)); }
 function figsRow(o) {
   return '<div class="figs"><div><b>' + (o.nr ? pct(o.rate) : "—") + '</b><span>פגיעה בטווחי 90%</span></div><div><b>' + (o.np ? "<bdi>" + pct(o.meanP) + "</bdi>" : "—") + '</b><span>ביטחון ממוצע</span></div><div><b>' + (o.np ? pct(o.acc) : "—") + "</b><span>דיוק בפועל</span></div></div>";
@@ -2597,7 +2597,7 @@ function askExit() {
 }
 function openSettings() {
   openSheet('<h3>הגדרות</h3><button class="toggle" type="button" role="switch" aria-checked="' + (!!ST.set.haptic) + '" data-hap><span><b style="display:block;font-weight:600">רטט במשוב</b><span style="color:var(--mute);font-size:14px">רטט קצר בתשובה נכונה ושגויה, במכשירים שתומכים</span></span><span class="sw"></span></button>' +
-    '<div style="border-top:1px solid var(--rule);padding-top:14px;margin-top:4px"><h3 style="font-size:17px">על האפליקציה</h3><p>מכויל מאמן שלוש יכולות: <b>כיול</b> (לדעת כמה אתם יודעים), <b>זיכרון</b> (קידוד ושליפה, בשיטות שנבדקו במחקר) ו<b>חשיבה</b> (הסתברות, הטיות וסיבתיות). ההסברים מבוססים על מחקרים מוכרים, ובכל מקום שבו המחקר מוגבל או שנוי במחלוקת, זה כתוב במפורש.</p>' +
+    '<div style="border-top:1px solid var(--rule);padding-top:14px;margin-top:4px"><h3 style="font-size:17px">על האפליקציה</h3><p><bdi>Mind Gauge</bdi> מאמנת שלוש יכולות: <b>כיול</b> (לדעת כמה אתם יודעים), <b>זיכרון</b> (קידוד ושליפה, בשיטות שנבדקו במחקר) ו<b>חשיבה</b> (הסתברות, הטיות וסיבתיות). ההסברים מבוססים על מחקרים מוכרים, ובכל מקום שבו המחקר מוגבל או שנוי במחלוקת, זה כתוב במפורש.</p>' +
     '<p>האפליקציה עובדת גם בלי אינטרנט. הנתונים נשמרים רק במכשיר הזה. עובדות שמשתנות עם הזמן (כמו מספרי משתמשים או שיאים) מסומנות לפי השנה שבה נכונו.</p><p style="font-size:13px;color:var(--dim)">גרסה ' + APP_VERSION + "</p></div>" +
     '<button class="btn wide soft" type="button" data-sx>סגירה</button>');
 }
@@ -2625,7 +2625,7 @@ var IMPORTED = null;
 function doExport() {
   try {
     var blob = new Blob([JSON.stringify(ST)], { type: "application/json" }), a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "mekuyal-backup-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click();
+    a.href = URL.createObjectURL(blob); a.download = "mind-gauge-backup-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   } catch (e) { toastSheet("הייצוא לא הצליח", "הדפדפן לא אפשר להוריד את הקובץ. נסו שוב מדפדפן Chrome."); }
 }
@@ -2636,7 +2636,7 @@ function doImport() {
     r.onload = function () {
       try { var d = JSON.parse(r.result); if (!d || d.v !== 1 || !Array.isArray(d.log)) throw 0; IMPORTED = d;
         openSheet("<h3>לייבא את הגיבוי?</h3><p>בגיבוי יש " + d.log.length + ' תשובות. הנתונים הנוכחיים במכשיר יוחלפו בנתוני הגיבוי.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn" type="button" data-iconf>לייבא</button></div>');
-      } catch (e) { toastSheet("הקובץ לא נקרא", "זה לא נראה כמו קובץ גיבוי של מכויל. בחרו קובץ שנוצר בכפתור ״ייצוא״."); }
+      } catch (e) { toastSheet("הקובץ לא נקרא", "זה לא נראה כמו קובץ גיבוי של <bdi>Mind Gauge</bdi>. בחרו קובץ שנוצר בכפתור ״ייצוא״."); }
     };
     r.readAsText(f);
   };
@@ -2645,7 +2645,7 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.06";
+var APP_VERSION = "2026.12.06b";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
