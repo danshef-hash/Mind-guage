@@ -350,6 +350,33 @@ async def main():
             st = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
             check("word list length is saved", (st["mem"]["words"][-1] or {}).get("n") in (9, 12, 15, 18, 21))
 
+            # multiple choice with confidence: four numeric options, the right one marked, answers logged with their confidence
+            await prac("cal", "mcq")
+            check("multiple choice: four options", await pg.locator("#playBody .opts [data-oi]").count() == 4)
+            await pg.locator("#playBody [data-oi]").first.click(); await pg.wait_for_timeout(200)
+            check("multiple choice: confidence from 25% after choosing", await pg.locator("#playBody [data-ci]").count() == 5 and "25%" in await pg.locator("#playBody [data-ci]").first.inner_text())
+            await pg.locator("#playBody [data-ci]").nth(1).click(); await pg.wait_for_timeout(300)
+            check("multiple choice: the right option is marked after answering", await pg.locator("#playBody .opt.right").count() == 1)
+            await pg.locator("#playBody [data-next]").first.click(); await pg.wait_for_timeout(300)
+            check("practice run completes: mcq", await drive(pg))
+            # pastcasting: dated question, yes/no and confidence; "I remember" swaps the question without scoring
+            await prac("cal", "past")
+            check("pastcasting: the question shows its date", "נכון ל" in await pg.locator("#playBody .asof").inner_text())
+            n0 = len(json.loads(await pg.evaluate("localStorage.getItem('mg1')"))["log"]); q0 = await pg.locator("#playBody .qtext").inner_text()
+            await pg.locator("#playBody [data-known]").click(); await pg.wait_for_timeout(300)
+            n1 = len(json.loads(await pg.evaluate("localStorage.getItem('mg1')"))["log"]); q1 = await pg.locator("#playBody .qtext").inner_text()
+            check("pastcasting: 'I remember what happened' brings another question and scores nothing", n1 == n0 and q1 != q0 and await pg.locator("#playBody [data-known]").count() == 1)
+            check("practice run completes: past", await drive(pg))
+            st = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+            Q = [e for e in st["log"] if e.get("k") == "q"]; PCs = [e for e in st["log"] if e.get("k") == "p" and e.get("s") == "past"]
+            check("multiple choice answers are logged with confidence, topic and question", len(Q) >= 8 and all(e.get("n") == 4 and e.get("p") in (.25, .5, .7, .9, .99) and isinstance(e.get("i"), int) and e.get("s") in ("il", "sci", "world", "tech", "body", "life") for e in Q), len(Q))
+            check("pastcasting answers are logged as true/false forecasts", len(PCs) >= 4 and all(isinstance(e.get("i"), int) and e.get("p") >= .5 and e.get("ok") in (0, 1) for e in PCs), len(PCs))
+            check("pastcasting questions are marked as seen", len(st["seen"].get("pc", [])) >= 5)
+            check("saved fingerprints include the pastcasting bank", "pc" in st.get("ix", {}))
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+            check("progress shows the multiple choice card", await pg.locator(".card h3", has_text="בחירה מרובה עם ביטחון").count() == 1)
+
             await pg.goto(URL); await pg.wait_for_timeout(500)
             await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
             go = pg.locator('[data-a="daily"]')

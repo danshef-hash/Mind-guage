@@ -52,7 +52,9 @@ D.RANGE.forEach(function (r, i) { if ([1, 2, 3].indexOf(difR(i)) < 0) noDiff.pus
 D.BIN.forEach(function (b, i) { if ([1, 2, 3].indexOf(difB(i)) < 0) noDiff.push("B" + i); if (!(b[6] || D.SRC_B[i])) noSrc.push("B" + i); });
 check("every bank item has a difficulty 1-3", noDiff.length === 0, noDiff.slice(0, 20).join(" "));
 check("every bank item has a search term", noSrc.length === 0, noSrc.slice(0, 20).join(" "));
-check("every thinking question has a difficulty 1-3", D.DIFF_T.length === D.THINK.length && /^[123]+$/.test(D.DIFF_T), D.DIFF_T.length + "/" + D.THINK.length);
+/* older thinking questions take their difficulty from DIFF_T by position, newer ones carry their own "d" */
+var noDT = D.THINK.map(function (t, i) { return [1, 2, 3].indexOf(t.d || +D.DIFF_T.charAt(i)) >= 0 ? -1 : i; }).filter(function (i) { return i >= 0; });
+check("every thinking question has a difficulty 1-3", !noDT.length && /^[123]+$/.test(D.DIFF_T) && D.DIFF_T.length <= D.THINK.length, noDT.slice(0, 8).join(","));
 check("famous riddles list points at real questions", D.FAMOUS_T.every(function (i) { return D.THINK[i]; }));
 D.STORIES.forEach(function (s, i) {
   check("story " + i + " has 4 questions", s.q.length === 4);
@@ -164,8 +166,9 @@ var dLow = meanDiff(0), dHigh = meanDiff(1);
 check("thinking: weak recent answers bring easier questions than strong ones", dHigh - dLow >= .3, dLow.toFixed(2) + " vs " + dHigh.toFixed(2));
 tx.ST.log = []; tx.ST.seen = {};
 var famIn = 0, bankN = 0, genN = 0, allN = 0, trapIdx = D.THINK.map(function (t, i) { return t.t === "trap" ? i : -1; }).filter(function (i) { return i >= 0; });
-var famBase = trapIdx.filter(function (i) { return D.FAMOUS_T.indexOf(i) >= 0; }).length / trapIdx.length;
-for (var r3 = 0; r3 < 400; r3++) tx.nThink("trap", 6).forEach(function (s) { allN++; if (s.gen) genN++; else { bankN++; if (D.FAMOUS_T.indexOf(s.i) >= 0) famIn++; } });
+function isFam(i) { return D.FAMOUS_T.indexOf(i) >= 0 || !!D.THINK[i].f; }
+var famBase = trapIdx.filter(isFam).length / trapIdx.length;
+for (var r3 = 0; r3 < 400; r3++) tx.nThink("trap", 6).forEach(function (s) { allN++; if (s.gen) genN++; else { bankN++; if (isFam(s.i)) famIn++; } });
 check("thinking: famous riddles come up less often than their share of the bank", famIn / bankN <= famBase * .8, Math.round(famIn / bankN * 100) + "% vs " + Math.round(famBase * 100) + "%");
 check("thinking: about 3 in 10 trap questions are generated (20%-40%)", genN / allN >= .2 && genN / allN <= .4, Math.round(genN / allN * 100) + "%");
 
@@ -323,6 +326,60 @@ D.RANGE.forEach(function (r, i) {
 });
 check("range questions: no explanation gives a different number than the answer", !numBad.length, numBad.slice(0, 6).join(","));
 
+/* ---------- pastcasting: real questions, as they looked on a date ---------- */
+var PST = ctx.PAST, PCAT = ctx.PAST_CATS, pBad = [], pYes = 0, pHind = [];
+PST.forEach(function (p, i) {
+  var dy = +String(p.d).slice(0, 4);
+  if (!PCAT[p.c] || !/^20\d\d-(0[1-9]|1[0-2])$/.test(p.d) || (p.y !== 0 && p.y !== 1) || !/\?$/.test(p.q) || !p.x || !p.e || (p.m != null && typeof p.m !== "string") || dy >= Y) pBad.push(i);
+  if (p.y) pYes++;
+  /* no hindsight: the background mentions no year more than two years after its date, and the question asks about its own time or later */
+  var xy = (p.x.match(/\b(19|20)\d\d\b/g) || []).map(Number), qy = (p.q.match(/\b(19|20)\d\d\b/g) || []).map(Number);
+  if (xy.some(function (y) { return y > dy + 2; }) || (qy.length && !qy.some(function (y) { return y >= dy; }))) pHind.push(i);
+});
+check("pastcasting: every item has a topic, a date, a yes/no outcome, a background and an explanation", !pBad.length, pBad.slice(0, 6).join(","));
+check("pastcasting: at least 60 questions", PST.length >= 60, PST.length);
+check("pastcasting: questions are unique by date and wording", dups(PST.map(function (p) { return p.d + "|" + p.q; })).length === 0);
+check("pastcasting: outcomes are balanced (35%-65% yes)", pYes / PST.length >= .35 && pYes / PST.length <= .65, Math.round(pYes / PST.length * 100) + "%");
+check("pastcasting: no background looks past its own date", !pHind.length, pHind.slice(0, 6).join(","));
+check("pastcasting: every topic is used", Object.keys(PCAT).every(function (c) { return PST.some(function (p) { return p.c === c; }); }));
+
+/* ---------- multiple choice with confidence, made from range questions ---------- */
+var choiceSrc = fs.readFileSync(path.join(SRC, "choice.js"), "utf8");
+vm.runInContext(["fmtAns", "shuffle"].map(function (n) { return grab(core, n); }).join("\n") + "\n" + ["sigOf", "roundSig", "mcqOpts"].map(function (n) { return grab(choiceSrc, n); }).join("\n") +
+  "\nthis.MC = { mcqOpts: mcqOpts, roundSig: roundSig, sigOf: sigOf };", ix);
+var MC = ix.MC, mcOK = 0, mcBad = [], mcPos = [0, 0, 0, 0], mcN = 0, mcExact = 0;
+function sigN(v) { return MC.sigOf(v); }
+D.RANGE.forEach(function (r, i) {
+  var any = false;
+  for (var k = 0; k < 6; k++) {
+    var o = MC.mcqOpts(r, i); if (!o) continue; any = true; mcN++;
+    var acc = RW.accOf(i), pos = o.indexOf(r[2]);
+    if (o.length !== 4 || pos < 0 || dups(o.map(String)).length || o.some(function (v, j) { return v < r[4] || v > r[5] || (j && v <= o[j - 1]) || (v !== r[2] && acc && v >= acc[0] && v <= acc[1]); })) mcBad.push(i);
+    mcPos[pos]++;
+    var sg = o.map(sigN), mx = Math.max.apply(null, sg); if (sg[pos] === mx && sg.filter(function (x) { return x === mx; }).length === 1 && r[6] !== "y") mcExact++;
+  }
+  if (any) mcOK++;
+});
+check("multiple choice: most range questions can be asked this way (>= 90%)", mcOK / D.RANGE.length >= .9, Math.round(mcOK / D.RANGE.length * 100) + "%");
+check("multiple choice: four distinct options in order, inside the scale, wrong ones outside the accepted range", !mcBad.length, mcBad.slice(0, 6).join(","));
+check("multiple choice: the right answer's place is close to even (each 18%-32%)", mcPos.every(function (c) { return c / mcN >= .18 && c / mcN <= .32; }), mcPos.map(function (c) { return Math.round(c / mcN * 100) + "%"; }).join(" "));
+check("multiple choice: the right answer is rarely the only 'exact looking' number (<= 30%)", mcExact / mcN <= .3, Math.round(mcExact / mcN * 100) + "%");
+var gameSrc = fs.readFileSync(path.join(SRC, "game.js"), "utf8"), gx = { Math: Math };
+vm.createContext(gx); vm.runInContext(grab(gameSrc, "calPts") + "\nthis.calPts = calPts;", gx);
+check("multiple choice points: a 25% guess scores 0 either way, 99% right scores near 25, 99% wrong is negative",
+  gx.calPts({ k: "q", p: .25, ok: 1, n: 4 }) === 0 && gx.calPts({ k: "q", p: .25, ok: 0, n: 4 }) === 0 && gx.calPts({ k: "q", p: .99, ok: 1, n: 4 }) >= 24 && gx.calPts({ k: "q", p: .99, ok: 0, n: 4 }) < -20);
+/* expected points are highest when the stated confidence is the true chance of being right (a proper score) */
+var properOK = [.25, .5, .7, .9].every(function (q) {
+  function ev(p) { return q * gx.calPts({ k: "q", p: p, ok: 1, n: 4 }) + (1 - q) * gx.calPts({ k: "q", p: p, ok: 0, n: 4 }); }
+  return [.25, .5, .7, .9, .99].every(function (p) { return ev(q) >= ev(p) - 1; });
+});
+check("multiple choice points: honest confidence earns the most on average", properOK);
+var idsSrc = fs.readFileSync(path.join(SRC, "ids.js"), "utf8"), lb = { CATS: D.CATS };
+vm.createContext(lb); vm.runInContext(grab(idsSrc, "logBank") + "\nthis.logBank = logBank;", lb);
+check("saved answers point at the right bank: multiple choice at range questions, pastcasting at its own bank",
+  lb.logBank({ k: "q", s: "sci", i: 3 }) === "r" && lb.logBank({ k: "p", s: "past", i: 2 }) === "pc" && lb.logBank({ k: "p", s: "sci", i: 2 }) === "b" && lb.logBank({ k: "p", s: "own", i: 2 }) === null);
+
+if (process.env.MCSTAT) console.log("mcq ok " + Math.round(mcOK / D.RANGE.length * 100) + "% pos " + mcPos.join("/") + " exact " + Math.round(mcExact / mcN * 100) + "%");
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");
 console.log("thinking longest " + Math.round(tl * 100) + "%, lessons " + Math.round(ll * 100) + "%, stories " + Math.round(sl * 100) + "%, scale middle " + Math.round(mid * 100) + "%, true shown " + Math.round(tr / tot * 100) + "%");
 console.log("generated longest " + Math.round(gLong / gUniq * 100) + "%, famous shown " + Math.round(famIn / bankN * 100) + "% (bank " + Math.round(famBase * 100) + "%), generated " + Math.round(genN / allN * 100) + "%, level effect " + dLow.toFixed(2) + " → " + dHigh.toFixed(2));

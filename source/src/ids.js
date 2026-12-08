@@ -9,7 +9,7 @@
    Rewording a question changes it: put the old and the new wording in ITEM_ALIAS (data_fixes.js) so its history follows.
    States saved before fingerprints existed (up to v3.5) are read with IX_BASE, the order of the v3.5 content.
    CONTENT_FIXES (data_fixes.js) corrects past answers once, when a question's answer was wrong or it was ambiguous. */
-var IX_V = 1, IX_BANKS = ["r", "b", "th", "f", "st", "by"];
+var IX_V = 1, IX_BANKS = ["r", "b", "th", "f", "st", "by", "pc"];
 
 function fpOf(s) {
   s = String(s == null ? "" : s).toLowerCase().replace(/[^0-9a-zא-ת]/g, "");
@@ -23,10 +23,11 @@ function ixItemText(bank, it) {
   if (bank === "f") return it.q;
   if (bank === "st") return it.t;
   if (bank === "by") return it.t + "|" + it.x;
+  if (bank === "pc") return it.d + "|" + it.q;
   return "";
 }
 function ixBlockText(bl) { return bl[0] + "|" + (typeof bl[1] === "string" ? bl[1] : JSON.stringify(bl[1])); }
-function ixBank(bank) { return { r: RANGE, b: BIN, th: THINK, f: FERMI, st: STORIES, by: BAYES }[bank] || []; }
+function ixBank(bank) { return { r: RANGE, b: BIN, th: THINK, f: FERMI, st: STORIES, by: BAYES, pc: PAST }[bank] || []; }
 
 /* fingerprints of the content this app ships: arrays per bank, per lesson, and the packed form kept in saved states */
 var IX_CUR = null;
@@ -58,8 +59,9 @@ function ixMove(m, i) { if (!m) return i; i = +i; return i >= 0 && i < m.length 
 /* which bank a logged answer's "i" points into */
 function logBank(e) {
   if (!e || e.i == null) return null;
-  if ((e.k === "r" || e.k === "s") && CATS[e.s]) return "r";
+  if ((e.k === "r" || e.k === "s" || e.k === "q") && CATS[e.s]) return "r";
   if (e.k === "p" && CATS[e.s]) return "b";
+  if (e.k === "p" && e.s === "past") return "pc";
   if (!e.g && (e.k === "t" || (e.k === "p" && e.s === "think"))) return "th";
   return null;
 }

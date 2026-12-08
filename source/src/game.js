@@ -14,10 +14,16 @@ function calPts(e) {
     var k = e.ps.length, bs = 0; e.ps.forEach(function (p, i) { var o = i === e.j ? 1 : 0; bs += (p - o) * (p - o); });
     return Math.round(25 * (1 - bs / (1 - 1 / k)));
   }
+  if (e.k === "q" && e.p != null) {
+    /* multiple choice: the confidence goes to the chosen option and the rest is spread evenly over the others.
+       The multi-category Brier score of that forecast, rescaled like the probability split: 25 for all-in and right, 0 for a guess */
+    var n = e.n || 4, r = (1 - e.p) / (n - 1), q = e.ok ? (1 - e.p) * (1 - e.p) + (n - 1) * r * r : e.p * e.p + (1 - r) * (1 - r) + (n - 2) * r * r;
+    return Math.round(25 * (1 - q / (1 - 1 / n)));
+  }
   return 0;
 }
 function xpOf(e) {
-  if (e.k === "p" || e.k === "r" || e.k === "s") return 5 + Math.max(0, Math.round(calPts(e) / 5));
+  if (e.k === "p" || e.k === "r" || e.k === "s" || e.k === "q") return 5 + Math.max(0, Math.round(calPts(e) / 5));
   if (e.k === "t") return e.ok ? 7 : 4;
   if (e.k === "b") return 5 + Math.max(0, Math.round((25 - Math.min(25, e.err)) / 5));
   return 0;

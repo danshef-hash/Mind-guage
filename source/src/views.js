@@ -4,7 +4,7 @@ function catOK(arr) { var c = catsOn(); return function (i) { return c.indexOf(a
    and traps about 3 in 10 generated with fresh numbers (gen.js) */
 function nThink(t, n) {
   var lv = thinkLevel(t), m = 0, k, out;
-  function fam(i) { return FAMOUS_T.indexOf(i) >= 0; }
+  function fam(i) { return FAMOUS_T.indexOf(i) >= 0 || !!THINK[i].f; }
   function bank(c) {
     return pickWeighted("th", THINK.length, c, function (i) { return THINK[i].t === t; },
       function (i) { var d = thinkDiff(i) - lv; return Math.exp(-d * d / 1.1) * (fam(i) ? .45 : 1); },
@@ -23,6 +23,8 @@ var PR = {
   levels: { t: "טווחים ברמות שונות", d: "טווחים של 50%, 80% ו-90%: כל רמה דורשת רוחב אחר", ic: "levels", sec: "cal", b: function () { var lv = shuffle([.5, .5, .5, .8, .8, .8, .9, .9, .9]); return pickBank("r", 9).map(function (i, k) { return { type: "rng", i: i, c: lv[k] }; }); } },
   spies: { t: "חלוקת הסתברות", d: "מחלקים 100% בין חמישה מקטעים של תשובות אפשריות", ic: "spies", sec: "cal", b: function () { return pickBank("r", 6).map(function (i) { return { type: "spies", i: i }; }); } },
   bin: { t: "נכון או לא, עם ביטחון", d: "טענה, תשובה, ואחוז ביטחון מ-50 עד 99", ic: "bin", sec: "cal", b: function () { return pickBank("b", 10).map(function (i) { return { type: "bin", i: i }; }); } },
+  mcq: { t: "בחירה מרובה, עם ביטחון", d: "ארבע תשובות מספריות, ואחוז ביטחון מ-25 עד 99", ic: "mcq", sec: "cal", b: function () { return pickBank("r", 8, mcqOK).map(function (i) { return { type: "mcq", i: i }; }); } },
+  past: { t: "תחזיות לאחור", d: "אירועים אמיתיים שכבר הוכרעו: מה הייתם צופים אז, ובאיזה ביטחון?", ic: "past", sec: "cal", b: function () { return pickFrom("pc", PAST.length, 5).map(function (i) { return { type: "past", i: i }; }); } },
   per: { t: "תפיסה", d: "נקודות, קווים וזוויות: כיול בלי שום ידע", ic: "per", sec: "cal", b: function () { return shuffle(["dots", "lines", "angle", "lines", "dots", "angle"]).map(function (t) { return { type: t }; }); } },
   time: { t: "תחושת זמן", d: "כמה זמן עבר? טווח של 90%", ic: "time", sec: "cal", b: function () { return [1, 2, 3, 4].map(function () { return { type: "time" }; }); } },
   selfpred: { t: "ניבוי עצמי", d: "נבאו בכמה מתוך 5 טענות תצדקו", ic: "target", sec: "cal", b: function () { var s = [{ type: "selfpred" }]; pickBank("b", 5).forEach(function (i) { s.push({ type: "bin", i: i, sp: 1 }); }); s.push({ type: "selfres" }); return s; } },
@@ -65,6 +67,9 @@ function buildDaily() {
     return d % 3 === 2 ? { type: "spies", i: ri } : d % 3 === 1 ? { type: "rng", i: ri, c: pick([.5, .8]) } : { type: "rng", i: ri };
   }), BS = b.map(function (bi) { return { type: "bin", i: bi }; }), K = [];
   while (RS.length || BS.length) { if (RS.length) K.push(RS.shift()); if (BS.length) K.push(BS.shift()); }
+  /* every third day one 90% range comes as multiple choice, and every other day one pastcasting question joins */
+  if (d % 3 === 0) for (var q = 0; q < K.length; q++) if (K[q].type === "rng" && !K[q].c && mcqOK(K[q].i)) { K[q] = { type: "mcq", i: K[q].i }; break; }
+  if (d % 2 === 1 && PAST.length) K.push({ type: "past", i: pickFrom("pc", PAST.length, 1)[0] });
   K.splice(Math.min(2, K.length), 0, { type: pick(["dots", "lines", "angle", "time"]) });
   K.forEach(function (s) { steps.push(s); });
   if (drill !== "story") steps.push(drill === "digits" ? { type: "digits", mode: d % 2 ? "b" : "f" } : { type: drill });
@@ -141,7 +146,7 @@ VIEWS.cal = function () {
   var o = calc(ST.log.filter(function (e) { return e.s !== "think"; })), cats = catsOn();
   var h = topBar() + '<h2 class="page-h">כיול</h2><p class="page-p">לדעת כמה אתם יודעים. התרגולים כאן בודקים את ההתאמה בין הביטחון שלכם לבין המציאות, לא את כמות הידע. גם ״אין לי מושג״ יכול להיות תשובה מכוילת.</p>';
   h += '<div class="hero" style="padding:4px 14px 14px">' + figsRow(o).replace('class="figs"', 'class="figs" style="border-top:0"') + "</div>";
-  h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["range", "bin", "levels", "spies", "per", "time", "selfpred"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") + "</div>";
+  h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["range", "bin", "mcq", "levels", "spies", "past", "per", "time", "selfpred"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") + "</div>";
   var openP = (ST.preds || []).filter(function (p) { return p.res == null; }).length, openT = (ST.plans || []).filter(function (p) { return p.act == null; }).length;
   h += '<h2 class="sec">מהחיים ועם חברים</h2><div class="rows">' + row("journal", "", "journal", "יומן התחזיות שלי", "תחזיות על החיים, לפי תחום, עם אחוז. כשמכריעים, הן נכנסות לגרף הכיול", openP ? openP + " פתוחות" : "") +
     row("plan", "", "time", "הערכות זמן למשימות", "טווח של 80% לפני שמתחילים, והזמן האמיתי בסוף", openT ? openT + " פתוחות" : "") +
@@ -178,13 +183,13 @@ VIEWS.prog = function () {
     (o.np >= 3 ? '<div class="chart">' + calChartSVG(o) + '</div><button class="link" type="button" data-a="tbl">להציג כטבלה</button><div data-tbl hidden><table class="tbl"><thead><tr><th>ביטחון</th><th>תשובות</th><th>צדקתם</th><th>טווח סביר</th></tr></thead><tbody>' +
       o.bins.map(function (b) { return "<tr><td>" + b.lab + "</td><td>" + b.n + "</td><td>" + (b.n ? pct(b.acc) : "—") + "</td><td>" + (b.n ? "<bdi>" + pct(b.lo) + "–" + pct(b.hi) + "</bdi>" : "—") + "</td></tr>"; }).join("") + "</tbody></table></div>"
       : '<div class="empty">ענו על כמה שאלות ״נכון או לא״ והגרף יופיע כאן.</div>') + "</div>";
-  h += discCard(o) + diffCard() + levelsCard(o) + spiesCard();
+  h += discCard(o) + diffCard() + levelsCard(o) + spiesCard() + mcqCard();
   h += '<div class="card"><h3>המספרים</h3><p class="cap">ביטחון יתר כולל: ההפרש בין הביטחון שהצהרתם לבין מה שקרה, בנקודות אחוז. היעד: קרוב ל-0.</p><div class="kv">' +
     "<div><b class='ltr'>" + (o.oc != null ? signed(o.oc) : "—") + "</b><span>ביטחון יתר כולל</span></div>" +
     "<div><b>" + (o.n90 ? pct(o.rate) : "—") + "</b><span>פגיעה בטווחי 90% (" + o.n90 + ")</span></div>" +
     "<div><b class='ltr'>" + (o.np ? o.brier.toFixed(3) : "—") + "</b><span>ציון Brier (נמוך = טוב)</span></div>" +
     "<div><b class='ltr'>" + (o.np ? signed(o.skill * 100) + "%" : "—") + "</b><span>מדד מיומנות מול ״תמיד 50%״</span></div></div></div>";
-  var rows = Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }).concat([["per", "תפיסה"], ["time", "תחושת זמן"], ["fermi", "הערכות פרמי"], ["own", "תחזיות אישיות"], ["plan", "הערכות זמן למשימות"]]).map(function (c) {
+  var rows = Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }).concat([["per", "תפיסה"], ["time", "תחושת זמן"], ["fermi", "הערכות פרמי"], ["past", "תחזיות לאחור"], ["own", "תחזיות אישיות"], ["plan", "הערכות זמן למשימות"]]).map(function (c) {
     var x = calc(ST.log.filter(function (e) { return e.s === c[0]; }));
     var tip = "<b>" + c[1] + "</b>" + (x.nr ? "טווחים: " + pct(x.rateAll) + " בפנים (" + x.nr + "), יעד " + pct(x.target) : "") + (x.nr && x.np ? "<br>" : "") + (x.np ? "ביטחון " + pct(x.meanP) + ", דיוק " + pct(x.acc) + " (" + x.np + ")" : "");
     return { lab: c[1], v: x.n >= 4 ? x.oc : null, tip: tip };

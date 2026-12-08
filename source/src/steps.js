@@ -737,7 +737,7 @@ function finishRun() {
   var P = res.filter(function (r) { return r.k === "p"; }), R = res.filter(function (r) { return r.k === "r"; }),
     T = res.filter(function (r) { return r.k === "t" || (r.k === "p" && r.s === "think"); }), M = res.filter(function (r) { return r.k === "m"; }),
     S = res.filter(function (r) { return r.k === "srs"; });
-  var calList = res.filter(function (r) { return (r.k === "p" || r.k === "r") && r.s !== "think"; }).map(function (r) { return { k: r.k, p: r.p, ok: r.ok ? 1 : 0, c: r.c }; }),
+  var calList = res.filter(function (r) { return (r.k === "p" || r.k === "r" || r.k === "q") && r.s !== "think"; }).map(function (r) { return { k: r.k, p: r.p, ok: r.ok ? 1 : 0, c: r.c }; }),
     SP = res.filter(function (r) { return r.k === "s"; });
   var cs = calc(calList), lines = [];
   var CP = P.filter(function (r) { return r.s !== "think"; });
@@ -748,6 +748,8 @@ function finishRun() {
     if (lk.length === 1) lines.push([lk[0] === "90" ? "טווחים שפגעו" : "טווחים של " + lk[0] + "% שפגעו", lvs[lk[0]][0] + " מתוך " + lvs[lk[0]][1]]);
     else lk.forEach(function (c) { lines.push(["טווחים של " + c + "% שפגעו", lvs[c][0] + " מתוך " + lvs[c][1] + " (היעד: " + c + "%)"]); });
   }
+  var QQ = res.filter(function (r) { return r.k === "q"; });
+  if (QQ.length) lines.push(["בחירה מרובה: ביטחון מול דיוק", "<bdi>" + pct(mean(QQ.map(function (r) { return r.p; }))) + "</bdi> מול <bdi>" + pct(mean(QQ.map(function (r) { return r.ok ? 1 : 0; }))) + "</bdi>"]);
   if (SP.length) lines.push(["חלוקות הסתברות: ממוצע למקטע הנכון", "<bdi>" + Math.round(mean(SP.map(function (r) { return r.pj; }))) + "%</bdi>"]);
   if (T.length) lines.push(["שאלות חשיבה", T.filter(function (r) { return r.ok; }).length + " מתוך " + T.length]);
   M.forEach(function (m) { lines.push([m.label, m.val]); });

@@ -143,7 +143,7 @@ var LAST_CP = null;
 function logAns(e) {
   e.t = Date.now();
   var cp = null;
-  if (e.k === "p" || e.k === "r" || e.k === "s") { cp = calPts(e); e.cp = cp; if (RUN) RUN.cp = (RUN.cp || 0) + cp; }
+  if (e.k === "p" || e.k === "r" || e.k === "s" || e.k === "q") { cp = calPts(e); e.cp = cp; if (RUN) RUN.cp = (RUN.cp || 0) + cp; }
   LAST_CP = cp;
   ST.log.push(e);
   award(xpOf(e));
@@ -190,8 +190,8 @@ function pickWeighted(bankKey, len, n, ok, wf, keepP) {
 function flagged(bank, i) { return !!(ST.flags && ST.flags[bank] && ST.flags[bank].indexOf(i) >= 0); }
 function bankOK(bank) { var arr = bank === "r" ? RANGE : BIN, c = catsOn(), res = benchReserved(bank); return function (i) { return c.indexOf(arr[i][0]) >= 0 && !flagged(bank, i) && !res[i]; }; }
 /* unseen first, then by difficulty: a target level (adaptive, easy, hard) or an even mix of all three */
-function pickBank(bank, n) {
-  var arr = bank === "r" ? RANGE : BIN, ok = bankOK(bank), mode = ST.set.diff || "auto", i;
+function pickBank(bank, n, filt) {
+  var arr = bank === "r" ? RANGE : BIN, ok0 = bankOK(bank), ok = filt ? function (x) { return ok0(x) && filt(x); } : ok0, mode = ST.set.diff || "auto", i;
   var seen = ST.seen[bank] || (ST.seen[bank] = []), pool = [];
   for (i = 0; i < arr.length; i++) if (ok(i) && seen.indexOf(i) < 0) pool.push(i);
   if (pool.length < n) {
@@ -258,8 +258,11 @@ function wilson(k, n, z) {
 }
 function rngLevel(e) { return e.c || .9; }
 function calc(list) {
-  var P = list.filter(function (e) { return e.k === "p"; }), R = list.filter(function (e) { return e.k === "r"; });
-  var o = { np: P.length, nr: R.length, bins: [] };
+  var P = list.filter(function (e) { return e.k === "p"; }), R = list.filter(function (e) { return e.k === "r"; }), Q = list.filter(function (e) { return e.k === "q"; });
+  var o = { np: P.length, nr: R.length, nq: Q.length, bins: [] };
+  /* multiple choice with confidence: confidence can be below 50% (25% is a guess among 4), so these answers stay out of the
+     true/false bins and Brier score, and count in overconfidence as mean confidence minus the share answered right */
+  if (Q.length) { o.qMeanP = mean(Q.map(function (e) { return e.p; })); o.qAcc = mean(Q.map(function (e) { return e.ok ? 1 : 0; })); }
   if (P.length) {
     o.meanP = mean(P.map(function (e) { return e.p; }));
     o.acc = mean(P.map(function (e) { return e.ok ? 1 : 0; }));
@@ -300,8 +303,9 @@ function calc(list) {
   var parts = [], wts = [];
   if (o.np >= 5) { parts.push((o.meanP - o.acc) * 100); wts.push(o.np); }
   if (o.nr >= 5) { parts.push((o.target - o.rateAll) * 100); wts.push(o.nr * 1.5); }
+  if (o.nq >= 5) { parts.push((o.qMeanP - o.qAcc) * 100); wts.push(o.nq); }
   o.oc = parts.length ? sum(parts.map(function (v, i) { return v * wts[i]; })) / sum(wts) : null;
-  o.n = o.np + o.nr;
+  o.n = o.np + o.nr + o.nq;
   return o;
 }
 /* difficulty of a bank item: 1 easy, 2 medium, 3 hard */
@@ -313,7 +317,8 @@ function diffOf(bank, i) {
   return c ? +c : 2;
 }
 /* difficulty of a thinking question from the bank (generated questions carry their own) */
-function thinkDiff(i) { return +DIFF_T.charAt(i) || 2; }
+/* difficulty 1-3 of a bank thinking question: its own "d" (newer items), or DIFF_T by position (older items) */
+function thinkDiff(i) { var it = THINK[i]; return (it && it.d) || +DIFF_T.charAt(i) || 2; }
 /* a search term for checking an item on Wikipedia; "en:" prefix means English Wikipedia */
 function srcOf(bank, i) { var it = bank === "r" ? RANGE[i] : BIN[i]; if (!it) return null; return (bank === "r" ? it[10] : it[6]) || (bank === "r" ? SRC_R : SRC_B)[i] || null; }
 function srcURL(term) { var en = term.indexOf("en:") === 0, q = en ? term.slice(3) : term; return "https://" + (en ? "en" : "he") + ".wikipedia.org/w/index.php?search=" + encodeURIComponent(q); }
@@ -432,6 +437,8 @@ var IC = {
   x: '<path d="M7 7l10 10M17 7L7 17"/>',
   range: '<rect x="2.5" y="8" width="19" height="8" rx="2"/><path d="M6.5 8v3M10.5 8v4.5M14.5 8v3M18.5 8v4.5"/>',
   bin: '<path d="M3.5 8.5l2.8 2.8L11 6.5"/><path d="M14 13.5l6 6M20 13.5l-6 6"/>',
+  mcq: '<circle cx="5.5" cy="6.5" r="2"/><circle cx="5.5" cy="12" r="2"/><circle cx="5.5" cy="17.5" r="2"/><path d="M10.5 6.5h9M10.5 12h9M10.5 17.5h6"/>',
+  past: '<path d="M3.6 12.6A8.5 8.5 0 1 0 6.2 5.8"/><path d="M3.2 4.2v4.6h4.6"/><path d="M12 7.8V12l3 2"/>',
   per: '<circle cx="6" cy="7" r="1.7"/><circle cx="13.5" cy="5" r="1.7"/><circle cx="18.5" cy="10.5" r="1.7"/><circle cx="9.5" cy="13" r="1.7"/><circle cx="15.5" cy="17.5" r="1.7"/><circle cx="6" cy="19" r="1.7"/>',
   time: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2.4M10 2.5h4M12 2.5v3.5"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
