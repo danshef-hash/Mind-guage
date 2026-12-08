@@ -565,6 +565,10 @@ details.more[open] summary::after{transform:rotate(225deg);margin-top:4px}
 .lrn .lkv{grid-template-columns:1fr;margin:8px 0}
 .lrn .lkv>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .lrn .lkv b{font-size:15px;text-align:end}
+.conf .cg button em.mir{display:block;font-style:normal;font-size:12px;color:var(--teal);margin-top:2px;font-weight:600;line-height:1.3}
+.mir-note{font-size:13px;color:var(--mute);margin:8px 2px 0;line-height:1.5}
+.coach{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;line-height:1.55;color:var(--text);background:var(--ink);border:1px solid var(--rule);border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.coach svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--brass)}
 </style>
 </head>
 <body>
@@ -3611,8 +3615,9 @@ function srsValid(id) {
 }
 function srsGrade(id, g) {
   var c = ST.srs[id]; if (!c) return; c.n++;
-  if (g === 2) { c.d = dayNum() + IVL[Math.min(c.s, IVL.length - 1)]; c.s = Math.min(c.s + 1, IVL.length); }
-  else if (g === 1) { c.d = dayNum() + Math.max(1, IVL[Math.max(0, c.s - 1)]); }
+  var m = srsMult(); srsNote(g);
+  if (g === 2) { c.d = dayNum() + Math.max(1, Math.round(IVL[Math.min(c.s, IVL.length - 1)] * m)); c.s = Math.min(c.s + 1, IVL.length); }
+  else if (g === 1) { c.d = dayNum() + Math.max(1, Math.round(IVL[Math.max(0, c.s - 1)] * m)); }
   else { c.s = 1; c.l++; c.d = dayNum() + 1; }
   award(4); save();
 }
@@ -3742,6 +3747,8 @@ function LS() {
   var L = ST.learn;
   if (!L.src) L.src = {}; if (!L.dw) L.dw = {}; if (!L.runs) L.runs = []; if (!L.adj) L.adj = {};
   if (!L.on) L.on = { focus: 1, int: 1 }; if (!L.len) L.len = "auto"; if (!L.rs) L.rs = {};
+  if (L.on.mirror == null) L.on.mirror = 1; if (L.on.coach == null) L.on.coach = 1; if (L.on.think == null) L.on.think = 1; if (L.on.srs == null) L.on.srs = 1;
+  if (!L.srs) L.srs = { n: 0, ok: 0 };
   return L;
 }
 function sigm(x) { return 1 / (1 + Math.exp(-x)); }
@@ -3804,11 +3811,88 @@ function interestScores() {
   Object.keys(CATS).forEach(function (c) { var v = 2 * (L.src[c] || 0) + (L.dw[c] || 0); s[c] = v; tot += v; if (v > mx) mx = v; });
   return { s: s, tot: tot, mx: mx, active: tot >= 6 && mx > 0 };
 }
-/* every topic keeps a weight of at least 1, so variety stays; the most interesting gets up to 1.6 */
+/* every topic keeps a weight of at least 1, so variety stays; the most interesting gets up to 1.6.
+   Topics with few answers get a small extra push, so the app learns about every topic quickly. */
+function topicN(cat) { var A = learnAbility(); return (A.b[cat] ? A.b[cat].n : 0) + (A.r[cat] ? A.r[cat].n : 0); }
 function topicW(cat) {
-  if (!LS().on.int) return 1;
-  var I = interestScores(); if (!I.active) return 1;
-  return 1 + .6 * (I.s[cat] || 0) / I.mx;
+  var w = topicN(cat) < 8 ? 1.3 : 1;
+  if (!LS().on.int) return w;
+  var I = interestScores(); if (!I.active) return w;
+  return w * (1 + .6 * (I.s[cat] || 0) / I.mx);
+}
+
+/* ---------- coaching at the moment of decision ---------- */
+function recentKnow(kind) {
+  var since = LS().rs.focus || 0;
+  return ST.log.filter(function (e) { return (e.t || 0) > since && e.k === kind && CATS[e.s]; }).slice(-400);
+}
+/* how often the user was right at each true/false confidence button */
+function mirrorMap() {
+  if (!LS().on.mirror) return null;
+  var P = recentKnow("p"), m = {};
+  CONF2.forEach(function (c) {
+    var E = P.filter(function (e) { return Math.abs(e.p - c[0]) < .001; });
+    if (E.length >= 5) m[c[0]] = { n: E.length, acc: E.filter(function (e) { return e.ok; }).length / E.length };
+  });
+  return m;
+}
+/* range coach: how much wider the user's ranges would have had to be to hit the target */
+function rangeCoach(c) {
+  var R = recentKnow("r").filter(function (e) { return Math.abs((e.c || .9) - c) < .01 && e.w > .005; });
+  var n = R.length; if (n < 10) return null;
+  var hits = R.filter(function (e) { return e.ok; }).length, rate = hits / n, wi = wilson(hits, n);
+  var o = { n: n, rate: rate, st: c > wi[1] ? "narrow" : c < wi[0] ? "wide" : "ok", f: null };
+  if (o.st === "narrow") {
+    var need = Math.ceil(c * n) - hits, fs = R.filter(function (e) { return !e.ok; }).map(function (e) { return 1 + 2 * (e.d || 0) / e.w; }).sort(function (a, b) { return a - b; });
+    o.f = need <= 0 ? 1 : need <= fs.length ? fs[need - 1] : Infinity;
+  }
+  return o;
+}
+function coachText(c) {
+  if (!LS().on.coach) return "";
+  var o = rangeCoach(c); if (!o || o.st === "ok") return "";
+  var cp = Math.round(c * 100), base = "הטווחים שלכם של <bdi>" + cp + "%</bdi> פגעו ב-<bdi>" + pct(o.rate) + "</bdi> מתוך " + o.n + ". ";
+  if (o.st === "wide") return base + "הם רחבים יותר מהנדרש, ואפשר לצמצם מעט.";
+  var f = o.f === Infinity || o.f > 3 ? "יותר מפי 3" : "בערך פי <bdi>" + (Math.round(o.f * 10) / 10).toFixed(1) + "</bdi>";
+  return base + "לפי התשובות שלכם, טווח רחב " + f + " היה מביא אתכם ל-<bdi>" + cp + "%</bdi>.";
+}
+/* calibration per topic: true/false confidence versus results, and 90% range hits */
+function topicCal(cat) {
+  var since = LS().rs.focus || 0, P = ST.log.filter(function (e) { return (e.t || 0) > since && e.k === "p" && e.s === cat; }).slice(-200);
+  var n = P.length, k = P.filter(function (e) { return e.ok; }).length, mp = n ? mean(P.map(function (e) { return e.p; })) : 0, wi = wilson(k, n);
+  return { n: n, acc: n ? k / n : 0, mp: mp, st: n < 10 ? "few" : mp > wi[1] ? "over" : mp < wi[0] ? "under" : "ok", gap: n ? Math.round((mp - k / n) * 100) : 0 };
+}
+function topicNote(cat) {
+  if (!LS().on.coach) return "";
+  var t = topicCal(cat); if (t.st !== "over" && t.st !== "under") return "";
+  return t.st === "over" ? "בנושא הזה הביטחון שלכם גבוה בכ-" + Math.abs(t.gap) + " נקודות מהדיוק." : "בנושא הזה אתם צודקים יותר ממה שאתם חושבים, בכ-" + Math.abs(t.gap) + " נקודות.";
+}
+
+/* ---------- thinking types: weaker types appear more often ---------- */
+var TT_NAMES = { prob: "הסתברות", bias: "הטיות", cause: "סיבה ומקרה", trap: "מלכודות" };
+function thinkStats() {
+  var o = {};
+  Object.keys(TT_NAMES).forEach(function (t) { o[t] = { n: 0, k: 0 }; });
+  ST.log.forEach(function (e) {
+    var t = e.k === "t" ? e.s : e.k === "p" && e.s === "think" ? e.tt : null;
+    if (t && o[t]) { o[t].n++; if (e.ok) o[t].k++; }
+  });
+  return o;
+}
+function pickThinkType(types) {
+  if (!LS().on.think) return pick(types);
+  var S = thinkStats();
+  if (types.some(function (t) { return S[t].n < 5; })) return pick(types);
+  var w = types.map(function (t) { return 1.2 - S[t].k / S[t].n; }), tot = sum(w), r = Math.random() * tot, acc = 0;
+  for (var i = 0; i < types.length; i++) { acc += w[i]; if (r <= acc) return types[i]; }
+  return types[types.length - 1];
+}
+
+/* ---------- spaced repetition: intervals follow how much the user remembers ---------- */
+function srsNote(g) { var S = LS().srs; S.n++; S.ok += g === 2 ? 1 : g === 1 ? .5 : 0; }
+function srsMult() {
+  var L = LS(), S = L.srs; if (!L.on.srs || S.n < 15) return 1;
+  return clamp(1 + (S.ok / S.n - .85) * 3, .6, 1.4);
 }
 
 /* calibration bias per confidence level, from recent answers */
@@ -3893,7 +3977,8 @@ function learnHTML() {
   h += '<div class="lrows">' + Object.keys(CATS).map(function (c) {
     var Tb = A.b[c], Tr = A.r[c], n = (Tb ? Tb.n : 0) + (Tr ? Tr.n : 0), adj = L.adj[c] || 0;
     var lb = levelFor("b", c), lr = levelFor("r", c), lvAvg = n ? ((Tb ? Tb.n : 0) * lb + (Tr ? Tr.n : 0) * lr) / n : (lb + lr) / 2;
-    var sub = n ? n + " תשובות. שאלות " + lvName(lvAvg) + (Tb && Tb.n >= 3 ? ". סיכוי משוער לצדוק בטענה בינונית: <bdi>" + pct(pAt("b", c, 2)) + "</bdi>" : "") + "." : "עוד אין תשובות בנושא הזה. השאלות יגיעו ברמה בינונית.";
+    var tc = topicCal(c), calTxt = tc.st === "over" ? " ביטחון יתר של כ-" + Math.abs(tc.gap) + " נקודות." : tc.st === "under" ? " ביטחון חסר של כ-" + Math.abs(tc.gap) + " נקודות." : tc.st === "ok" ? " הכיול בנושא הזה טוב." : "";
+    var sub = n ? n + " תשובות. שאלות " + lvName(lvAvg) + (Tb && Tb.n >= 3 ? ". סיכוי משוער לצדוק בטענה בינונית: <bdi>" + pct(pAt("b", c, 2)) + "</bdi>" : "") + "." + calTxt + (n < 8 ? " בינתיים הנושא מקבל קצת יותר שאלות, כדי ללמוד אותו מהר." : "") : "עוד אין תשובות בנושא הזה. השאלות יגיעו ברמה בינונית, ובהתחלה מעט יותר מהן, כדי ללמוד אותו מהר.";
     return '<div class="lrow"><div class="lt"><b>' + esc(CATS[c]) + '</b><span>' + sub + '</span></div><div class="seg sm" role="radiogroup" aria-label="תיקון לנושא ' + esc(CATS[c]) + '">' +
       [[-1, "קל יותר"], [0, "לפי התשובות"], [1, "קשה יותר"]].map(function (x) { return '<button type="button" role="radio" data-a="lrn" data-v="adj:' + c + ":" + x[0] + '" aria-checked="' + (adj === x[0]) + '"><span>' + x[1] + "</span></button>"; }).join("") + "</div></div>";
   }).join("") + "</div>";
@@ -3916,6 +4001,27 @@ function learnHTML() {
   h += '<button class="toggle" type="button" role="switch" aria-checked="' + (!!L.on.int) + '" data-a="lrn" data-v="tg:int"><span><b style="display:block;font-weight:600">לתת משקל לנושאים שמעניינים אותי</b></span><span class="sw"></span></button>';
   h += '<button class="btn ghost wide" type="button" data-a="lrn" data-v="rs:int">לאפס את סימני העניין</button></div>';
 
+  /* coaching */
+  var mm = mirrorMap() || {}, c90 = rangeCoach(.9);
+  h += '<div class="card lrn"><h3>עזרה בזמן הבחירה</h3><p class="cap">בטענות, מתחת לכל רמת ביטחון מופיע כמה צדקתם בה בפועל, אחרי 5 תשובות לפחות באותה רמה. בטווחים מופיע חישוב מהתשובות שלכם: פי כמה רחב היה צריך להיות הטווח כדי לפגוע ביעד. ובנושא שבו יש לכם ביטחון יתר או חסר, תופיע הערה קצרה.</p>';
+  var mk = Object.keys(mm);
+  h += '<div class="insight">' + (mk.length ? "בטענות: " + CONF2.filter(function (c) { return mm[c[0]]; }).map(function (c) { return "ב-<bdi>" + c[1] + "</bdi> צדקתם ב-<bdi>" + pct(mm[c[0]].acc) + "</bdi>"; }).join(", ") + "." : "בטענות: עוד אין מספיק תשובות באף רמת ביטחון.") +
+    "<br>" + (c90 ? (coachText(.9) || "בטווחים של <bdi>90%</bdi>: פגעתם ב-<bdi>" + pct(c90.rate) + "</bdi> מתוך " + c90.n + ", וזה מכויל.") : "בטווחים: צריך לפחות 10 טווחים באותה רמה.") + "</div>";
+  h += '<button class="toggle" type="button" role="switch" aria-checked="' + (!!L.on.mirror) + '" data-a="lrn" data-v="tg:mirror"><span><b style="display:block;font-weight:600">להראות כמה צדקתי בכל רמת ביטחון</b></span><span class="sw"></span></button>';
+  h += '<button class="toggle" type="button" role="switch" aria-checked="' + (!!L.on.coach) + '" data-a="lrn" data-v="tg:coach"><span><b style="display:block;font-weight:600">להראות עצה לטווחים והערות לפי נושא</b></span><span class="sw"></span></button></div>';
+
+  /* thinking */
+  var TS = thinkStats();
+  h += '<div class="card lrn"><h3>שאלות חשיבה</h3><p class="cap">באימון היומי, סוג החשיבה שבו אתם צודקים פחות מופיע יותר. כל סוג ממשיך להופיע. זה מתחיל אחרי 5 תשובות לפחות בכל סוג.</p><div class="kv lkv">' +
+    Object.keys(TT_NAMES).map(function (t) { return "<div><span>" + TT_NAMES[t] + "</span><b>" + (TS[t].n ? "<bdi>" + pct(TS[t].k / TS[t].n) + "</bdi> מתוך " + TS[t].n : "עוד אין תשובות") + "</b></div>"; }).join("") + "</div>";
+  h += '<button class="toggle" type="button" role="switch" aria-checked="' + (!!L.on.think) + '" data-a="lrn" data-v="tg:think"><span><b style="display:block;font-weight:600">לתת יותר תרגול בסוג שחלש אצלי</b></span><span class="sw"></span></button></div>';
+
+  /* spaced repetition */
+  var S = L.srs, sm = srsMult();
+  h += '<div class="card lrn"><h3>חזרה מרווחת</h3><p class="cap">המרווחים בין החזרות מותאמים לכמה שאתם זוכרים. היעד הוא לזכור בערך 85% מהכרטיסים: אם זוכרים יותר, המרווחים מתארכים, ואם פחות, הם מתקצרים.</p>';
+  h += '<div class="insight">' + (S.n < 15 ? "עוד מעט נתונים: " + S.n + " חזרות מתוך 15 לפחות. בינתיים המרווחים רגילים." : "זכרתם כ-<bdi>" + pct(S.ok / S.n) + "</bdi> מ-" + S.n + " חזרות. " + (Math.abs(sm - 1) < .05 ? "המרווחים נשארים רגילים." : "המרווחים " + (sm > 1 ? "ארוכים" : "קצרים") + " פי <bdi>" + sm.toFixed(1) + "</bdi> מהרגיל.")) + "</div>";
+  h += '<button class="toggle" type="button" role="switch" aria-checked="' + (!!L.on.srs) + '" data-a="lrn" data-v="tg:srs"><span><b style="display:block;font-weight:600">להתאים את המרווחים לזיכרון שלי</b></span><span class="sw"></span></button></div>';
+
   /* length */
   var li = learnLenInfo();
   h += '<div class="card lrn"><h3>אורך האימון היומי</h3><p class="cap">לפי האופן שבו האימונים שלכם נגמרים בפועל: אם עוצרים באמצע, האימון מתקצר. אם ממשיכים אחריו לתרגול נוסף, הוא מתארך.</p>';
@@ -3937,10 +4043,20 @@ function learnAct(v, el) {
     if (p[1] === "abil" || p[1] === "all") { L.rs.abil = now; L.adj = {}; }
     if (p[1] === "focus" || p[1] === "all") L.rs.focus = now;
     if (p[1] === "int" || p[1] === "all") { L.src = {}; L.dw = {}; }
-    if (p[1] === "all") { L.rs.len = now; L.len = "auto"; L.on = { focus: 1, int: 1 }; }
+    if (p[1] === "all") { L.rs.len = now; L.len = "auto"; L.on = { focus: 1, int: 1, mirror: 1, coach: 1, think: 1, srs: 1 }; L.srs = { n: 0, ok: 0 }; }
     ABIL_C = null;
   }
   haptic("tap"); save(); renderPage();
+}
+
+/* topic note on range questions: based on the 90% range hits in that topic */
+function topicNoteR(cat) {
+  if (!LS().on.coach) return "";
+  var since = LS().rs.focus || 0, R = ST.log.filter(function (e) { return (e.t || 0) > since && e.k === "r" && e.s === cat && (e.c || .9) === .9; }).slice(-100);
+  if (R.length < 8) return "";
+  var k = R.filter(function (e) { return e.ok; }).length, wi = wilson(k, R.length);
+  if (.9 > wi[1]) return "בנושא הזה הטווחים של <bdi>90%</bdi> שלכם פגעו רק ב-<bdi>" + pct(k / R.length) + "</bdi> מתוך " + R.length + ".";
+  return "";
 }
 
 /* ============ points, XP, levels, achievements ============ */
@@ -4405,10 +4521,11 @@ function exitRun() { clearTimers(); if (RUN) { RUN.tok++; save(); } RUN = null; 
 function kicker(icon, text) { return '<div class="kicker">' + ic(icon) + "<span>" + text + "</span></div>"; }
 var CONF2 = [[.5, "50%", "ניחוש"], [.6, "60%", "נטייה"], [.7, "70%", "די בטוח"], [.8, "80%", "בטוח"], [.9, "90%", "בטוח מאוד"], [.99, "99%", "כמעט ודאי"]];
 function confSet(n) { if (n <= 2) return CONF2; return [[1 / n, Math.round(100 / n) + "%", "ניחוש"], [.5, "50%", "נטייה"], [.7, "70%", "בטוח"], [.9, "90%", "מאוד"], [.99, "99%", "ודאי"]]; }
-function confHTML(n) {
-  var set = confSet(n);
+function confHTML(n, mir) {
+  var set = confSet(n), hasM = mir && Object.keys(mir).length;
   return '<div class="conf"><h4>כמה אתם בטוחים בתשובה?</h4><div class="cg' + (set.length === 5 ? " c5" : "") + '">' +
-    set.map(function (c, i) { return '<button type="button" data-ci="' + i + '"><b class="ltr">' + c[1] + "</b><small>" + c[2] + "</small></button>"; }).join("") + "</div></div>";
+    set.map(function (c, i) { var m = hasM && mir[c[0]]; return '<button type="button" data-ci="' + i + '"><b class="ltr">' + c[1] + "</b><small>" + c[2] + "</small>" + (hasM ? '<em class="mir">' + (m ? "צדקתם <bdi>" + pct(m.acc) + "</bdi>" : "&nbsp;") + "</em>" : "") + "</button>"; }).join("") + "</div>" +
+    (hasM ? '<p class="mir-note">מתחת לכל רמה: כמה צדקתם בה עד עכשיו. מכויל זה כשהמספרים קרובים לאחוז שמעליהם.</p>' : "") + "</div>";
 }
 function fbHTML(ok, title, sub, body, extra) {
   var chip = LAST_CP != null ? ptsChip(LAST_CP) : ""; LAST_CP = null;
@@ -4482,7 +4599,8 @@ function makeRuler(host, o) {
 /* ============ calibration: true / false with confidence ============ */
 STEPS.bin = function (st, el, done) {
   var it = BIN[st.i], choice = null;
-  el.innerHTML = kicker("bin", esc(CATS[it[0]])) + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">האם הטענה נכונה? אחר כך תבחרו כמה אתם בטוחים.</p>' +
+  var tn = topicNote(it[0]);
+  el.innerHTML = kicker("bin", esc(CATS[it[0]])) + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">האם הטענה נכונה? אחר כך תבחרו כמה אתם בטוחים.</p>' + (tn ? '<p class="coach">' + ic("target") + "<span>" + tn + "</span></p>" : "") +
     '<div class="tf"><button type="button" data-tf="1">' + ic("check") + 'נכון</button><button type="button" data-tf="0">' + ic("x") + 'לא נכון</button></div><div data-c></div><div data-f></div>';
   var cbox = el.querySelector("[data-c]");
   el.querySelectorAll("[data-tf]").forEach(function (b) {
@@ -4490,7 +4608,7 @@ STEPS.bin = function (st, el, done) {
       if (el.dataset.done) return;
       choice = b.dataset.tf === "1"; haptic("tap");
       el.querySelectorAll("[data-tf]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      if (!cbox.innerHTML) { cbox.innerHTML = confHTML(2); cbox.querySelectorAll("[data-ci]").forEach(function (c) { c.addEventListener("click", function () { answer(CONF2[+c.dataset.ci][0]); }); }); cbox.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+      if (!cbox.innerHTML) { cbox.innerHTML = confHTML(2, mirrorMap()); cbox.querySelectorAll("[data-ci]").forEach(function (c) { c.addEventListener("click", function () { answer(CONF2[+c.dataset.ci][0]); }); }); cbox.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
     });
   });
   function answer(p) {
@@ -4526,6 +4644,8 @@ STEPS.rng = function (st, el, done) {
   var it = RANGE[st.i], c = st.c || .9, cp = Math.round(c * 100);
   el.innerHTML = kicker(cp === 90 ? "range" : "levels", esc(CATS[it[0]]) + "<span style='color:var(--mute)'>, טווח של <bdi>" + cp + "%</bdi></span>") + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">גררו את שתי הידיות כך שתהיו בטוחים ב-<bdi>' + cp + "%</bdi> שהתשובה ביניהן" + (it[3] ? " (ביחידות: " + esc(it[3]) + ")" : "") + "." + (cp === 50 ? " טווח של 50% צר יותר: מטבע הוגן אם התשובה בפנים או בחוץ." : cp === 80 ? " טווח של 80% צר יותר מטווח של 90%." : "") + '</p><div data-r></div><div data-f>' +
     '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div></div>';
+  var cht = coachText(c) || topicNoteR(it[0]);
+  if (cht) el.querySelector("[data-r]").insertAdjacentHTML("beforebegin", '<p class="coach">' + ic("target") + "<span>" + cht + "</span></p>");
   var R = makeRuler(el.querySelector("[data-r]"), { min: it[4], max: it[5], scale: it[6], unit: it[3] });
   el.querySelector("[data-ok]").addEventListener("click", function () {
     var lh = R.get(), ok = it[2] >= lh[0] && it[2] <= lh[1];
@@ -5645,9 +5765,9 @@ function buildDaily() {
   var th = [];
   if (d % 3 === 0) th.push({ type: "fermi", i: pickFrom("f", FERMI.length, 1)[0] });
   else if (d % 3 === 1) th.push({ type: "bayes" });
-  else th.push(nThink(pick(["prob", "bias", "cause"]), 1)[0]);
+  else th.push(nThink(pickThinkType(["prob", "bias", "cause"]), 1)[0]);
   th.push(nThink("trap", 1)[0]);
-  if (plan.think > 2) th.push(nThink(pick(["prob", "bias", "cause"]), 1)[0]);
+  if (plan.think > 2) th.push(nThink(pickThinkType(["prob", "bias", "cause"]), 1)[0]);
   th.slice(0, plan.think).forEach(function (s) { steps.push(s); });
   if (story != null) steps.push({ type: "storyQ", s: story });
   srsDue().slice(0, plan.srs).forEach(function (id) { steps.push({ type: "srs", id: id }); });
@@ -5977,7 +6097,7 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08a";
+var APP_VERSION = "2026.12.08b";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
