@@ -154,12 +154,23 @@ async def main():
                 check("daily training completes", await drive(pg))
 
             # offline: the service worker serves the app with no network
-            await pg.goto(URL); await pg.wait_for_timeout(2500)
-            await pg.reload(); await pg.wait_for_timeout(1500)
+            await pg.goto(URL)
+            ready = False
+            for _ in range(40):
+                ready = await pg.evaluate("""async () => {
+                    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return false;
+                    for (const k of await caches.keys()) { const c = await caches.open(k); if (await c.match('./index.html') || await c.match('index.html')) return true; }
+                    return false; }""")
+                if ready: break
+                await pg.wait_for_timeout(500)
+                if _ == 10: await pg.reload()
+            check("service worker is active and has the app cached", ready)
             await ctx.set_offline(True)
             try:
                 await pg.reload(); await pg.wait_for_timeout(1200)
                 check("works offline", await pg.locator('[data-tab="cal"]').count() > 0)
+            except Exception as e:
+                check("works offline", False, str(e)[:120])
             finally:
                 await ctx.set_offline(False)
             check("no page errors", not errs, "; ".join(errs[:3]))

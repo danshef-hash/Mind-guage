@@ -20,7 +20,9 @@ jobs:
       - name: Content and logic checks
         run: node source/tests/test_data.js
       - name: Build from source
-        run: python source/build.py --no-icons
+        run: |
+          python source/build.py --no-icons
+          cp icon-*.png source/dist/
       - name: Published files match the source
         run: |
           for f in index.html sw.js app.webmanifest manifest.webmanifest README.md; do
