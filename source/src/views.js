@@ -175,30 +175,92 @@ VIEWS.think = function () {
   h += '<h2 class="sec">שיעורים</h2>' + lessonRows("think");
   return h;
 };
+/* ---------- progress screen: the bottom line first, the detail in groups that open on demand ----------
+   Display only: nothing here writes to the saved state. Which groups are open lives in memory, not in ST. */
+var PROG_OPEN = {};
+function grp(id, title, head, body) {
+  return '<details class="grp" data-grp="' + id + '"' + (PROG_OPEN[id] ? " open" : "") + '><summary><span class="gt"><h3>' + title + "</h3>" +
+    (head ? '<span class="gh">' + head + "</span>" : "") + '</span></summary><div class="grp-b">' + body + "</div></details>";
+}
+function moreBox(id, label, body) { return '<details class="more" data-grp="' + id + '"' + (PROG_OPEN[id] ? " open" : "") + "><summary>" + label + "</summary>" + body + "</details>"; }
+/* where the calibration gap is heading: mean distance from 0 in the last 5 sessions against the 5 before */
+function progDir() {
+  var S = (ST.sessions || []).filter(function (s) { return s && typeof s.oc === "number" && isFinite(s.oc); });
+  if (S.length < 6) return { n: S.length, d: null };
+  var a = S.slice(-5), b = S.slice(-10, -5), ab = function (L) { return mean(L.map(function (s) { return Math.abs(s.oc); })); };
+  var now = ab(a), before = ab(b);
+  return { n: S.length, now: now, before: before, d: now - before, side: mean(a.map(function (s) { return s.oc; })) };
+}
+function dirLine(D) {
+  if (D.d == null) return "המגמה תופיע אחרי 6 אימונים עם שאלות כיול" + (D.n ? " (עד עכשיו " + D.n + ")" : "") + ".";
+  var A = "<bdi>" + Math.round(D.before) + "</bdi>", B = "<bdi>" + Math.round(D.now) + "</bdi>";
+  var side = Math.abs(D.side) > 5 ? (D.side > 0 ? ", בעיקר לכיוון ביטחון יתר" : ", בעיקר לכיוון ביטחון חסר") : "";
+  if (D.d <= -2) return '<b data-dir="closer">מתקרבים לכיול.</b> הפער הממוצע ירד מ-' + A + " ל-" + B + " נקודות בחמשת האימונים האחרונים" + side + ".";
+  if (D.d >= 2) return '<b data-dir="away">מתרחקים מהכיול.</b> הפער הממוצע עלה מ-' + A + " ל-" + B + " נקודות בחמשת האימונים האחרונים" + side + ".";
+  return '<b data-dir="steady">יציב.</b> הפער הממוצע בחמשת האימונים האחרונים הוא ' + B + " נקודות, בערך כמו בחמשת שלפניהם (" + A + ")" + side + ".";
+}
+function benchLine() {
+  var R = (ST.bench && ST.bench.res) || [], last = R[R.length - 1], due = benchDue();
+  var t = last ? "בדיקה חודשית אחרונה (" + monthTxt(last.m) + "): <bdi>" + (last.oc != null ? signed(last.oc) : "—") + "</bdi>" + (last.oc != null ? ", " + verdict(last.oc).t : "") + "." : "עוד לא נעשתה בדיקה חודשית. היא בודקת את הכיול בלי עזרה ובלי משוב.";
+  return '<p class="sum-bench">' + ic("target") + "<span>" + t + "</span></p>" +
+    (due && ST.log.length >= 20 ? '<button class="btn soft wide" type="button" data-a="bench">' + ic("target") + (R.length ? "לבדיקה של החודש" : "לבדיקה הראשונה") + "</button>" : "");
+}
+function sumCard() {
+  var o = calc(ST.log), oc = o.n >= 10 ? o.oc : null, vd = verdict(oc), ses = ST.sessions.slice(-20);
+  var h = '<section class="card sumcard" aria-labelledby="sumh"><h3 id="sumh">איפה אתם עומדים</h3>';
+  h += oc != null ? '<div class="sum-top"><b class="big ltr">' + signed(oc) + '</b><div><span class="verdict ' + vd.c + '">' + vd.t + '</span><span class="lbl">' + (Math.abs(oc) <= 5 ? "נקודות מהכיול המושלם" : oc > 0 ? "נקודות ביטחון יתר" : "נקודות ביטחון חסר") + "</span></div></div>"
+    : '<div class="sum-top"><b class="big sm">המד מתכייל</b><div><span class="lbl">' + (o.n ? "עוד " + (10 - o.n) + " תשובות והמספר יופיע כאן" : "אחרי 10 תשובות יופיע כאן אם יש לכם ביטחון יתר או חסר") + "</span></div></div>";
+  h += figsRow(o);
+  h += '<h4 class="sum-h">לאן אתם מתקדמים</h4><p class="dir">' + dirLine(progDir()) + "</p>";
+  h += ses.length >= 2 ? '<div class="chart">' + trendSVG(ses.map(function (s) { var d = new Date(s.t); return { v: s.oc, d: d.getDate() + "." + (d.getMonth() + 1) }; })) + '</div><p class="cap tr-cap">מגמה לאורך האימונים: מד הביטחון בכל אימון. הרצועה הירקרקה היא אזור הכיול (±5).</p>'
+    : '<p class="cap tr-cap">מגמה לאורך האימונים: הגרף יופיע אחרי שני אימונים לפחות.</p>';
+  return h + benchLine() + "</section>";
+}
 VIEWS.prog = function () {
   var all = ST.log.filter(function (e) { return e.s !== "think"; }), o = calc(all);
-  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + achCard() + weekCard() + benchCard() +
-    '<div class="rows" style="margin-bottom:14px">' + row("learn", "", "target", "מה האפליקציה למדה עליכם", "רמה לפי נושא, הדגש באימון, תחומי עניין ואורך אימון. אפשר לתקן ולאפס", "") + "</div>";
-  h += '<div class="card"><h3>גרף הכיול שלכם</h3><p class="cap">כל נקודה היא רמת ביטחון שבחרתם. נקודה מתחת לקו האלכסוני: צדקתם פחות ממה שהצהרתם. הקו האנכי סביב כל נקודה הוא טווח אי־הוודאות שלה: עם מעט תשובות הוא ארוך, כי מזל לבד יכול להזיז את הנקודה. נקודה חלולה: פחות מ-10 תשובות. הקישו על נקודה לפרטים.</p>' +
-    (o.np >= 3 ? '<div class="chart">' + calChartSVG(o) + '</div><button class="link" type="button" data-a="tbl">להציג כטבלה</button><div data-tbl hidden><table class="tbl"><thead><tr><th>ביטחון</th><th>תשובות</th><th>צדקתם</th><th>טווח סביר</th></tr></thead><tbody>' +
-      o.bins.map(function (b) { return "<tr><td>" + b.lab + "</td><td>" + b.n + "</td><td>" + (b.n ? pct(b.acc) : "—") + "</td><td>" + (b.n ? "<bdi>" + pct(b.lo) + "–" + pct(b.hi) + "</bdi>" : "—") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + sumCard();
+  /* the calibration chart */
+  h += '<div class="card calcard"><h3>גרף הכיול שלכם</h3><p class="cap">כל נקודה היא רמת ביטחון שבחרתם. נקודה מתחת לקו האלכסוני: צדקתם פחות ממה שהצהרתם.</p>' +
+    (o.np >= 3 ? '<div class="chart">' + calChartSVG(o) + '</div><div class="lgd" aria-hidden="true"><span><i class="ln diag"></i>כיול מושלם</span><span><i class="dot fill"></i>הדיוק שלכם בכל רמה</span><span><i class="dot hollow brass"></i>פחות מ-10 תשובות</span></div><button class="link" type="button" data-a="tbl">להציג כטבלה</button><div data-tbl hidden><table class="tbl"><thead><tr><th>ביטחון</th><th>תשובות</th><th>צדקתם</th><th>טווח סביר</th></tr></thead><tbody>' +
+      o.bins.map(function (b) { return "<tr><td>" + b.lab + "</td><td>" + b.n + "</td><td>" + (b.n ? pct(b.acc) : "—") + "</td><td>" + (b.n ? "<bdi>" + pct(b.lo) + "–" + pct(b.hi) + "</bdi>" : "—") + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      moreBox("howto", "איך לקרוא את הגרף", '<p class="cap">הקו האנכי סביב כל נקודה הוא טווח אי־הוודאות שלה: עם מעט תשובות הוא ארוך, כי מזל לבד יכול להזיז את הנקודה. נקודה חלולה: פחות מ-10 תשובות. הקישו על נקודה לפרטים.</p>')
       : '<div class="empty">ענו על כמה שאלות ״נכון או לא״ והגרף יופיע כאן.</div>') + "</div>";
-  h += discCard(o) + diffCard() + levelsCard(o) + spiesCard() + mcqCard();
-  h += '<div class="card"><h3>המספרים</h3><p class="cap">ביטחון יתר כולל: ההפרש בין הביטחון שהצהרתם לבין מה שקרה, בנקודות אחוז. היעד: קרוב ל-0.</p><div class="kv">' +
+  /* what to do now */
+  var ins = insights(6), li = function (s) { return "<li>" + s + "</li>"; };
+  h += '<div class="card"><h3>תובנות: מה לעשות עכשיו</h3><ul class="ins">' + ins.slice(0, 3).map(li).join("") + "</ul>" +
+    (ins.length > 3 ? moreBox("moreins", "עוד תובנות (" + (ins.length - 3) + ")", '<ul class="ins">' + ins.slice(3).map(li).join("") + "</ul>") : "") + "</div>";
+  h += weekCard();
+
+  /* ---------- advanced detail, closed by default ---------- */
+  h += '<h2 class="sec">פירוט מתקדם</h2><p class="note grp-note">כל קבוצה נפתחת בהקשה. בכותרת מופיע הנתון המרכזי שלה.</p>';
+  var numbers = '<div class="card"><h3>המספרים</h3><p class="cap">ביטחון יתר כולל: ההפרש בין הביטחון שהצהרתם לבין מה שקרה, בנקודות אחוז. היעד: קרוב ל-0. כאן בלי שאלות החשיבה, ולכן המספר יכול להיות שונה מהמספר שבראש המסך ובמסך ״היום״.</p><div class="kv">' +
     "<div><b class='ltr'>" + (o.oc != null ? signed(o.oc) : "—") + "</b><span>ביטחון יתר כולל</span></div>" +
     "<div><b>" + (o.n90 ? pct(o.rate) : "—") + "</b><span>פגיעה בטווחי 90% (" + o.n90 + ")</span></div>" +
     "<div><b class='ltr'>" + (o.np ? o.brier.toFixed(3) : "—") + "</b><span>ציון Brier (נמוך = טוב)</span></div>" +
     "<div><b class='ltr'>" + (o.np ? signed(o.skill * 100) + "%" : "—") + "</b><span>מדד מיומנות מול ״תמיד 50%״</span></div></div></div>";
+  var deepHead = o.np ? "ציון Brier <bdi>" + o.brier.toFixed(3) + "</bdi>" + (o.np >= 20 && o.slope != null ? " · הבחנה <bdi>" + signed(o.slope * 100) + "</bdi>" : "") : "יופיע אחרי כמה תשובות ״נכון או לא״";
+  h += grp("deep", "כיול לעומק", deepHead, discCard(o) + numbers + levelsCard(o) + diffCard());
+
   var rows = Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }).concat([["per", "תפיסה"], ["time", "תחושת זמן"], ["fermi", "הערכות פרמי"], ["past", "תחזיות לאחור"], ["own", "תחזיות אישיות"], ["plan", "הערכות זמן למשימות"]]).map(function (c) {
     var x = calc(ST.log.filter(function (e) { return e.s === c[0]; }));
     var tip = "<b>" + c[1] + "</b>" + (x.nr ? "טווחים: " + pct(x.rateAll) + " בפנים (" + x.nr + "), יעד " + pct(x.target) : "") + (x.nr && x.np ? "<br>" : "") + (x.np ? "ביטחון " + pct(x.meanP) + ", דיוק " + pct(x.acc) + " (" + x.np + ")" : "");
     return { lab: c[1], v: x.n >= 4 ? x.oc : null, tip: tip };
   });
-  h += '<div class="card"><h3>לפי נושא</h3><p class="cap">ימינה מהקו: ביטחון יתר. שמאלה: ביטחון חסר. מופיע אחרי 4 תשובות לפחות בנושא.</p><div class="chart">' + divBarsSVG(rows) + "</div></div>";
-  var ses = ST.sessions.slice(-20);
-  h += '<div class="card"><h3>מגמה לאורך האימונים</h3><p class="cap">מד הביטחון בכל אימון. הרצועה הירקרקה היא אזור הכיול (±5).</p>' +
-    (ses.length >= 2 ? '<div class="chart">' + trendSVG(ses.map(function (s) { var d = new Date(s.t); return { v: s.oc, d: d.getDate() + "." + (d.getMonth() + 1) }; })) + "</div>" : '<div class="empty">המגמה תופיע אחרי שני אימונים לפחות.</div>') + "</div>";
-  h += '<div class="card"><h3>תובנות</h3><ul class="ins">' + insights(6).map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ul></div>";
+  var shown = rows.filter(function (r) { return r.v != null; }), wait = rows.filter(function (r) { return r.v == null; });
+  var far = shown.slice().sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); })[0];
+  h += grp("topic", "לפי נושא", far ? "הכי רחוק מהכיול: " + esc(far.lab) + " <bdi>" + signed(far.v) + "</bdi>" : "מופיע אחרי 4 תשובות לפחות בנושא",
+    '<div class="card"><h3>לפי נושא</h3><p class="cap">ימינה מהקו: ביטחון יתר. שמאלה: ביטחון חסר. מופיע אחרי 4 תשובות לפחות בנושא.</p>' +
+    (shown.length ? '<div class="chart">' + divBarsSVG(shown) + "</div>" : '<div class="empty">אין עדיין נושא עם 4 תשובות.</div>') +
+    (wait.length ? '<p class="note">עוד אין מספיק תשובות: ' + wait.map(function (r) { return esc(r.lab); }).join(", ") + ".</p>" : "") + "</div>");
+
+  var Q = ST.log.filter(function (e) { return e.k === "q"; }), SP = ST.log.filter(function (e) { return e.k === "s" && e.ps; }), th = [];
+  if (Q.length >= 3) th.push("בחירה מרובה <bdi>" + signed((mean(Q.map(function (e) { return e.p; })) - mean(Q.map(function (e) { return e.ok ? 1 : 0; }))) * 100) + "</bdi>");
+  if (SP.length >= 3) th.push("חלוקות: <bdi>" + pct(mean(SP.map(function (e) { return e.ps[e.j]; }))) + "</bdi> למקטע הנכון");
+  h += grp("types", "סוגי תשובה", th.length ? th.join(" · ") : "חלוקת הסתברות ובחירה מרובה, אחרי 3 שאלות מכל סוג", spiesCard() + mcqCard());
+
+  var BR = (ST.bench && ST.bench.res) || [], bl = BR[BR.length - 1];
+  h += grp("bench", "בדיקות חודשיות", BR.length ? plural(BR.length, "בדיקה אחת", "בדיקות") + ", האחרונה <bdi>" + (bl.oc != null ? signed(bl.oc) : "—") + "</bdi>" : "עוד לא נעשתה בדיקה", benchCard());
+
   var f = memRec("dsf"), b = memRec("dsb"), g = memRec("grid"), c = memRec("chunk");
   function avgOf(key) { var a = memList(key).slice(-10); return a.length ? pct(sum(a.map(function (x) { return x.g; })) / sum(a.map(function (x) { return x.n || 12; }))) : "—"; }
   var mw = ST.meta.filter(function (m) { return m.k === "words"; }).slice(-10);
@@ -208,22 +270,34 @@ VIEWS.prog = function () {
     if (same) return "<div><b>" + trimz(mean(mw.map(function (m) { return m.g; })).toFixed(1)) + "</b><span>מילים שנזכרתם (מתוך " + ns[0] + "), ניבאתם " + avp + "</span></div>";
     return "<div><b>" + pct(sum(mw.map(function (m) { return m.g; })) / sum(ns)) + "</b><span>מהמילים שנזכרתם (רשימות של " + Math.min.apply(null, ns) + " עד " + Math.max.apply(null, ns) + ")</span></div>";
   }
-  h += '<div class="card"><h3>זיכרון</h3><p class="cap">שיאים, וממוצע של עשרת התרגולים האחרונים.</p><div class="kv">' +
+  h += grp("mem", "זיכרון", f.best ? "טווח ספרות קדימה: שיא <bdi>" + f.best + "</bdi>" + (b.best ? ", הפוך <bdi>" + b.best + "</bdi>" : "") : "השיאים יופיעו אחרי התרגול הראשון",
+    '<div class="card"><h3>זיכרון</h3><p class="cap">שיאים, וממוצע של עשרת התרגולים האחרונים.</p><div class="kv">' +
     "<div><b>" + (f.best || "—") + "</b><span>טווח ספרות קדימה</span></div><div><b>" + (b.best || "—") + "</b><span>טווח ספרות בסדר הפוך</span></div>" +
     "<div><b>" + (c.best || "—") + "</b><span>ספרות במספר ארוך</span></div><div><b>" + (g.best || "—") + "</b><span>רצף מיקומים</span></div>" +
     wordsKV(mw) +
     "<div><b>" + avgOf("pairs") + "</b><span>זוגות שנשמרו לאימון הבא</span></div>" +
     "<div><b>" + avgOf("story") + "</b><span>פרטים מסיפורים</span></div><div><b>" + avgOf("names") + "</b><span>אנשים ופרטים</span></div>" +
-    "<div><b>" + avgOf("palace") + "</b><span>ארמון זיכרון</span></div><div><b>" + avgOf("pegs") + "</b><span>יתדות</span></div></div></div>";
-  var th = Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return { lab: TTYPES[k], v: r && r.n ? r.ok / r.n : null, tip: "<b>" + TTYPES[k] + "</b>" + (r && r.n ? r.ok + " נכונות מתוך " + r.n : "") }; });
+    "<div><b>" + avgOf("palace") + "</b><span>ארמון זיכרון</span></div><div><b>" + avgOf("pegs") + "</b><span>יתדות</span></div></div></div>");
+
+  var tt = Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return { lab: TTYPES[k], v: r && r.n ? r.ok / r.n : null, n: r && r.n ? r.n : 0, tip: "<b>" + TTYPES[k] + "</b>" + (r && r.n ? r.ok + " נכונות מתוך " + r.n : "") }; });
   var tr = ST.log.filter(function (e) { return e.k === "p" && e.s === "think"; }), dz = tr.filter(function (e) { return !e.ok && e.p >= .85; }).length;
-  var fe = ST.fermi;
-  h += '<div class="card"><h3>חשיבה</h3><p class="cap">אחוז התשובות הנכונות לפי סוג שאלה.</p><div class="chart">' + hbarsSVG(th) + '</div><div class="kv" style="margin-top:12px">' +
+  var fe = ST.fermi, tn = sum(tt.map(function (r) { return r.n; })), tok = sum(Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return r && r.n ? r.ok : 0; }));
+  h += grp("think", "חשיבה", tn ? "<bdi>" + pct(tok / tn) + "</bdi> נכונות מתוך " + tn + " שאלות" : "יופיע אחרי שאלות החשיבה הראשונות",
+    '<div class="card"><h3>חשיבה</h3><p class="cap">אחוז התשובות הנכונות לפי סוג שאלה.</p><div class="chart">' + hbarsSVG(tt) + '</div><div class="kv" style="margin-top:12px">' +
     "<div><b>" + dz + "</b><span>״אזור מסוכן״: בטוחים מאוד וטעיתם, במלכודות</span></div>" +
-    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>";
-  var t = dayNum(), start = t - 55 - ((new Date(t * 86400000).getUTCDay() + 1) % 7), cols = "";
-  for (var w = 0; w < 8; w++) { cols += '<div class="col">'; for (var d = 0; d < 7; d++) { var dn = start + w * 7 + d, n = ST.days[dn] || 0, lv = dn > t ? "fut" : n === 0 ? "" : n < 6 ? "l1" : n < 15 ? "l2" : n < 30 ? "l3" : "l4"; cols += '<i class="' + lv + '" title="' + dayKey(dn) + ": " + n + '"></i>'; } cols += "</div>"; }
-  h += '<div class="card"><h3>הרגלים</h3><p class="cap">שמונה השבועות האחרונים. כל משבצת היא יום. ככל שהמשבצת בהירה יותר, תרגלתם יותר.</p><div class="heat">' + cols + '</div><div class="legend-s">פחות <i style="background:var(--well)"></i><i style="background:var(--heat1)"></i><i style="background:var(--heat2)"></i><i style="background:var(--brass-d)"></i><i style="background:var(--brass)"></i> יותר</div></div>';
+    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>");
+
+  var t = dayNum(), start = t - 55 - ((new Date(t * 86400000).getUTCDay() + 1) % 7), cols = "", act = 0, past = 0, top = 0;
+  for (var w = 0; w < 8; w++) { cols += '<div class="col">'; for (var d = 0; d < 7; d++) { var dn = start + w * 7 + d, n = ST.days[dn] || 0, lv = dn > t ? "fut" : n === 0 ? "" : n < 6 ? "l1" : n < 15 ? "l2" : n < 30 ? "l3" : "l4"; if (dn <= t) { past++; if (n) act++; if (n > top) top = n; } cols += '<i class="' + lv + '" title="' + dayKey(dn) + ": " + n + '"></i>'; } cols += "</div>"; }
+  var heatLab = "שמונת השבועות האחרונים: תרגלתם ב-" + act + " מתוך " + past + " ימים." + (top ? " ביום הפעיל ביותר: " + top + " תשובות." : "");
+  h += grp("habits", "הרגלים", "תרגלתם ב-" + act + " מתוך " + past + " הימים האחרונים",
+    '<div class="card"><h3>הרגלים</h3><p class="cap">שמונה השבועות האחרונים. כל משבצת היא יום. ככל שהמשבצת בהירה יותר, תרגלתם יותר.</p><div class="heat" role="img" aria-label="' + esc(heatLab) + '">' + cols + '</div><div class="legend-s" aria-hidden="true">פחות <i style="background:var(--well)"></i><i style="background:var(--heat1)"></i><i style="background:var(--heat2)"></i><i style="background:var(--brass-d)"></i><i style="background:var(--brass)"></i> יותר</div></div>');
+
+  var li2 = levelInfo(), got = ACH.filter(function (a) { return ST.ach[a.id]; }).length;
+  h += grp("level", "רמה והישגים", "רמה " + li2.L + ": " + li2.t + " · " + got + " מתוך " + ACH.length + " הישגים", achCard());
+
+  /* ---------- always visible ---------- */
+  h += '<div class="rows" style="margin:22px 0 14px">' + row("learn", "", "target", "מה האפליקציה למדה עליכם", "רמה לפי נושא, הדגש באימון, תחומי עניין ואורך אימון. אפשר לתקן ולאפס", "") + "</div>";
   h += '<div class="card"><h3>הנתונים שלכם</h3><p class="cap">הכול נשמר בדפדפן במכשיר הזה בלבד, בלי שרת ובלי חשבון. אפשר לייצא גיבוי ולייבא אותו במכשיר אחר.</p><div class="btn-row"><button class="btn soft" type="button" data-a="export">' + ic("down") + 'ייצוא</button><button class="btn soft" type="button" data-a="import">' + ic("up") + 'ייבוא</button></div><div class="btn-row"><button class="btn ghost danger" type="button" data-a="reset">' + ic("trash") + "איפוס כל הנתונים</button></div></div>";
   return h;
 };

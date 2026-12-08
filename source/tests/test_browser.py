@@ -3,7 +3,7 @@
 Usage: python tests/test_browser.py [dist_folder]   (default: dist next to build.py)
 Needs: pip install playwright && python -m playwright install chromium
 Set CHROME_PATH to use an installed Chrome instead of Playwright's Chromium."""
-import asyncio, json, os, random, socket, subprocess, sys, time
+import asyncio, json, os, random, re, socket, subprocess, sys, time
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -282,7 +282,9 @@ async def bench_checks(b, URL):
     await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
     check("monthly check: not offered again in the same month", await pg.locator('#view [data-a="bench"]').count() == 0)
     await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(300)
-    check("monthly check: progress shows the result", "בדיקת הכיול החודשית" in await pg.locator("#view").inner_text() and await pg.locator("#view .tbl").count() >= 1)
+    check("monthly check: the progress summary shows the result", "בדיקה חודשית אחרונה" in await pg.locator("#view .sumcard").inner_text())
+    await pg.locator('#view details.grp[data-grp="bench"] summary').click(); await pg.wait_for_timeout(200)
+    check("monthly check: progress shows the result", "בדיקת הכיול החודשית" in await pg.locator("#view").inner_text() and await pg.locator('#view details.grp[data-grp="bench"] .tbl').is_visible())
     # practice never draws reserved questions
     for v in ("bin", "range", "bin", "range"):
         await pg.goto(URL); await pg.wait_for_timeout(500)
@@ -293,6 +295,199 @@ async def bench_checks(b, URL):
     leak = [e for e in S["log"] if not e.get("bm") and e.get("i") is not None and e["s"] in ("il", "sci", "world", "tech", "body", "life") and ((e["k"] == "r" and ixr[e["i"]] in pr) or (e["k"] == "p" and ixb[e["i"]] in pb))]
     check("monthly check: practice never shows a reserved question", not leak, len(leak))
     check("monthly check: no page errors", not errs, "; ".join(errs[:3]))
+    await ctx.close()
+
+
+def seed_rich():
+    """The seed plus a month of everything the progress screen shows: probability splits, multiple choice, thinking, sessions,
+    habits, memory records and two monthly checks."""
+    st = seed(); random.seed(7); now = int(time.time() * 1000)
+    t = int((time.time() - time.timezone) // 86400)
+    cats = ["il", "sci", "world", "tech", "body", "life"]; L = st["log"]
+    for i in range(40): L.append({"k": "s", "s": cats[i % 6], "ps": [.1, .2, .4, .2, .1], "j": random.randrange(5), "i": i, "t": now - i * 3000000})
+    for p in (.25, .5, .7, .9, .99):
+        for i in range(8): L.append({"k": "q", "s": cats[i % 6], "p": p, "ok": 1 if random.random() < p - .08 else 0, "n": 4, "i": i, "t": now - i * 4000000})
+    for i in range(30):
+        p = [.6, .7, .8, .9, .99][i % 5]; L.append({"k": "p", "s": "think", "p": p, "ok": 1 if random.random() < p - .15 else 0, "t": now - i * 5000000})
+    for i in range(24):
+        c = [.5, .8][i % 2]; L.append({"k": "r", "s": "il", "c": c, "ok": 1 if random.random() < c - .1 else 0, "w": .2, "i": i, "t": now - i * 6000000})
+    for i in range(30):   # bank statements, so the difficulty card has data
+        p = [.6, .7, .8, .9][i % 4]; L.append({"k": "p", "s": "sci", "p": p, "ok": 1 if random.random() < p - .1 else 0, "i": i, "t": now - i * 7000000})
+    L.sort(key=lambda e: e["t"])
+    st["think"] = {"prob": {"n": 20, "ok": 13}, "trap": {"n": 18, "ok": 9}, "bias": {"n": 12, "ok": 9}, "cause": {"n": 10, "ok": 7}, "bayes": {"n": 8, "ok": 4}}
+    st["fermi"] = [{"h1": 0 if k % 3 else 1, "h2": k % 2, "w1": .2, "w2": .4, "t": now} for k in range(1, 7)]
+    st["sessions"] = [{"t": now - (16 - i) * 86400000 * 2, "oc": round(14 - i * .8, 1), "n": 12} for i in range(16)]
+    st["days"] = {str(t - d): (d * 7) % 40 + 1 for d in range(56) if d % 3}
+    st["mem"].update({"dsf": {"best": 7, "last": 6, "h": []}, "dsb": {"best": 5, "last": 5, "h": []}, "grid": {"best": 6, "last": 5, "h": []}, "chunk": {"best": 9, "last": 8, "h": []},
+                      "story": [{"g": 7, "n": 10}], "names": [{"g": 5, "n": 8}], "pairs": [{"g": 6, "n": 8}]})
+    st["meta"] = [{"k": "words", "g": 7, "p": 9, "n": 12}, {"k": "words", "g": 9, "p": 10, "n": 12}, {"k": "words", "g": 8, "p": 9, "n": 12}]
+    st["bench"] = {"pool": {"r": [], "b": []}, "used": {"r": [], "b": []}, "res": [
+        {"m": "2026-10", "t": now - 60 * 86400000, "R": {"k": 6, "n": 8}, "P": {"mp": .78, "k": 11, "n": 16, "bs": .21}, "oc": 9.4},
+        {"m": "2026-11", "t": now - 30 * 86400000, "R": {"k": 7, "n": 8}, "P": {"mp": .76, "k": 12, "n": 16, "bs": .19}, "oc": 4.1}]}
+    st["xp"] = 2400
+    return st
+
+
+# every measure the progress screen showed before the redesign (v2026.12.08l); none may go missing
+PROG_LABELS = ["רמה", "הישגים", "XP לרמה הבאה", "השבוע שלכם", "ימים עם תרגול", "פגיעה בטווחים", "ניקוד כיול", "הרצף הארוך ביותר שלכם",
+               "בדיקת הכיול החודשית", "פער הכיול", "טווחים שפגעו", "ביטחון מול דיוק", "החצי הראשון של הבדיקות", "מה האפליקציה למדה עליכם",
+               "גרף הכיול שלכם", "להציג כטבלה", "טווח סביר", "כיול מול הבחנה", "פער ההבחנה", "ציון Brier הכולל", "ביטחון ממוצע כשצדקתם",
+               "ביטחון ממוצע כשטעיתם", "רכיב הכיול בציון Brier", "רכיב ההבחנה (רזולוציה)", "פירוק מרפי", "לפי רמת קושי", "פגיעה בטווחים בשאלות",
+               "טווחים לפי רמת ביטחון", "חלוקת הסתברות", "ממוצע האחוז שנתתם למקטע הנכון", "המקטע שקיבל הכי הרבה היה הנכון",
+               "בחירה מרובה עם ביטחון", "המספרים", "ביטחון יתר כולל", "פגיעה בטווחי 90%", "ציון Brier (נמוך = טוב)", "מדד מיומנות מול",
+               "לפי נושא", "ישראל", "תפיסה", "תחושת זמן", "הערכות פרמי", "תחזיות לאחור", "תחזיות אישיות", "הערכות זמן למשימות",
+               "מגמה לאורך האימונים", "תובנות", "זיכרון", "טווח ספרות קדימה", "טווח ספרות בסדר הפוך", "ספרות במספר ארוך", "רצף מיקומים",
+               "מילים שנזכרתם", "זוגות שנשמרו לאימון הבא", "פרטים מסיפורים", "אנשים ופרטים", "ארמון זיכרון", "יתדות", "חשיבה",
+               "אזור מסוכן", "פרמי: פגיעה לפני הפירוק ואחריו", "הרגלים", "הנתונים שלכם", "ייצוא", "ייבוא", "איפוס כל הנתונים"]
+
+CONTRAST = r"""(sels) => {
+  const P = s => { const m = s.match(/[\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const mix = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
+  function bgs(el) {   /* every colour the text could sit on: gradient stops and translucent layers, down to an opaque one */
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const cs = getComputedStyle(e); let opaque = false;
+      const c = P(cs.backgroundColor.replace("transparent", "rgba(0,0,0,0)"));
+      if (cs.backgroundImage !== "none") { const g = (cs.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(P); if (g.length) { layers.push(g); opaque = g.every(x => x.a >= 1) && c.a >= 0; } }
+      if (!opaque && c.a > 0) { layers.push([c]); opaque = c.a >= 1; }
+      if (opaque) break;
+    }
+    let cand = [{ r: 255, g: 255, b: 255, a: 1 }];
+    for (let i = layers.length - 1; i >= 0; i--) { const n = []; layers[i].forEach(t => cand.forEach(b => n.push(t.a >= 1 ? t : mix(t, b)))); cand = n; }
+    return cand;
+  }
+  const out = [];
+  sels.forEach(sel => document.querySelectorAll(sel).forEach(el => {
+    if (!el.offsetParent || !el.textContent.trim()) return;
+    const fg = P(getComputedStyle(el).color), worst = Math.min.apply(null, bgs(el).map(b => ratio(fg, b)));
+    out.push({ sel: sel, text: el.textContent.trim().slice(0, 30), r: Math.round(worst * 100) / 100 });
+  }));
+  return out;
+}"""
+CONTRAST_SELS = [".sumcard h3", ".sumcard .lbl", ".sumcard .verdict", ".sumcard .figs b", ".sumcard .figs span", ".sumcard .sum-h", ".sumcard .dir",
+                 ".sumcard .tr-cap", ".sumcard .sum-bench span", "details.grp .gt h3", "details.grp .gh", ".grp-note", "h2.sec", ".calcard .lgd span",
+                 "details.more summary"]
+WRITE_SPY = """() => { window.__w = 0; window.__iw = 0;
+  const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (k === 'mg1') window.__w++; return o.apply(this, arguments); };
+  const p = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function () { window.__iw++; return p.apply(this, arguments); }; }"""
+
+
+async def prog_checks(b, URL):
+    """The progress screen: bottom line first, every measure kept, groups that open on demand, accessibility, and no effect on saved progress."""
+    async def page_with(state, theme=None):
+        ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+        pg = await ctx.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        await pg.goto(URL); await pg.wait_for_timeout(500)
+        if state is not None:
+            if theme: state["set"]["theme"] = theme
+            await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", state); await pg.reload(); await pg.wait_for_timeout(900)
+        return ctx, pg, errs
+
+    async def to_prog(pg):
+        await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+
+    # --- saved progress is not touched: no writes while using the screen, and the data is the same after a reload
+    ctx, pg, errs = await page_with(seed_rich())
+    await pg.wait_for_timeout(1800)
+    before = json.loads(await pg.evaluate("localStorage.getItem('mg1')")); idb0 = await pg.evaluate(IDB_READ)
+    await pg.evaluate(WRITE_SPY)
+    await to_prog(pg)
+    sums = pg.locator("#view details summary")
+    for i in range(await sums.count()):
+        await sums.nth(i).click(); await pg.wait_for_timeout(60)
+    await pg.locator('#view [data-a="tbl"]').click(); await pg.wait_for_timeout(100)
+    pts = pg.locator("#view .calcard .chart [data-tip]")
+    if await pts.count(): await pts.first.click(); await pg.wait_for_timeout(100)
+    await pg.evaluate("scrollTo(0, document.documentElement.scrollHeight)"); await pg.wait_for_timeout(200)
+    for i in range(await sums.count()):
+        await sums.nth(i).click(); await pg.wait_for_timeout(40)
+    w = await pg.evaluate("[window.__w, window.__iw]")
+    check("progress: using the screen writes nothing to the saved progress", w == [0, 0], str(w))
+    await pg.reload(); await pg.wait_for_timeout(1800)
+    after = json.loads(await pg.evaluate("localStorage.getItem('mg1')")); idb1 = await pg.evaluate(IDB_READ)
+    keys = ("log", "srs", "mem", "think", "fermi", "meta", "sessions", "days", "lessons", "bench", "xp", "seen", "ach")
+    diff = [k for k in keys if before.get(k) != after.get(k)]
+    check("progress: the saved progress is the same after using the screen and reloading", not diff, str(diff))
+    check("progress: the second copy is the same too", idb0 is not None and idb1 is not None and idb0["n"] == idb1["n"] == len(after["log"]) and idb0["last"] == idb1["last"], f"{idb0} {idb1}")
+
+    # --- nothing lost, and the order
+    await to_prog(pg)
+    txt = await pg.evaluate("document.querySelector('#view').textContent")
+    missing = [x for x in PROG_LABELS if x not in txt]
+    check("progress: every measure of the old screen is still there", not missing, str(missing))
+    check("progress: every chart is still there", await pg.locator("#view .chart svg[role=img]").count() == 6 and await pg.locator("#view .heat[role=img]").count() == 1)
+    check("progress: all the insights are still there (the first three shown, the rest one tap away)", await pg.locator("#view .ins li").count() >= 4 and await pg.locator("#view .card .ins").first.locator("li").count() <= 3)
+    first = await pg.evaluate("(() => { const p = document.querySelector('#view .page-p'); return p && p.nextElementSibling ? p.nextElementSibling.className : ''; })()")
+    check("progress: the summary comes first", "sumcard" in first, first)
+    top = await pg.evaluate("Math.round(document.querySelector('#view .calcard .chart').getBoundingClientRect().top + scrollY)")
+    check("progress: the calibration chart starts within the first screen and a half", top < 844 * 1.5, str(top))
+    dirs = await pg.locator("#view .sumcard .dir [data-dir]").get_attribute("data-dir")
+    check("progress: the summary says where the calibration is heading", dirs == "closer", str(dirs))
+    check("progress: the summary shows the last monthly check", "נובמבר 2026" in await pg.locator("#view .sumcard").inner_text())
+
+    # --- text descriptions of the charts
+    labs = await pg.evaluate("Array.from(document.querySelectorAll('#view svg[role=img], #view .heat[role=img]')).map(e => e.getAttribute('aria-label') || '')")
+    check("progress: every chart has a text description with its numbers", labs and all(re.search(r"\d", l) and len(l) > 25 for l in labs), str([l[:40] for l in labs if not re.search(r"\d", l)]))
+
+    # --- groups: closed at first, open on tap, stay open after a re-render
+    await pg.reload(); await pg.wait_for_timeout(900); await to_prog(pg)
+    n_grp = await pg.locator("#view details.grp").count(); n_open = await pg.locator("#view details.grp[open]").count()
+    check("progress: the advanced groups start closed", n_grp >= 8 and n_open == 0, f"{n_grp} / {n_open}")
+    deep = pg.locator('#view details.grp[data-grp="deep"]')
+    await deep.locator("summary").click(); await pg.wait_for_timeout(200)
+    check("progress: tapping a group opens it", await deep.get_attribute("open") is not None and await deep.locator(".chart svg").first.is_visible())
+    await pg.locator('#view details.grp[data-grp="level"] summary').click(); await pg.wait_for_timeout(150)
+    await pg.locator('[data-a="settings"]').click(); await pg.wait_for_timeout(300)
+    await pg.locator('#sheet [data-thm="light"]').click(); await pg.wait_for_timeout(300)
+    await pg.locator("#sheet [data-sx]").last.click(); await pg.wait_for_timeout(400)
+    check("progress: open groups stay open after the theme changes", await pg.locator('#view details.grp[data-grp="deep"][open]').count() == 1 and await pg.locator('#view details.grp[data-grp="level"][open]').count() == 1)
+
+    # --- touch targets and contrast, with every group open, in both themes
+    for theme in ("light", "dark"):
+        if theme == "dark":
+            await pg.locator('[data-a="settings"]').click(); await pg.wait_for_timeout(300)
+            await pg.locator('#sheet [data-thm="dark"]').click(); await pg.wait_for_timeout(300)
+            await pg.locator("#sheet [data-sx]").last.click(); await pg.wait_for_timeout(400)
+        closed = pg.locator("#view details:not([open]) > summary")
+        while await closed.count():
+            await closed.first.click(); await pg.wait_for_timeout(50)
+        small = await pg.evaluate("""Array.from(document.querySelectorAll('#view button, #view summary')).filter(e => e.offsetParent)
+            .map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 20), Math.round(r.height), Math.round(r.width)]; }).filter(x => x[1] < 48 || x[2] < 48)""")
+        check(f"progress ({theme}): every button and group title is at least 48px", not small, str(small[:4]))
+        cr = await pg.evaluate(CONTRAST, CONTRAST_SELS)
+        bad = [x for x in cr if x["r"] < 4.5]
+        check(f"progress ({theme}): new text has contrast of at least 4.5:1", len(cr) >= 15 and not bad, str(bad[:4]) if bad else f"{len(cr)} texts, lowest {min(x['r'] for x in cr)}:1")
+    check("progress: no page errors", not errs, "; ".join(errs[:3]))
+    await ctx.close()
+
+    # --- the trend sentence
+    def with_sessions(ocs):
+        st = seed(); now = int(time.time() * 1000)
+        st["sessions"] = [{"t": now - (len(ocs) - i) * 86400000, "oc": v, "n": 10} for i, v in enumerate(ocs)]
+        return st
+    for name, ocs, want in (("closer", [20, 18, 16, 15, 14, 6, 5, 4, 3, 2], "closer"), ("away", [2, 3, 4, 5, 6, 14, 15, 16, 18, 20], "away"),
+                            ("steady", [5, -6, 5, 4, -5, 5, 4, -5, 6, 5], "steady"), ("too few", [10, 8, 6], None)):
+        ctx, pg, errs = await page_with(with_sessions(ocs)); await to_prog(pg)
+        got = await pg.locator("#view .sumcard .dir [data-dir]").count() and await pg.locator("#view .sumcard .dir [data-dir]").get_attribute("data-dir")
+        txt = await pg.locator("#view .sumcard .dir").inner_text()
+        ok = got == want if want else (not got and "אחרי 6 אימונים" in txt)
+        check(f"progress: trend sentence, {name}", ok and not errs, f"{got} {txt[:50]} {errs[:1]}")
+        await ctx.close()
+
+    # --- a fresh install, and a state saved by an older version
+    ctx, pg, errs = await page_with(None); await to_prog(pg)
+    s = await pg.locator("#view .sumcard").inner_text()
+    check("progress: a fresh install shows guidance, not numbers", "המד מתכייל" in s and await pg.locator("#view .calcard .empty").count() == 1 and not errs, "; ".join(errs[:2]))
+    await ctx.close()
+    old = seed()
+    for k in ("sessions", "fermi", "meta", "days", "daily"): old.pop(k, None)
+    ctx, pg, errs = await page_with(old); await to_prog(pg)
+    for i in range(await pg.locator("#view details summary").count()):
+        await pg.locator("#view details summary").nth(i).click(); await pg.wait_for_timeout(40)
+    check("progress: a state from an older version shows without errors", await pg.locator("#view details.grp").count() >= 8 and not errs, "; ".join(errs[:2]))
     await ctx.close()
 
 
@@ -375,7 +570,8 @@ async def main():
             check("saved fingerprints include the pastcasting bank", "pc" in st.get("ix", {}))
             await pg.goto(URL); await pg.wait_for_timeout(500)
             await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
-            check("progress shows the multiple choice card", await pg.locator(".card h3", has_text="בחירה מרובה עם ביטחון").count() == 1)
+            await pg.locator('#view details.grp[data-grp="types"] summary').click(); await pg.wait_for_timeout(200)
+            check("progress shows the multiple choice card", await pg.locator("#view .card h3", has_text="בחירה מרובה עם ביטחון").count() == 1 and await pg.locator("#view .card h3", has_text="בחירה מרובה עם ביטחון").is_visible())
 
             await pg.goto(URL); await pg.wait_for_timeout(500)
             await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
@@ -407,6 +603,7 @@ async def main():
             check("no page errors", not errs, "; ".join(errs[:3]))
             await storage_checks(b, URL)
             await bench_checks(b, URL)
+            await prog_checks(b, URL)
             await b.close()
     finally:
         srv.terminate()

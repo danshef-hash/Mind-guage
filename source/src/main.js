@@ -1,5 +1,5 @@
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08l";
+var APP_VERSION = "2026.12.08m";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";
@@ -101,6 +101,8 @@ function boot() {
     var a = e.target.closest("[data-a]");
     if (a && a.isConnected && !a.closest(".layer") && !a.closest(".scrim") && ACT[a.dataset.a]) ACT[a.dataset.a](a.dataset.v, a);
   });
+  /* progress groups: remember in memory which are open, so a re-render (theme change) keeps them; never saved */
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.matches && d.matches("#view details[data-grp]")) { PROG_OPEN[d.dataset.grp] = d.open; hideTips(); } }, true);
   document.addEventListener("focusin", function (e) { var g = e.target.closest && e.target.closest(".chart [data-tip]"); if (g) showTip(g); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && STACK.length) history.back(); });
   $("#readBody").addEventListener("click", lessonClick);

@@ -133,13 +133,12 @@ function makePerson(id, used) {
 function calChartSVG(o) {
   var x0 = 46, x1 = 304, y0 = 200, y1 = 16, X = function (v) { return x0 + (v - 45) / 55 * (x1 - x0); }, Y = function (v) { return y0 - v / 100 * (y0 - y1); };
   var B = o.bins.filter(function (b) { return b.n > 0; });
-  var lab = "גרף הכיול שלכם. " + B.map(function (b) { return "כשאמרתם " + b.lab + " צדקתם ב-" + pct(b.acc) + " מתוך " + b.n + " תשובות"; }).join(". ");
+  var lab = "גרף הכיול שלכם. בכיול מושלם כל נקודה יושבת על הקו האלכסוני. " + B.map(function (b) { return "כשאמרתם " + b.lab + " צדקתם ב-" + pct(b.acc) + " מתוך " + b.n + " תשובות"; }).join(". ");
   var s = '<svg viewBox="0 0 320 246" role="img" aria-label="' + esc(lab) + '">';
   [0, 25, 50, 75, 100].forEach(function (g) { s += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="' + C.grid + '"/><text x="' + (x0 - 8) + '" y="' + (Y(g) + 4) + '" font-size="11" fill="' + C.dim + '" text-anchor="end" direction="ltr">' + g + '%</text>'; });
   [50, 60, 70, 80, 90, 100].forEach(function (g) { s += '<text x="' + X(g) + '" y="' + (y0 + 17) + '" font-size="11" fill="' + C.dim + '" text-anchor="middle" direction="ltr">' + g + '%</text>'; });
   s += '<line x1="' + X(50) + '" y1="' + Y(50) + '" x2="' + X(100) + '" y2="' + Y(100) + '" stroke="' + C.diag + '" stroke-width="1.5"/>';
-  var ang = Math.atan2(Y(50) - Y(100), X(100) - X(50)) * 180 / Math.PI, lx = X(90), ly = Y(90) - 8;
-  s += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="11.5" fill="' + C.txt + '" text-anchor="middle" transform="rotate(' + (-ang).toFixed(1) + ' ' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ')">כיול מושלם</text>';
+  /* the diagonal is named in the HTML legend under the chart, so no data line can cross its label */
   /* uncertainty whiskers first, so points sit on top */
   B.forEach(function (b) {
     var x = X(b.p * 100).toFixed(1);
@@ -193,7 +192,8 @@ function levelsSVG(rows) { /* rows: {c, n, rate, lo, hi} */
   return s + "</svg>";
 }
 function divBarsSVG(rows) { /* rows: {lab, v (oc), tip} */
-  var rh = 46, W = 320, mid = 160, sc = 130 / 30, h = rows.length * rh + 26, s = '<svg viewBox="0 0 ' + W + " " + h + '" role="img" aria-label="ביטחון יתר וחסר לפי נושא">';
+  var rh = 46, W = 320, mid = 160, sc = 130 / 30, h = rows.length * rh + 26, lab = "ביטחון יתר וחסר לפי נושא, בנקודות אחוז. חיובי: ביטחון יתר, שלילי: ביטחון חסר. " + rows.map(function (r) { return r.lab + ": " + (r.v == null ? "אין עדיין מספיק תשובות" : signed(r.v)); }).join(". "),
+    s = '<svg viewBox="0 0 ' + W + " " + h + '" role="img" aria-label="' + esc(lab) + '">';
   s += '<line x1="' + mid + '" x2="' + mid + '" y1="0" y2="' + (h - 22) + '" stroke="var(--fg-diag)" stroke-width="1"/>';
   rows.forEach(function (r, i) {
     var y = i * rh + 22;
@@ -211,7 +211,8 @@ function divBarsSVG(rows) { /* rows: {lab, v (oc), tip} */
 }
 function trendSVG(vals) { /* vals: [{v, d}] oldest first */
   var x0 = 36, x1 = 300, y0 = 150, y1 = 14, n = vals.length, X = function (i) { return n < 2 ? (x0 + x1) / 2 : x0 + i / (n - 1) * (x1 - x0); }, Y = function (v) { return y0 - (clamp(v, -30, 30) + 30) / 60 * (y0 - y1); };
-  var s = '<svg viewBox="0 0 320 172" role="img" aria-label="מגמת הכיול לאורך האימונים">';
+  var lab = "מגמת הכיול לאורך " + n + " האימונים האחרונים, מהישן לחדש, בנקודות. אזור הכיול: בין מינוס 5 לפלוס 5. " + vals.map(function (p) { return p.d + ": " + signed(p.v); }).join(", ");
+  var s = '<svg viewBox="0 0 320 172" role="img" aria-label="' + esc(lab) + '">';
   s += '<rect x="' + x0 + '" y="' + Y(5) + '" width="' + (x1 - x0) + '" height="' + (Y(-5) - Y(5)) + '" fill="var(--fg-tealB)" opacity=".1"/>';
   [-30, -15, 0, 15, 30].forEach(function (g) { s += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="' + (g === 0 ? "var(--fg-diag)" : C.grid) + '"/><text x="' + (x0 - 7) + '" y="' + (Y(g) + 4) + '" font-size="11" fill="' + C.dim + '" text-anchor="end" direction="ltr">' + (g > 0 ? "+" + g : g < 0 ? "−" + (-g) : "0") + '</text>'; });
   s += '<path d="' + vals.map(function (p, i) { return (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p.v).toFixed(1); }).join("") + '" fill="none" stroke="' + C.brass + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -224,7 +225,8 @@ function trendSVG(vals) { /* vals: [{v, d}] oldest first */
   return s + "</svg>";
 }
 function hbarsSVG(rows) { /* rows: {lab, v (0..1), n, tip} single hue */
-  var rh = 44, W = 320, Rr = 262, h = rows.length * rh + 4, s = '<svg viewBox="0 0 ' + W + " " + h + '" role="img" aria-label="דיוק לפי סוג שאלה">';
+  var rh = 44, W = 320, Rr = 262, h = rows.length * rh + 4, lab = "דיוק לפי סוג שאלה. " + rows.map(function (r) { return r.lab + ": " + (r.v == null ? "אין עדיין תשובות" : pct(r.v) + (r.n ? " נכונות מתוך " + r.n + " שאלות" : "")); }).join(". "),
+    s = '<svg viewBox="0 0 ' + W + " " + h + '" role="img" aria-label="' + esc(lab) + '">';
   rows.forEach(function (r, i) {
     var y = i * rh + 22;
     s += '<text x="' + (W - 2) + '" y="' + (y - 6) + '" font-size="12.5" fill="' + C.ink + '" text-anchor="start" direction="rtl">' + esc(r.lab) + '</text>';
