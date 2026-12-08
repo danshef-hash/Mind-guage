@@ -113,6 +113,24 @@ function pickFrom(bankKey, len, n, ok) {
   out.forEach(function (x) { seen.push(x); });
   return out;
 }
+/* a weighted random index (weights need not sum to 1), and a weighted choice among candidates */
+function wIndex(w) { var tot = sum(w), r = Math.random() * tot, acc = 0; for (var k = 0; k < w.length; k++) { acc += w[k]; if (r <= acc) return k; } return w.length - 1; }
+function wChoice(cs, wf) { return cs[wIndex(cs.map(wf))]; }
+/* like pickFrom, but each pick among the unseen items is weighted (wf: index to weight). keepP (optional): the chance that an
+   item stays out of the next cycle when the bank restarts, so it comes up in fewer cycles overall */
+function pickWeighted(bankKey, len, n, ok, wf, keepP) {
+  var seen = ST.seen[bankKey] || (ST.seen[bankKey] = []), pool = [], all = [], i;
+  for (i = 0; i < len; i++) if (!ok || ok(i)) { all.push(i); if (seen.indexOf(i) < 0) pool.push(i); }
+  if (pool.length < n) {
+    ST.seen[bankKey] = seen = seen.filter(function (x) { return all.indexOf(x) < 0 || (keepP && pool.indexOf(x) < 0 && Math.random() < keepP(x)); });
+    pool = all.filter(function (x) { return seen.indexOf(x) < 0; });
+    if (pool.length < n) { ST.seen[bankKey] = seen = seen.filter(function (x) { return all.indexOf(x) < 0; }); pool = all; }
+  }
+  var out = [];
+  while (out.length < Math.min(n, pool.length)) out.push(wChoice(pool.filter(function (x) { return out.indexOf(x) < 0; }), wf || function () { return 1; }));
+  out.forEach(function (x) { seen.push(x); });
+  return out;
+}
 function flagged(bank, i) { return !!(ST.flags && ST.flags[bank] && ST.flags[bank].indexOf(i) >= 0); }
 function bankOK(bank) { var arr = bank === "r" ? RANGE : BIN, c = catsOn(); return function (i) { return c.indexOf(arr[i][0]) >= 0 && !flagged(bank, i); }; }
 /* unseen first, then by difficulty: a target level (adaptive, easy, hard) or an even mix of all three */
@@ -138,11 +156,7 @@ function pickBank(bank, n) {
   var auto = mode === "auto", L = mode === "easy" ? 1 : mode === "hard" ? 3 : null, out = [], lvC = {}, twC = {};
   function lvOf(x) { var c = arr[x][0]; if (!(c in lvC)) lvC[c] = levelFor(bank, c); return lvC[c]; }
   function twOf(x) { var c = arr[x][0]; if (!(c in twC)) twC[c] = topicW(c); return twC[c]; }
-  function wpick(cs, wf) {
-    var w = cs.map(wf), tot = sum(w), r = Math.random() * tot, acc = 0;
-    for (var k = 0; k < cs.length; k++) { acc += w[k]; if (r <= acc) return cs[k]; }
-    return cs[cs.length - 1];
-  }
+  var wpick = wChoice;
   var mix = shuffle([1, 2, 3]);
   /* statements: true and false come at even odds, nudged toward the kind that is behind so far in the set.
      The nudge is never a certainty, so counting answers does not reveal the next one. */
@@ -242,6 +256,8 @@ function diffOf(bank, i) {
   var str = bank === "r" ? DIFF_R : DIFF_B, c = str.charAt(i);
   return c ? +c : 2;
 }
+/* difficulty of a thinking question from the bank (generated questions carry their own) */
+function thinkDiff(i) { return +DIFF_T.charAt(i) || 2; }
 /* a search term for checking an item on Wikipedia; "en:" prefix means English Wikipedia */
 function srcOf(bank, i) { var it = bank === "r" ? RANGE[i] : BIN[i]; if (!it) return null; return (bank === "r" ? it[10] : it[6]) || (bank === "r" ? SRC_R : SRC_B)[i] || null; }
 function srcURL(term) { var en = term.indexOf("en:") === 0, q = en ? term.slice(3) : term; return "https://" + (en ? "en" : "he") + ".wikipedia.org/w/index.php?search=" + encodeURIComponent(q); }

@@ -5,9 +5,9 @@ import base64, json, os, re, shutil, asyncio, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
 DIST = os.path.join(ROOT, "dist")
-VERSION = "mg-2026-12-08e"
-JS_ORDER = ["dataguard.js", "data_cal.js", "data_think.js", "data_mem.js", "data_more.js", "data_mem2.js", "data_bank2.js", "data_bank3.js", "data_bank4.js", "data_diff.js", "data_src.js", "lessons_a.js", "lessons_b.js", "lessons_c.js",
-            "core.js", "learn.js", "game.js", "figs.js", "steps.js", "mem.js", "extra.js", "views.js", "main.js"]
+VERSION = "mg-2026-12-08f"
+JS_ORDER = ["dataguard.js", "data_cal.js", "data_think.js", "data_mem.js", "data_more.js", "data_mem2.js", "data_bank2.js", "data_bank3.js", "data_bank4.js", "data_bank5.js", "data_diff.js", "data_src.js", "lessons_a.js", "lessons_b.js", "lessons_c.js",
+            "core.js", "learn.js", "gen.js", "game.js", "figs.js", "steps.js", "mem.js", "extra.js", "views.js", "main.js"]
 
 HEB_RANGE = "U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F"
 LAT_RANGE = ("U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, "

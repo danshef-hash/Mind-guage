@@ -258,6 +258,19 @@ function pickThinkType(types) {
   return types[types.length - 1];
 }
 
+/* the level to aim at for one thinking type. A fixed difficulty setting wins; otherwise the last 12 answers of that type
+   decide: 45% right or less means level 1, 70% means 2, 95% or more means 3. Fewer than 4 answers: level 2. */
+function thinkLevel(t) {
+  var mode = ST.set.diff || "auto";
+  if (mode === "easy") return 1; if (mode === "hard") return 3; if (mode === "mix") return 1 + Math.floor(Math.random() * 3);
+  var n = 0, k = 0;
+  for (var i = ST.log.length - 1; i >= 0 && n < 12; i--) {
+    var e = ST.log[i], tt = e.k === "t" ? e.s : e.k === "p" && e.s === "think" ? e.tt : null;
+    if (tt === t) { n++; if (e.ok) k++; }
+  }
+  return n < 4 ? 2 : clamp(1 + (k / n - .45) / .25, 1, 3);
+}
+
 /* ---------- spaced repetition: FSRS-5 memory model, calibrated to the user ----------
    Default FSRS-5 parameters (open-spaced-repetition). Each card keeps stability S (days), difficulty D (1-10)
    and the day of the last review. A personal factor k scales stability so that predicted recall matches actual recall. */
@@ -360,8 +373,8 @@ function learnHTML() {
 
   /* thinking */
   var TS = thinkStats();
-  h += '<div class="card lrn"><h3>שאלות חשיבה</h3><p class="cap">באימון היומי, סוג החשיבה שבו אתם צודקים פחות מופיע יותר. כל סוג ממשיך להופיע. זה מתחיל אחרי 5 תשובות לפחות בכל סוג.</p><div class="kv lkv">' +
-    Object.keys(TT_NAMES).map(function (t) { return "<div><span>" + TT_NAMES[t] + "</span><b>" + (TS[t].n ? "<bdi>" + pct(TS[t].k / TS[t].n) + "</bdi> מתוך " + TS[t].n : "עוד אין תשובות") + "</b></div>"; }).join("") + "</div>" + tgl("think", "לתת יותר תרגול בסוג שחלש אצלי", L.on.think) + "</div>";
+  h += '<div class="card lrn"><h3>שאלות חשיבה</h3><p class="cap">באימון היומי, סוג החשיבה שבו אתם צודקים פחות מופיע יותר. כל סוג ממשיך להופיע. זה מתחיל אחרי 5 תשובות לפחות בכל סוג. רמת השאלות בכל סוג נקבעת לפי 12 התשובות האחרונות בו, וחידות מוכרות מאוד מופיעות פחות.</p><div class="kv lkv">' +
+    Object.keys(TT_NAMES).map(function (t) { var lvT = auto ? lvName(thinkLevel(t)) : ({ mix: "מעורבות", easy: "קלות", hard: "קשות" }[ST.set.diff] || "בינוניות"); return "<div><span>" + TT_NAMES[t] + "</span><b>" + (TS[t].n ? "<bdi>" + pct(TS[t].k / TS[t].n) + "</bdi> מתוך " + TS[t].n + ", שאלות " + lvT : "עוד אין תשובות") + "</b></div>"; }).join("") + "</div>" + tgl("think", "לתת יותר תרגול בסוג שחלש אצלי", L.on.think) + "</div>";
 
   /* spaced repetition */
   var M = L.mem;

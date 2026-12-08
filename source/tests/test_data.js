@@ -9,7 +9,7 @@ var ctx = { console: console, Math: Math, Date: Date };
 ctx.lessonById = function (id) { return ctx.LESSONS.filter(function (l) { return l.id === id; })[0]; };
 vm.createContext(ctx);
 vm.runInContext(dataFiles.map(function (f) { return fs.readFileSync(path.join(SRC, f), "utf8"); }).join("\n") +
-  "\n;this.LESSONS = LESSONS; this.D = { RANGE: RANGE, BIN: BIN, THINK: THINK, FERMI: FERMI, STORIES: STORIES, BAYES: BAYES, NOUNS: NOUNS, NAMES_M: NAMES_M, NAMES_F: NAMES_F, JOBS: JOBS, CITIES: CITIES, CATS: CATS, SRC_R: SRC_R, SRC_B: SRC_B };", ctx);
+  "\n;this.LESSONS = LESSONS; this.D = { RANGE: RANGE, BIN: BIN, THINK: THINK, FERMI: FERMI, STORIES: STORIES, BAYES: BAYES, NOUNS: NOUNS, NAMES_M: NAMES_M, NAMES_F: NAMES_F, JOBS: JOBS, CITIES: CITIES, CATS: CATS, SRC_R: SRC_R, SRC_B: SRC_B, DIFF_R: DIFF_R, DIFF_B: DIFF_B, DIFF_T: DIFF_T, FAMOUS_T: FAMOUS_T };", ctx);
 var D = ctx.D, fails = 0, passes = 0;
 function check(name, ok, info) { if (ok) passes++; else { fails++; console.log("FAIL  " + name + (info ? "  " + info : "")); } }
 function dups(a) { var c = {}; a.forEach(function (x) { c[x] = (c[x] || 0) + 1; }); return Object.keys(c).filter(function (k) { return c[k] > 1; }); }
@@ -41,6 +41,19 @@ D.THINK.forEach(function (t, i) {
   check("thinking " + i + " hint and explanation", !!t.h && !!t.e);
 });
 D.FERMI.forEach(function (f, i) { check("fermi " + i + " answer inside its scale", f.a >= f.d[0] && f.a <= f.d[1]); check("fermi " + i + " steps", f.s.length >= 2); });
+/* open Fermi questions give no numbers: the solver brings the assumptions */
+D.FERMI.filter(function (f) { return f.o; }).forEach(function (f) { check("open fermi question has no numbers: " + f.q.slice(0, 30), !/\d/.test(f.q)); });
+var openF = D.FERMI.filter(function (f) { return f.o || !/\d/.test(f.q); });
+check("at least 20 open fermi questions", openF.length >= 20, openF.length);
+/* every bank item has a difficulty (1-3) and a search term for checking it */
+function difR(i) { return D.RANGE[i][8] || +D.DIFF_R.charAt(i) || 0; } function difB(i) { return D.BIN[i][4] || +D.DIFF_B.charAt(i) || 0; }
+var noDiff = [], noSrc = [];
+D.RANGE.forEach(function (r, i) { if ([1, 2, 3].indexOf(difR(i)) < 0) noDiff.push("R" + i); if (!(r[10] || D.SRC_R[i])) noSrc.push("R" + i); });
+D.BIN.forEach(function (b, i) { if ([1, 2, 3].indexOf(difB(i)) < 0) noDiff.push("B" + i); if (!(b[6] || D.SRC_B[i])) noSrc.push("B" + i); });
+check("every bank item has a difficulty 1-3", noDiff.length === 0, noDiff.slice(0, 20).join(" "));
+check("every bank item has a search term", noSrc.length === 0, noSrc.slice(0, 20).join(" "));
+check("every thinking question has a difficulty 1-3", D.DIFF_T.length === D.THINK.length && /^[123]+$/.test(D.DIFF_T), D.DIFF_T.length + "/" + D.THINK.length);
+check("famous riddles list points at real questions", D.FAMOUS_T.every(function (i) { return D.THINK[i]; }));
 D.STORIES.forEach(function (s, i) {
   check("story " + i + " has 4 questions", s.q.length === 4);
   s.q.forEach(function (q, k) { check("story " + i + "." + k + " options", q[1].length === 4 && dups(q[1]).length === 0 && q[2] === 0); });
@@ -68,12 +81,42 @@ function srcR(i) { return D.RANGE[i][10] || D.SRC_R[i]; } function srcB(i) { ret
 var leak = []; D.RANGE.forEach(function (r, i) { var a = String(r[2]); if (a.length < 3) return; D.BIN.forEach(function (b, j) { if (srcR(i) === srcB(j) && b[1].replace(/,/g, "").indexOf(a) >= 0) leak.push("R" + i + "/B" + j); }); });
 check("statements do not state the answer of a range question on the same subject", leak.length === 0, leak.join(" "));
 
+/* ---------- near duplicates: the same question in other words ----------
+   Words are compared after dropping one or two Hebrew prefix letters, so ״מהחרמון״ and ״החרמון״ match.
+   Range questions are compared only when they share an answer; pairs listed in OK_NEAR were reviewed and differ. */
+var STOP = "כמה מה יש של את על עם או גם כל לא הוא היא הם זה זו בערך יותר פחות היה היו אחד אחת שנה באיזו איזה מי לפי כולל בלי רק עוד כמו אם כי".split(" ");
+function nw(w) { w = w.replace(/[^\u0590-\u05FFa-zA-Z0-9]/g, ""); for (var k = 0; k < 2 && w.length >= 3 && "המבלוכש".indexOf(w[0]) >= 0; k++) w = w.slice(1); return w; }
+function toks(s) { var o = {}; s.split(/\s+/).map(nw).forEach(function (w) { if (w.length >= 2 && STOP.indexOf(w) < 0) o[w] = 1; }); return Object.keys(o); }
+function jac(a, b) { var i = a.filter(function (x) { return b.indexOf(x) >= 0; }).length; return i / (a.length + b.length - i || 1); }
+var OK_NEAR = ["49/666", "101/333", "156/206", "160/328", "266/657", "340/354", "404/547", "412/522", "420/574", "481/484", "483/609", "485/599", "500/502", "514/648"];
+var RT = D.RANGE.map(function (r) { return toks(r[1]); }), BT = D.BIN.map(function (b) { return toks(b[1]); }), near = [];
+for (var i1 = 0; i1 < D.RANGE.length; i1++) for (var j1 = i1 + 1; j1 < D.RANGE.length; j1++) if (D.RANGE[i1][2] === D.RANGE[j1][2] && jac(RT[i1], RT[j1]) >= .3 && OK_NEAR.indexOf(i1 + "/" + j1) < 0) near.push("R" + i1 + "/R" + j1);
+for (var i2 = 0; i2 < D.BIN.length; i2++) for (var j2 = i2 + 1; j2 < D.BIN.length; j2++) if (jac(BT[i2], BT[j2]) >= .75) near.push("B" + i2 + "/B" + j2);
+check("no near-duplicate questions or statements", near.length === 0, near.join(" "));
+/* a note or statement must not hand over the answer of another range question on the same subject (same search term,
+   or at least 3 shared content words). OK_LEAK lists reviewed pairs where the shared number is a coincidence. */
+var OK_LEAK = ["R273>R262", "R274>R437", "R438>R565", "R565>R438", "R622>R369", "R629>R630", "R630>R629", "R378>R509", "R379>B653", "R379>B965", "R509>R378", "R626>R378", "R626>R703", "R626>B97", "R626>B912"];
+function numsIn(t) { return t.replace(/(\d),(\d{3})/g, "$1$2").match(/\d+(\.\d+)?/g) || []; }
+function toks3(s) { return toks(s).filter(function (w) { return w.length >= 3 && !/^\d/.test(w); }); }
+var RT3 = D.RANGE.map(function (r) { return toks3(r[1]); }), sib = [];
+D.RANGE.forEach(function (r, i) {
+  if (r[6] === "y") return; var a = String(r[2]); if (a.length < 2 && !(r[2] >= 2 && r[2] <= 9)) return;
+  function test(txt, lab, src, qt) {
+    if (numsIn(txt).indexOf(a) < 0) return;
+    var share = qt.filter(function (w) { return RT3[i].indexOf(w) >= 0; }).length;
+    if ((src && src === srcR(i)) || share >= 3) { if (OK_LEAK.indexOf("R" + i + ">" + lab) < 0) sib.push(lab + " gives R" + i); }
+  }
+  D.RANGE.forEach(function (q, j) { if (j !== i) test(q[7] + " " + q[1], "R" + j, srcR(j), RT3[j]); });
+  D.BIN.forEach(function (b, j) { test(b[1] + " " + b[3], "B" + j, srcB(j), toks3(b[1])); });
+});
+check("notes and statements do not give away the answer of a sibling range question", sib.length === 0, sib.join(" "));
+
 /* ---------- logic: shown scale and true/false balance ---------- */
 var core = fs.readFileSync(path.join(SRC, "core.js"), "utf8"), steps = fs.readFileSync(path.join(SRC, "steps.js"), "utf8");
 function grab(src, name) { var i = src.indexOf("function " + name + "("), d = 0; for (var k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } }
 var lx = { console: console, Math: Math, Date: Date, RANGE: D.RANGE, BIN: D.BIN, FERMI: D.FERMI };
 vm.createContext(lx);
-vm.runInContext(["clamp", "sig", "niceStep", "sum", "shuffle", "sample", "diffOf", "pickBank"].map(function (n) { return grab(core, n); }).join("\n") + "\n" + grab(steps, "shownScale") +
+vm.runInContext(["clamp", "sig", "niceStep", "sum", "shuffle", "sample", "wIndex", "wChoice", "diffOf", "pickBank"].map(function (n) { return grab(core, n); }).join("\n") + "\n" + grab(steps, "shownScale") +
   "\nvar ST = { set: { diff: 'auto' }, seen: {} }; function bankOK() { return function () { return true; }; } function levelFor() { return 2; } function topicW() { return 1; }" +
   "\nvar DIFF_R = '', DIFF_B = '';", lx);
 function pos(a, lo, hi, sc) { return sc === "log" ? (Math.log(a) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) : (a - lo) / (hi - lo); }
@@ -85,6 +128,48 @@ check("range scale: a blind 30% interval in the middle hits at most 45%", mid <=
 var tot = 0, tr = 0; for (var s2 = 0; s2 < 200; s2++) { var o = lx.pickBank("b", 8); tot += o.length; tr += o.filter(function (i) { return D.BIN[i][2]; }).length; }
 check("statements: about half true in what is shown (45%-55%)", tr / tot >= .45 && tr / tot <= .55, Math.round(tr / tot * 100) + "%");
 
+/* ---------- generated thinking questions ---------- */
+var gx = { console: console, Math: Math };
+vm.createContext(gx);
+vm.runInContext(["sum", "wIndex"].map(function (n) { return grab(core, n); }).join("\n") + "\n" + fs.readFileSync(path.join(SRC, "gen.js"), "utf8"), gx);
+var gBad = [], gLong = 0, gUniq = 0;
+["prob", "trap"].forEach(function (t) {
+  Object.keys(gx.GEN[t]).forEach(function (k) {
+    [1, 2, 3].forEach(function (L) {
+      for (var r = 0; r < 300; r++) {
+        var it = gx.GEN[t][k](L), txt = [it.q, it.h, it.e].concat(it.o).join(" "), ka = it.o.filter(function (o) { return o.indexOf("כ-") === 0; }).length;
+        if (it.o.length < 3 || it.o.length > 4 || dups(it.o).length || !it.h || !it.e || /NaN|undefined|Infinity|null/.test(txt) || (ka && ka !== it.o.length)) gBad.push(t + "/" + k + "/" + L + ": " + it.o.join(" | "));
+        var Ls = it.o.map(function (o) { return o.length; }), m = Math.max.apply(null, Ls);
+        if (Ls.filter(function (x) { return x === m; }).length === 1) { gUniq++; if (Ls[0] === m) gLong++; }
+      }
+    });
+  });
+});
+check("generated questions: 3-4 distinct options, hint, explanation, valid numbers, no ״כ-״ cue", gBad.length === 0, gBad.slice(0, 3).join(" ‖ "));
+check("generated questions: correct option is rarely the longest (<= 45%)", gUniq === 0 || gLong / gUniq <= .45, Math.round(gLong / gUniq * 100) + "%");
+
+/* ---------- choosing thinking questions: level, famous riddles, generated share ---------- */
+var learnSrc = fs.readFileSync(path.join(SRC, "learn.js"), "utf8"), viewsSrc = fs.readFileSync(path.join(SRC, "views.js"), "utf8");
+var tx = { console: console, Math: Math, THINK: D.THINK, DIFF_T: D.DIFF_T, FAMOUS_T: D.FAMOUS_T };
+vm.createContext(tx);
+vm.runInContext(["clamp", "sum", "shuffle", "sample", "wIndex", "wChoice", "pickWeighted", "thinkDiff"].map(function (n) { return grab(core, n); }).join("\n") + "\n" + grab(learnSrc, "thinkLevel") + "\n" + grab(viewsSrc, "nThink") +
+  "\n" + fs.readFileSync(path.join(SRC, "gen.js"), "utf8") + "\nvar ST = { set: { diff: 'auto' }, seen: {}, log: [] };", tx);
+function meanDiff(okv) {
+  var tot = 0, n = 0;
+  tx.ST.log = []; for (var q = 0; q < 12; q++) tx.ST.log.push({ k: "t", s: "bias", ok: okv });
+  for (var r = 0; r < 300; r++) { tx.ST.seen = {}; tx.nThink("bias", 4).forEach(function (s) { if (!s.gen) { tot += tx.thinkDiff(s.i); n++; } }); }
+  return tot / n;
+}
+var dLow = meanDiff(0), dHigh = meanDiff(1);
+check("thinking: weak recent answers bring easier questions than strong ones", dHigh - dLow >= .3, dLow.toFixed(2) + " vs " + dHigh.toFixed(2));
+tx.ST.log = []; tx.ST.seen = {};
+var famIn = 0, bankN = 0, genN = 0, allN = 0, trapIdx = D.THINK.map(function (t, i) { return t.t === "trap" ? i : -1; }).filter(function (i) { return i >= 0; });
+var famBase = trapIdx.filter(function (i) { return D.FAMOUS_T.indexOf(i) >= 0; }).length / trapIdx.length;
+for (var r3 = 0; r3 < 400; r3++) tx.nThink("trap", 6).forEach(function (s) { allN++; if (s.gen) genN++; else { bankN++; if (D.FAMOUS_T.indexOf(s.i) >= 0) famIn++; } });
+check("thinking: famous riddles come up less often than their share of the bank", famIn / bankN <= famBase * .8, Math.round(famIn / bankN * 100) + "% vs " + Math.round(famBase * 100) + "%");
+check("thinking: about 3 in 10 trap questions are generated (20%-40%)", genN / allN >= .2 && genN / allN <= .4, Math.round(genN / allN * 100) + "%");
+
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");
 console.log("thinking longest " + Math.round(tl * 100) + "%, lessons " + Math.round(ll * 100) + "%, stories " + Math.round(sl * 100) + "%, scale middle " + Math.round(mid * 100) + "%, true shown " + Math.round(tr / tot * 100) + "%");
+console.log("generated longest " + Math.round(gLong / gUniq * 100) + "%, famous shown " + Math.round(famIn / bankN * 100) + "% (bank " + Math.round(famBase * 100) + "%), generated " + Math.round(genN / allN * 100) + "%, level effect " + dLow.toFixed(2) + " → " + dHigh.toFixed(2));
 process.exit(fails ? 1 : 0);

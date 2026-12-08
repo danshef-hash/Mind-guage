@@ -1,5 +1,5 @@
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08e";
+var APP_VERSION = "2026.12.08f";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);

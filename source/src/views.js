@@ -1,6 +1,23 @@
 /* ============ practice catalog & daily plan ============ */
 function catOK(arr) { var c = catsOn(); return function (i) { return c.indexOf(arr[i][0]) >= 0; }; }
-function nThink(t, n) { return pickFrom("th", THINK.length, n, function (i) { return THINK[i].t === t; }).map(function (i) { return { type: "think", i: i }; }); }
+/* thinking questions of one type: bank items near the level for this type, famous riddles less often, and for probability
+   and traps about 3 in 10 generated with fresh numbers (gen.js) */
+function nThink(t, n) {
+  var lv = thinkLevel(t), m = 0, k, out;
+  function fam(i) { return FAMOUS_T.indexOf(i) >= 0; }
+  function bank(c) {
+    return pickWeighted("th", THINK.length, c, function (i) { return THINK[i].t === t; },
+      function (i) { var d = thinkDiff(i) - lv; return Math.exp(-d * d / 1.1) * (fam(i) ? .45 : 1); },
+      function (i) { return fam(i) ? .55 : 0; }).map(function (i) { return { type: "think", i: i }; });
+  }
+  if (GEN[t]) for (k = 0; k < n; k++) if (Math.random() < .3) m++;
+  out = bank(n - m);
+  for (k = 0; k < m; k++) {
+    var g = null; try { g = genThink(t, lv); } catch (e) { g = null; }
+    if (g) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, { type: "think", gen: g }); else out = out.concat(bank(1));
+  }
+  return out;
+}
 var PR = {
   range: { t: "טווחים של 90%", d: "גבול תחתון ועליון, כך שתהיו בטוחים ב-90%", ic: "range", sec: "cal", b: function () { return pickBank("r", 8).map(function (i) { return { type: "rng", i: i }; }); } },
   levels: { t: "טווחים ברמות שונות", d: "טווחים של 50%, 80% ו-90%: כל רמה דורשת רוחב אחר", ic: "levels", sec: "cal", b: function () { var lv = shuffle([.5, .5, .5, .8, .8, .8, .9, .9, .9]); return pickBank("r", 9).map(function (i, k) { return { type: "rng", i: i, c: lv[k] }; }); } },

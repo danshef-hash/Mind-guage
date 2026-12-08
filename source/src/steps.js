@@ -383,7 +383,7 @@ STEPS.selfres = function (st, el, done) {
 
 /* ============ thinking MCQ ============ */
 STEPS.think = function (st, el, done) {
-  var it = THINK[st.i], order = shuffle(it.o.map(function (_, i) { return i; })), choice = null, hinted = false;
+  var it = st.gen || THINK[st.i], order = shuffle(it.o.map(function (_, i) { return i; })), choice = null, hinted = false;
   el.innerHTML = kicker(it.t, esc(TTYPES[it.t])) + '<p class="qtext sm">' + esc(it.q) + '</p><div class="opts" data-o>' +
     order.map(function (oi, k) { return '<button class="opt" type="button" data-oi="' + oi + '"><span class="k">' + "אבגד"[k] + "</span><span>" + esc(it.o[oi]) + "</span></button>"; }).join("") +
     '</div><button class="link hint-btn" type="button" data-hint>' + ic("think") + ' רמז</button><div data-hb></div><div data-c></div><div data-f></div>';
@@ -401,7 +401,9 @@ STEPS.think = function (st, el, done) {
   function fin(p) {
     if (el.dataset.done) return; el.dataset.done = 1;
     var ok = choice === it.a, rec = ST.think[it.t] || (ST.think[it.t] = { n: 0, ok: 0 }); rec.n++; if (ok) rec.ok++;
-    if (p != null) logAns({ k: "p", s: "think", tt: it.t, p: p, ok: ok ? 1 : 0, i: st.i }); else logAns({ k: "t", s: it.t, ok: ok ? 1 : 0, i: st.i });
+    var le = p != null ? { k: "p", s: "think", tt: it.t, p: p, ok: ok ? 1 : 0 } : { k: "t", s: it.t, ok: ok ? 1 : 0 };
+    if (st.gen) le.g = 1; else le.i = st.i;
+    logAns(le);
     haptic(ok ? "good" : "bad"); cbox.innerHTML = "";
     var box = el.querySelector("[data-o]"); box.classList.add("locked");
     box.querySelectorAll("[data-oi]").forEach(function (x) { var oi = +x.dataset.oi; if (oi === it.a) x.classList.add("right"); else if (oi === choice) x.classList.add("wrong"); });
@@ -413,18 +415,28 @@ STEPS.think = function (st, el, done) {
 };
 
 /* ============ Fermi ============ */
+/* An open Fermi question gives no numbers: the assumptions are the solver's. Each step then shows its
+   question part first and hides the usual assumption until asked. */
+function fermiOpen(it) { return !!it.o || !/\d/.test(it.q); }
+function fermiSplit(txt) {
+  var m = /^([^?:]*[?:])\s*(.+)$/.exec(txt);
+  return m && m[1].length > 2 ? [m[1], m[2]] : null;
+}
 STEPS.fermi = function (st, el, done) {
-  var it = FERMI[st.i], r1, R, shown = 0, dom = shownScale(it.d[0], it.d[1], it.a, "log", it.u);
+  var it = FERMI[st.i], r1, R, shown = 0, dom = shownScale(it.d[0], it.d[1], it.a, "log", it.u), open = fermiOpen(it);
   el.innerHTML = kicker("fermi", "הערכת פרמי") + '<p class="qtext sm">' + esc(it.q) + '</p><p class="inst">שלב 1: טווח של 90%, מהבטן, בלי לחשב.</p><div data-r></div><div data-s></div><div data-f><div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח הראשון</button></div></div>';
   R = makeRuler(el.querySelector("[data-r]"), { min: dom[0], max: dom[1], scale: "log", unit: it.u });
   el.querySelector("[data-ok]").addEventListener("click", function () {
     r1 = R.get(); var d1 = R.dist(it.a); R.lock(); RUN.ctx.fd1 = d1;
-    el.querySelector(".inst").textContent = "שלב 2: עכשיו נפרק את השאלה לחלקים.";
+    el.querySelector(".inst").textContent = open ? "שלב 2: נפרק את השאלה לחלקים. בכל שלב, חשבו קודם על מספר משלכם, ורק אחר כך הציגו הנחה מקובלת." : "שלב 2: עכשיו נפרק את השאלה לחלקים.";
     el.querySelector("[data-r]").style.display = "none";
     var sb = el.querySelector("[data-s]"); sb.innerHTML = '<div class="fsteps"></div>';
     var f = el.querySelector("[data-f]");
     function more() {
-      var d = document.createElement("div"); d.innerHTML = "<b>" + (shown + 1) + "</b><span>" + esc(it.s[shown]) + "</span>"; sb.firstChild.appendChild(d); shown++;
+      var d = document.createElement("div"), cut = open ? fermiSplit(it.s[shown]) : null;
+      d.innerHTML = "<b>" + (shown + 1) + "</b><span>" + (cut ? esc(cut[0]) + ' <button type="button" class="link inl" data-rv>להציג הנחה</button><span class="rvv" hidden> ' + esc(cut[1]) + "</span>" : esc(it.s[shown])) + "</span>";
+      if (cut) d.querySelector("[data-rv]").addEventListener("click", function () { this.remove(); d.querySelector(".rvv").hidden = false; haptic("tap"); });
+      sb.firstChild.appendChild(d); shown++;
       f.innerHTML = '<div class="btn-row"><button class="btn wide ' + (shown < it.s.length ? "soft" : "") + '" type="button" data-m>' + (shown < it.s.length ? "השלב הבא" : "לתת טווח שני") + "</button></div>";
       f.querySelector("[data-m]").addEventListener("click", function () { if (shown < it.s.length) more(); else second(); });
     }
@@ -443,7 +455,7 @@ STEPS.fermi = function (st, el, done) {
       ST.fermi.push({ h1: h1 ? 1 : 0, h2: h2 ? 1 : 0, w1: +w1.toFixed(3), w2: +w2.toFixed(3), t: Date.now() }); save();
       haptic(h2 ? "good" : "bad");
       f.innerHTML = fbHTML(h2, h2 ? "הטווח השני פגע" : "הטווח השני החטיא", "",
-        esc(it.e), '<div class="ans">התשובה, לפי ההנחות: <b><bdi>' + fmtAns(it.a, "log") + "</bdi> " + esc(it.u) + '</b></div><div class="s">טווח ראשון (מהבטן): ' + (h1 ? "בתוך הטווח" : "מחוץ לטווח") + ". טווח שני (אחרי פירוק): " + (h2 ? "בתוך הטווח" : "מחוץ לטווח") + (w2 < w1 && h2 ? ". והוא גם צר יותר: פירוק נותן הערכה מדויקת יותר." : ".") + "</div>") + contBtn();
+        esc(it.e), '<div class="ans">' + (open ? "התשובה" : "התשובה, לפי ההנחות") + ': <b><bdi>' + fmtAns(it.a, "log") + "</bdi> " + esc(it.u) + '</b></div><div class="s">טווח ראשון (מהבטן): ' + (h1 ? "בתוך הטווח" : "מחוץ לטווח") + ". טווח שני (אחרי פירוק): " + (h2 ? "בתוך הטווח" : "מחוץ לטווח") + (w2 < w1 && h2 ? ". והוא גם צר יותר: פירוק נותן הערכה מדויקת יותר." : ".") + "</div>") + contBtn();
       bindNext(el, function () { done([{ k: "r", ok: h1, s: "fermi" }, { k: "r", ok: h2, s: "fermi" }]); });
     });
   }
