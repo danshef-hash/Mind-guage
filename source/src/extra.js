@@ -197,14 +197,16 @@ STEPS.duelSetup = function (st, el, done) {
 };
 STEPS.duelRound = function (st, el, done) {
   var D = RUN.ctx.duel, it = RANGE[st.i], order = st.k % 2 ? [1, 0] : [0, 1], picks = [], phase = 0;
-  var dom = shownScale(it[4], it[5], it[2], it[6], it[3]), o = { min: dom[0], max: dom[1], scale: it[6], unit: it[3] }, sc = rulerScale(o);
+  var dom = honestWindow(it[4], it[5], it[2], it[6], it[3]), o = { min: dom[0], max: dom[1], scale: it[6], unit: it[3] }, sc = rulerScale(o), acc = accOf(st.i);
   function turn() {
     var who = order[phase];
     el.innerHTML = kicker("duel", "סיבוב " + (st.k + 1) + " מתוך 5") + '<div class="turn p' + who + '">התור של <b>' + esc(D.names[who]) + "</b></div>" +
-      '<p class="qtext sm">' + esc(it[1]) + '</p><div data-r></div><div class="btn-row"><button class="btn wide" type="button" data-lock>נעלתי את הטווח</button></div>';
-    var R = makeRuler(el.querySelector("[data-r]"), o);
-    el.querySelector("[data-lock]").addEventListener("click", function () {
-      var lh = R.get(); picks[who] = { lo: lh[0], hi: lh[1], w: R.width(), d: R.dist(it[2]), ok: it[2] >= lh[0] && it[2] <= lh[1] }; haptic("tap");
+      '<p class="qtext sm">' + esc(it[1]) + '</p><div data-r></div><div class="btn-row"><button class="btn wide" type="button" data-lock disabled>נעלתי את הטווח</button></div>';
+    var lk = el.querySelector("[data-lock]");
+    var R = makeRange(el.querySelector("[data-r]"), { base: { min: it[4], max: it[5], scale: it[6] }, win: dom, unit: it[3], tails: tailTxt(.9), onChange: function (both) { lk.disabled = !both; } });
+    lk.addEventListener("click", function () {
+      if (!R.commit() || !R.get()) return;
+      var lh = R.get(); picks[who] = { lo: lh[0], hi: lh[1], w: R.width(), d: acc ? R.distRange(acc[0], acc[1]) : R.dist(it[2]), ok: rangeHit(it, st.i, lh) }; haptic("tap");
       phase++;
       if (phase === 1) {
         var nx = order[1];
@@ -215,13 +217,16 @@ STEPS.duelRound = function (st, el, done) {
   }
   function reveal() {
     var pts = [0, 1].map(function (i) { return calPts({ k: "r", ok: picks[i].ok ? 1 : 0, w: picks[i].w, d: picks[i].d }); });
+    o = { min: 0, max: 0, scale: it[6], unit: it[3] };
+    var fw = rwFit(dom, [picks[0].lo, picks[0].hi, picks[1].lo, picks[1].hi, it[2]].concat(acc || []), rwLim({ min: it[4], max: it[5], scale: it[6] }, it[3]));
+    o.min = fw[0]; o.max = fw[1]; sc = rulerScale(o);
     D.sc[0] += pts[0]; D.sc[1] += pts[1]; D.rounds.push(pts);
     var a = sc.toF(it[2]) * 100, bands = [0, 1].map(function (i) { var l = sc.toF(picks[i].lo) * 100, r = sc.toF(picks[i].hi) * 100; return '<div class="band p' + i + '" style="left:' + l + "%;width:" + Math.max(.6, r - l) + '%"></div>'; }).join("");
     var ticks = ""; for (var i = 0; i <= 20; i++) ticks += '<i class="' + (i % 5 ? "" : "mj") + '" style="left:' + (i * 5) + '%"></i>';
     var win = pts[0] === pts[1] ? null : pts[0] > pts[1] ? 0 : 1;
     el.innerHTML = kicker("duel", "סיבוב " + (st.k + 1) + " מתוך 5") + '<p class="qtext sm">' + esc(it[1]) + '</p><div class="ruler"><div class="track duelt"><div class="rail"></div><div class="ticks">' + ticks + "</div>" + bands +
       '<i class="ans ' + (picks[0].ok || picks[1].ok ? "hit" : "miss") + '" style="left:' + a + '%"></i><span class="ax" style="left:0%">' + sc.fmt(o.min) + '</span><span class="ax" style="left:100%">' + sc.fmt(o.max) + "</span></div></div>" +
-      '<div class="ans" style="text-align:center;margin:4px 0 12px">התשובה: <b><bdi>' + fmtAns(it[2], it[6]) + "</bdi> " + esc(it[3]) + "</b></div>" +
+      '<div class="ans" style="text-align:center;margin:4px 0 12px">התשובה: <b>' + ansTxt(it, st.i) + "</b></div>" +
       [0, 1].map(function (i) { return '<div class="dres p' + i + '"><span class="sw"></span><span class="nm">' + esc(D.names[i]) + '</span><span class="rg">בין <bdi>' + sc.fmt(picks[i].lo) + "</bdi> ל-<bdi>" + sc.fmt(picks[i].hi) + "</bdi>" + (picks[i].ok ? "" : ", החטיא") + "</span>" + ptsChip(pts[i]) + "</div>"; }).join("") +
       '<div class="insight">' + (win == null ? "תיקו בסיבוב הזה." : "<b>" + esc(D.names[win]) + "</b> לוקח את הסיבוב.") + " " + esc(it[7]) + '</div><div class="dsc"><span>' + esc(D.names[0]) + ": <b><bdi>" + signed(D.sc[0]) + "</bdi></b></span><span>" + esc(D.names[1]) + ": <b><bdi>" + signed(D.sc[1]) + "</bdi></b></span></div>" +
       contBtn(st.k < 4 ? "לסיבוב הבא" : "לתוצאות");
@@ -286,7 +291,7 @@ function openPlanSheet() {
   openSheet('<h3>הערכה חדשה</h3><label class="flabel" for="tTxt">מה המשימה?</label><input id="tTxt" class="ftext" type="text" maxlength="120" placeholder="למשל: לבדוק 30 מבחנים">' +
     '<h4 class="fh">כמה זמן זה ייקח? טווח של 80%</h4><p class="cap" style="margin:0 0 6px">גבול תחתון ועליון, כך שתהיו בטוחים ב-80% שהמשימה תסתיים ביניהם. הסקאלה לוגריתמית: מ-2 דקות ועד יומיים.</p><div data-tr></div>' +
     '<div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn" type="button" data-tp="save">מתחילים</button></div>');
-  PLAN_R = makeRuler($("#sheet [data-tr]"), { min: PLAN_MIN, max: PLAN_MAX, scale: "log", unit: "דקות", init: [20, 90] });
+  PLAN_R = makeRange($("#sheet [data-tr]"), { base: { min: PLAN_MIN, max: PLAN_MAX, scale: "log" }, win: [PLAN_MIN, PLAN_MAX], unit: "דקות", fixed: true, tails: tailTxt(.8) });
 }
 function openPlanFin(p) {
   openSheet('<h3>כמה זמן זה לקח בפועל?</h3><p>״' + esc(p.txt) + '״. ההערכה: בין <bdi>' + fmtMin(p.lo) + "</bdi> ל-<bdi>" + fmtMin(p.hi) + '</bdi>.</p><div class="tin"><label><span>שעות</span><input id="tH" class="ftext" type="number" inputmode="numeric" min="0" max="48" value="0"></label><label><span>דקות</span><input id="tM" class="ftext" type="number" inputmode="numeric" min="0" max="59" value="' + Math.min(59, Math.round(Math.sqrt(p.lo * p.hi))) + '"></label></div>' +
@@ -297,6 +302,7 @@ function planClick(t) {
   if (k === "new") { openPlanSheet(); return true; }
   if (k === "save") {
     var txt = $("#tTxt").value.trim(); if (!txt) { $("#tTxt").focus(); return true; }
+    if (!PLAN_R.commit() || !PLAN_R.get()) { $("#sheet .ruler").scrollIntoView({ block: "nearest" }); return true; }
     var lh = PLAN_R.get(); ST.plans.push({ id: Date.now().toString(36) + rnd(10, 99), txt: txt, lo: Math.round(lh[0]), hi: Math.round(lh[1]), t: Date.now(), act: null });
     award(5); touchDay(); save(); AFTER = renderPage; closeSheet(); return true;
   }

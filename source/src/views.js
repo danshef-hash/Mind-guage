@@ -128,6 +128,7 @@ VIEWS.today = function () {
   for (var i = 6; i >= 0; i--) { var dn = t - i, dd = new Date(dn * 86400000); days += '<i class="' + (ST.days[dn] ? "on" : "") + (i === 0 && !ST.days[dn] ? " now" : "") + '">' + HEB_DAYS[dd.getUTCDay()] + "</i>"; }
   h += '<div class="streak"><div><b>' + sk + "</b><small>" + (sk === 1 ? "יום ברצף" : "ימים ברצף") + '</small></div><div class="d" style="direction:ltr">' + days + "</div></div>";
   h += '<h2 class="sec">להמשיך</h2><div class="rows">';
+  if (benchDue() && ST.log.length >= 20) h += row("bench", "", "target", "בדיקת הכיול החודשית", "24 שאלות בלי עזרה ובלי משוב, כ-8 דקות. אותה בדיקה בכל חודש", "", '<span class="badge">חדש</span>');
   var pd = predsDue().length; if (pd) h += row("journal", "", "journal", "תחזיות שמחכות להכרעה", "הגיע הזמן לבדוק מה קרה בפועל", "", '<span class="badge">' + pd + "</span>");
   if (!ST.lessons.c1) h += row("lesson", "c1", "lesson", "מתחילים כאן: מה זה כיול?", "למה זה לא מבחן ידע, ולמה זה חשוב", "");
   h += row("prac", "srs", "srs", "חזרה מרווחת", due ? "כרטיסים שמחכים לשליפה היום" : "אין כרטיסים לחזרה היום", "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev"));
@@ -171,7 +172,7 @@ VIEWS.think = function () {
 };
 VIEWS.prog = function () {
   var all = ST.log.filter(function (e) { return e.s !== "think"; }), o = calc(all);
-  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + achCard() + weekCard() +
+  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + achCard() + weekCard() + benchCard() +
     '<div class="rows" style="margin-bottom:14px">' + row("learn", "", "target", "מה האפליקציה למדה עליכם", "רמה לפי נושא, הדגש באימון, תחומי עניין ואורך אימון. אפשר לתקן ולאפס", "") + "</div>";
   h += '<div class="card"><h3>גרף הכיול שלכם</h3><p class="cap">כל נקודה היא רמת ביטחון שבחרתם. נקודה מתחת לקו האלכסוני: צדקתם פחות ממה שהצהרתם. הקו האנכי סביב כל נקודה הוא טווח אי־הוודאות שלה: עם מעט תשובות הוא ארוך, כי מזל לבד יכול להזיז את הנקודה. נקודה חלולה: פחות מ-10 תשובות. הקישו על נקודה לפרטים.</p>' +
     (o.np >= 3 ? '<div class="chart">' + calChartSVG(o) + '</div><button class="link" type="button" data-a="tbl">להציג כטבלה</button><div data-tbl hidden><table class="tbl"><thead><tr><th>ביטחון</th><th>תשובות</th><th>צדקתם</th><th>טווח סביר</th></tr></thead><tbody>' +

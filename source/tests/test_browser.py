@@ -46,6 +46,14 @@ async def drive(pg, maxit=300):
     for _ in range(maxit):
         if await pg.locator("#playBody .sum-hero").count():
             return True
+        # a range answer starts empty: mark a range on the slider (tap at 30%, drag to 70%)
+        if await pg.locator("#playBody .rng2 .rin:not([readonly])").count() and await pg.locator("#playBody [data-ok]:disabled, #playBody [data-ok2]:disabled, #playBody [data-lock]:disabled").count():
+            tr = pg.locator("#playBody .rng2 .track").last
+            if await tr.is_visible():
+                bb = await tr.bounding_box(); y = bb["y"] + bb["height"] / 2
+                await pg.mouse.move(bb["x"] + bb["width"] * .3, y); await pg.mouse.down()
+                await pg.mouse.move(bb["x"] + bb["width"] * .5, y, steps=4); await pg.mouse.move(bb["x"] + bb["width"] * .7, y, steps=4); await pg.mouse.up()
+                await pg.wait_for_timeout(150); continue
         for sel, wait in (("[data-go]", 3400),):
             el = await vis(pg, sel)
             if el:
@@ -100,6 +108,16 @@ def bin_index(text):
     vm.runInContext(order.map(function(f){return fs.readFileSync(p.join(S,f),'utf8')}).join('\n')+';this.LESSONS=LESSONS;this.B=BIN;',c);
     process.stdout.write(String(c.B.map(function(b){return b[1]}).indexOf(process.argv[1])));"""
     return int(subprocess.check_output(["node", "-e", js, text]).decode())
+
+
+def bin_truths():
+    """True/false of every statement in the built content, in order."""
+    js = ("var fs=require('fs'),vm=require('vm'),p=require('path'),S=%r;" % os.path.join(ROOT, "src")) + r"""
+    var order=fs.readFileSync(p.join(S,'..','build.py'),'utf8').match(/JS_ORDER = \[([\s\S]*?)\]/)[1].match(/"([^"]+)"/g).map(function(x){return x.slice(1,-1)}).filter(function(f){return /^data_|^lessons_/.test(f)});
+    var c={console:console};c.lessonById=function(id){return c.LESSONS.filter(function(l){return l.id===id})[0]};vm.createContext(c);
+    vm.runInContext(order.map(function(f){return fs.readFileSync(p.join(S,f),'utf8')}).join('\n')+';this.LESSONS=LESSONS;this.B=BIN;',c);
+    process.stdout.write(JSON.stringify(c.B.map(function(b){return !!b[2]})));"""
+    return json.loads(subprocess.check_output(["node", "-e", js]).decode())
 
 
 IDB_READ = """async () => new Promise(res => {
@@ -223,6 +241,61 @@ async def storage_checks(b, URL):
     await ctx.close()
 
 
+async def bench_checks(b, URL):
+    """The monthly check: reserve of unseen questions, fixed format, no feedback, results, kept out of practice."""
+    ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    pg = await ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    st = seed(); st["seen"] = {"r": list(range(0, 300)), "b": list(range(0, 400))}
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+    await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", st); await pg.reload(); await pg.wait_for_timeout(900)
+    await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
+    row = pg.locator('#view [data-a="bench"]')
+    check("monthly check: offered on the Today screen when due", await row.count() == 1)
+    await row.first.click(); await pg.wait_for_timeout(600)
+    fb_seen = False
+    for _ in range(60):
+        if await pg.locator("#playBody .sum-hero").count(): break
+        if await pg.locator("#playBody .fb").count(): fb_seen = True
+        if not await drive(pg, maxit=1): pass
+    done = await drive(pg)
+    check("monthly check: the run completes", done)
+    check("monthly check: no feedback during the check", not fb_seen)
+    S = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+    B = S.get("bench") or {}
+    res = (B.get("res") or [{}])[-1]
+    bm = [e for e in S["log"] if e.get("bm")]
+    check("monthly check: 24 answers in the fixed format (8 ranges, 8 statements, 4 dot counts, 4 line comparisons)",
+          len(bm) == 24 and len([e for e in bm if e["k"] == "r" and e["s"] != "per"]) == 8 and len([e for e in bm if e["k"] == "p" and e["s"] != "per"]) == 8
+          and len([e for e in bm if e["k"] == "r" and e["s"] == "per"]) == 4 and len([e for e in bm if e["k"] == "p" and e["s"] == "per"]) == 4, len(bm))
+    check("monthly check: the result is saved with its month", res.get("m") and res.get("R", {}).get("n") == 12 and res.get("P", {}).get("n") == 12 and res.get("oc") is not None, str(res)[:120])
+    ixr, ixb = S["ix"]["r"].split(","), S["ix"]["b"].split(",")
+    pr, pb = set(B["pool"]["r"]), set(B["pool"]["b"])
+    check("monthly check: a reserve of 48 + 48 questions, 8 + 8 used", len(pr) == 48 and len(pb) == 48 and len(B["used"]["r"]) == 8 and len(B["used"]["b"]) == 8)
+    check("monthly check: the reserve has only questions never seen before", not any(ixr[i] in pr for i in range(300)) and not any(ixb[i] in pb for i in range(400)))
+    used_b = [ixb[e["i"]] for e in bm if e["k"] == "p" and e.get("i") is not None]
+    truths = bin_truths()
+    check("monthly check: statements are half true", sum(1 for e in bm if e["k"] == "p" and e["s"] != "per" and truths[e["i"]]) == 4)
+    sm = await pg.locator("#playBody").inner_text()
+    check("monthly check: the summary shows the questions and answers", "כל שאלות הידע והתשובות" in sm and await pg.locator("#playBody .bench-items li").count() == 16)
+    await pg.click("#playBody [data-end]"); await pg.wait_for_timeout(500)
+    await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
+    check("monthly check: not offered again in the same month", await pg.locator('#view [data-a="bench"]').count() == 0)
+    await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(300)
+    check("monthly check: progress shows the result", "בדיקת הכיול החודשית" in await pg.locator("#view").inner_text() and await pg.locator("#view .tbl").count() >= 1)
+    # practice never draws reserved questions
+    for v in ("bin", "range", "bin", "range"):
+        await pg.goto(URL); await pg.wait_for_timeout(500)
+        await pg.click('[data-tab="cal"]'); await pg.wait_for_timeout(250)
+        await pg.locator(f'[data-a="prac"][data-v="{v}"]').first.click(); await pg.wait_for_timeout(500)
+        await drive(pg)
+    S = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+    leak = [e for e in S["log"] if not e.get("bm") and e.get("i") is not None and e["s"] in ("il", "sci", "world", "tech", "body", "life") and ((e["k"] == "r" and ixr[e["i"]] in pr) or (e["k"] == "p" and ixb[e["i"]] in pb))]
+    check("monthly check: practice never shows a reserved question", not leak, len(leak))
+    check("monthly check: no page errors", not errs, "; ".join(errs[:3]))
+    await ctx.close()
+
+
 async def main():
     port = socket.socket(); port.bind(("127.0.0.1", 0)); PORT = port.getsockname()[1]; port.close()
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -306,6 +379,7 @@ async def main():
                 await ctx.set_offline(False)
             check("no page errors", not errs, "; ".join(errs[:3]))
             await storage_checks(b, URL)
+            await bench_checks(b, URL)
             await b.close()
     finally:
         srv.terminate()

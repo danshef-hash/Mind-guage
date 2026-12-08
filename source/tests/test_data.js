@@ -252,6 +252,16 @@ S = st0(); S.ix = clone(CUR.packed); S.fixes = I.ixFixesAllDone(); S.log = [{ k:
 check("fix: a state made by this version is not changed", I.ixFixes(S).n === 0 && S.log[0].ok === 1);
 check("fix ids are unique", dups(I.CONTENT_FIXES.map(function (f) { return f.id; })).length === 0);
 
+/* upgrading a v3.6 state: two statements were reworded in the content audit */
+var mbNew = "world|מונט בלאן גבוה יותר מהר אלברוס.", arNew = "sci|ארגון הוא הגז השלישי בשכיחותו באוויר.";
+var mbi = CUR.b.indexOf(I.fpOf(mbNew)), ari = CUR.b.indexOf(I.fpOf(arNew)), o36 = CUR.b.slice();
+o36[mbi] = I.fpOf("world|מונט בלאן הוא ההר הגבוה באירופה."); o36[ari] = I.fpOf("sci|ארגון הוא הגז השלישי בנפיצותו באוויר.");
+S = st0(); S.ix = clone(CUR.packed); S.ix.b = o36.join(","); S.fixes = { "2026-12-08-french-revolution": 1, "2026-12-08-heart": 1 };
+S.log = [{ k: "p", s: "world", i: mbi, p: .9, ok: 1 }, { k: "p", s: "sci", i: ari, p: .8, ok: 1 }]; S.srs["b:" + ari] = { d: 1 };
+var up = I.ixPrepare(S);
+check("upgrade from v3.6: the reworded argon statement keeps its answers and card", mbi >= 0 && ari >= 0 && S.log.length === 1 && S.log[0].i === ari && S.srs["b:" + ari] && up.ix.lost === 0);
+check("upgrade from v3.6: old answers to the ambiguous Mont Blanc statement stop counting, once", up.fx.void === 1 && I.ixFixes(S).n === 0);
+
 /* a statement's explanation must not contradict its answer */
 var contra = [];
 D.BIN.forEach(function (b, i) {
@@ -260,6 +270,58 @@ D.BIN.forEach(function (b, i) {
   if (!b[2] && /^(נכון[.,:! ]|כן[.,:! ]|אכן|זה נכון)/.test(n)) contra.push("B" + i);
 });
 check("statements: no explanation contradicts its answer", !contra.length, contra.slice(0, 5).join(","));
+
+/* ---------- range answers: honest window, typed values, accepted ranges ---------- */
+var stepsSrc = fs.readFileSync(path.join(SRC, "steps.js"), "utf8");
+vm.runInContext(["clamp", "sig", "niceStep", "group", "trimz"].map(function (n) { return grab(core, n); }).join("\n") + "\n" +
+  ["rwLim", "rwClamp", "honestWindow", "rwFit", "parseNum", "numTxt", "accOf", "rangeHit"].map(function (n) { return grab(stepsSrc, n); }).join("\n") +
+  "\nvar RW_OUT = 0.3, ACC_IDX = null; this.RW = { honestWindow: honestWindow, rwFit: rwFit, rwLim: rwLim, parseNum: parseNum, accOf: accOf, rangeHit: rangeHit, RANGE_ACC: RANGE_ACC };", ix);
+var RW = ix.RW, outN = 0, totN = 0, limBad = [], spanBad = [], Y = new Date().getFullYear();
+for (var rr = 0; rr < 12; rr++) D.RANGE.forEach(function (r, i) {
+  var w = RW.honestWindow(r[4], r[5], r[2], r[6], r[3]); totN++;
+  if (!(r[2] >= w[0] && r[2] <= w[1])) outN++;
+  if ((r[6] === "log" && w[0] <= 0) || (r[6] !== "log" && r[4] >= 0 && w[0] < -1e-9) || (r[3] === "%" && r[5] <= 100 && w[1] > 100 + 1e-9) || (r[6] === "y" && r[5] <= Y && w[1] > Y)) limBad.push(i);
+  var sp = r[6] === "log" ? Math.log(w[1] / w[0]) / Math.log(r[5] / r[4]) : (w[1] - w[0]) / (r[5] - r[4]);
+  if (Math.abs(sp - 1) > (r[6] === "log" ? .15 : .001)) spanBad.push(i);
+});
+check("range window: the answer is outside the shown window in a fair share of showings (20%-45%)", outN / totN >= .2 && outN / totN <= .45, Math.round(outN / totN * 100) + "%");
+check("range window: natural limits are kept (positive, 0-100%, no future years)", !limBad.length, limBad.slice(0, 5).join(","));
+check("range window: the window keeps the item's own span", !spanBad.length, spanBad.slice(0, 5).join(","));
+var fw = RW.rwFit([10, 100], [5, 50], RW.rwLim({ min: 1, max: 10, scale: "lin" }, ""));
+check("range window: fitting moves the window to show a value outside it", fw[0] <= 5 && fw[1] >= 50 && fw[0] >= 0);
+check("typed numbers: commas, spaces and decimals are read; text is refused",
+  RW.parseNum("1,234") === 1234 && RW.parseNum(" 2.5 ") === 2.5 && RW.parseNum("−3") === -3 && isNaN(RW.parseNum("abc")) && isNaN(RW.parseNum("1.2.3")) && RW.parseNum(".5") === .5);
+var accBad = [], accMiss = [];
+RW.RANGE_ACC.forEach(function (a) {
+  var k = CUR.r.indexOf(I.fpOf(a[0])); if (k < 0) { accMiss.push(a[0]); return; }
+  var r = D.RANGE[k]; if (!(a[1] < a[2] && a[1] <= r[2] && r[2] <= a[2])) accBad.push(k);
+});
+check("accepted ranges: every entry matches a range question", !accMiss.length, accMiss.slice(0, 3).join(" / "));
+check("accepted ranges: low < high, and the answer lies inside", !accBad.length, accBad.join(","));
+check("accepted ranges: no question listed twice", dups(RW.RANGE_ACC.map(function (a) { return a[0]; })).length === 0);
+var bl = CUR.r.indexOf(I.fpOf("body|כמה פעמים בדקה ממצמץ אדם, בממוצע?")), blr = D.RANGE[bl];
+check("accepted ranges: a range that overlaps the accepted range is a hit, one beyond it is not",
+  bl >= 0 && RW.rangeHit(blr, bl, [17, 30]) && RW.rangeHit(blr, bl, [5, 11]) && !RW.rangeHit(blr, bl, [21, 40]) && !RW.rangeHit(D.RANGE[0], 0, [1940, 1947]) && RW.rangeHit(D.RANGE[0], 0, [1940, 1950]));
+
+/* a range question's explanation must not give a different number of the same size than its answer */
+var MAG = { "אלף": 1e3, "מיליון": 1e6, "מיליארד": 1e9, "טריליון": 1e12 };
+var NUM_OK = ["life|כמה מסעים אפשריים שונים יש ללבן במסע הראשון בשחמט?", "body|לפי הנוסחה המקובלת, מה הדופק המרבי של אדם בן 20?", "sci|כמה דקות יכול להימשך ליקוי חמה מלא במקום אחד, לכל היותר?", "sci|כמה זמן לוקח לאור השמש להגיע לכדור הארץ, בדקות?"];
+function noteNums(s) {
+  s = String(s).replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/([א-ת])-(?=\d)/g, "$1 ");
+  var out = [], re = /(\d+(?:\.\d+)?)(?:\s*(אלף|מיליון|מיליארד|טריליון))?/g, m;
+  while ((m = re.exec(s))) { out.push(+m[1]); if (m[2]) out.push(+m[1] * MAG[m[2]]); }
+  return out;
+}
+var numBad = [];
+D.RANGE.forEach(function (r, i) {
+  if (NUM_OK.indexOf(r[0] + "|" + r[1]) >= 0) return;
+  var a = Math.abs(r[2]), ns = noteNums(r[7]); if (!a) return;
+  if (ns.some(function (n) { return Math.abs(n - a) <= a * .03 + 1e-9; })) return;
+  var t = String(r[7]).replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/([\u05d0-\u05ea])-(?=\d)/g, "$1 "), rg = /(\d+(?:\.\d+)?)%?\s*(?:עד|ועד|–)\s*(?:כ\s*)?(\d+(?:\.\d+)?)(?:\s*(אלף|מיליון|מיליארד|טריליון))?/g, m2;
+  while ((m2 = rg.exec(t))) { var f = m2[3] ? MAG[m2[3]] : 1; if ((+m2[1] <= a && a <= +m2[2]) || (+m2[1] * f <= a && a <= +m2[2] * f)) return; }
+  if (ns.some(function (n) { return n / a >= .6 && n / a <= 1.6 && !(r[6] === "y" && Math.abs(n - a) > 3); })) numBad.push("R" + i);
+});
+check("range questions: no explanation gives a different number than the answer", !numBad.length, numBad.slice(0, 6).join(","));
 
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");
 console.log("thinking longest " + Math.round(tl * 100) + "%, lessons " + Math.round(ll * 100) + "%, stories " + Math.round(sl * 100) + "%, scale middle " + Math.round(mid * 100) + "%, true shown " + Math.round(tr / tot * 100) + "%");

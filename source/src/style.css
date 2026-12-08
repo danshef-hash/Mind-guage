@@ -559,3 +559,31 @@ details.more[open] summary::after{transform:rotate(225deg);margin-top:4px}
 #savewarn p{margin:0 0 10px;font-size:14.5px;line-height:1.55;color:var(--mute)}
 #savewarn .sw-row{display:flex;gap:8px}
 #savewarn .sw-row .btn{flex:1;min-height:48px;padding:0 12px}
+/* range answer (makeRange): typed bounds, magnitude chips, moving the window */
+.rng2{touch-action:auto}
+.rng2 .track{touch-action:none}
+.rd .tl{display:block;font-style:normal;font-size:11.5px;color:var(--dim);margin-top:1px;line-height:1.3}
+.rd .rin{display:block;width:100%;margin:4px 0 0;padding:6px 4px;border:1px solid transparent;border-radius:10px;background:var(--panel2);color:var(--text);font:inherit;font-size:20px;font-weight:700;text-align:center;letter-spacing:-.3px}
+.rd .rin::placeholder{color:var(--dim);font-weight:500}
+.rd .rin:focus{outline:none;border-color:var(--brass);background:var(--panel)}
+.rd .rin[aria-invalid=true]{border-color:var(--coral)}
+.rd .rin[readonly]{background:transparent}
+.mults{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:-4px 0 10px;direction:rtl;font-size:13px;color:var(--mute)}
+.mults button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--rule2);background:transparent;color:var(--text);font:inherit;font-size:13.5px}
+.mults button[aria-pressed=true]{background:var(--panel2);border-color:var(--brass);color:var(--brass2)}
+.rerr{min-height:0;margin:0 0 6px;text-align:center;direction:rtl;font-size:14px;color:var(--coral)}
+.rerr:empty{display:none}
+.pan{display:flex;justify-content:space-between;gap:8px;margin:2px 4px 0;direction:ltr}
+.pan button{min-height:44px;padding:0 10px;border-radius:12px;background:transparent;color:var(--mute);font:inherit;font-size:13.5px;direction:rtl}
+.pan button:disabled{opacity:.35}
+.track .accb{position:absolute;top:36px;height:14px;border-radius:7px;background:var(--teal);opacity:.28}
+.acc{font-weight:400;color:var(--mute);font-size:14px}
+/* monthly check: the list of questions and answers in its summary */
+.bench-items{margin:14px 0 4px;border:1px solid var(--rule2);border-radius:16px;background:var(--panel);padding:4px 14px}
+.bench-items summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--brass2)}
+.bench-items ul{list-style:none;margin:0 0 10px;padding:0}
+.bench-items li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--rule)}
+.bench-items li svg{flex:none;width:20px;height:20px;margin-top:2px}
+.bench-items li.hit svg{color:var(--teal)} .bench-items li.miss svg{color:var(--coral)}
+.bench-items li b{display:block;font-weight:600;font-size:15px;line-height:1.5}
+.bench-items li span{display:block;font-size:14px;color:var(--mute);line-height:1.5}

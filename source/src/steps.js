@@ -132,10 +132,218 @@ function makeRuler(host, o) {
   };
 }
 
+/* ============ range answer for knowledge questions ============
+   No range is set at the start. The two bounds are typed, or set on the slider: a first tap marks a point, and
+   dragging away from it opens the range. The slider is only an aid. Its window is placed at random, and in about a
+   third of the showings the answer lies outside it, so neither the window nor a position on it says where the answer
+   is. The window can be moved, and a typed value outside it moves it.
+   Width and miss distance are measured on the item's own span (base), whatever the window shows, so scores stay
+   comparable with every earlier answer. */
+var RW_OUT = 0.3;
+function rwLim(base, unit) {
+  var y = new Date().getFullYear();
+  return { log: base.scale === "log", nonneg: base.scale === "log" || base.min >= 0, pct: unit === "%" && base.max <= 100, ycap: base.scale === "y" && base.max <= y ? y : null };
+}
+/* keep a window inside the natural limits by moving it, never by shrinking it */
+function rwClamp(w, L) {
+  var lo = w[0], hi = w[1];
+  if (!L.log && L.nonneg && lo < 0) { hi -= lo; lo = 0; }
+  if (L.pct && hi > 100) { if (L.log) lo = lo * 100 / hi; else lo = Math.max(L.nonneg ? 0 : -Infinity, lo - (hi - 100)); hi = 100; }
+  if (L.ycap != null && hi > L.ycap) { lo -= hi - L.ycap; hi = L.ycap; }
+  return [lo, hi];
+}
+function honestWindow(min, max, ans, scale, unit) {
+  var L = rwLim({ min: min, max: max, scale: scale }, unit);
+  for (var tries = 0; tries < 30; tries++) {
+    var p = -RW_OUT + Math.random() * (1 + 2 * RW_OUT), lo, hi;
+    if (scale === "log") {
+      var G = Math.log(max / min);
+      lo = +sig(Math.exp(Math.log(ans) - p * G), 1).toPrecision(1); hi = +sig(lo * Math.exp(G), 2).toPrecision(2);
+    } else {
+      var S = max - min, st = scale === "y" ? (S <= 40 ? 1 : S <= 150 ? 5 : 10) : niceStep(S / 10);
+      lo = Math.round((ans - p * S) / st) * st; hi = lo + S;
+    }
+    var w = rwClamp([lo, hi], L);
+    if (w[1] > w[0] && (scale !== "log" || w[0] > 0)) return w;
+  }
+  return [min, max];
+}
+/* the smallest move or widening of window w that shows every value in vals, with a margin */
+function rwFit(w, vals, L) {
+  var f = L.log ? Math.log : function (x) { return x; }, g = L.log ? Math.exp : function (x) { return x; };
+  var a = f(w[0]), b = f(w[1]), span = b - a, xs = vals.filter(function (v) { return v != null && isFinite(v) && (!L.log || v > 0); }).map(f);
+  if (!xs.length) return w;
+  var mn = Math.min.apply(null, xs), mx = Math.max.apply(null, xs), pad = span * 0.06;
+  if (mn >= a + pad * .5 && mx <= b - pad * .5) return w;
+  var need = (mx - mn) * 1.2 + 2 * pad;
+  if (need > span) span = need;
+  var mid = (mn + mx) / 2;
+  if (mx - mn + 2 * pad <= b - a) { if (mn < a + pad) mid = mn - pad + span / 2; else mid = mx + pad - span / 2; }
+  return rwClamp([g(mid - span / 2), g(mid + span / 2)], L);
+}
+var MULTS = [[1, "רגיל"], [1e3, "אלפים"], [1e6, "מיליונים"], [1e9, "מיליארדים"], [1e12, "טריליונים"]];
+function numTxt(x) { var a = Math.abs(x), dec = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= .01 ? 3 : 6; return trimz(group(x, dec)); }
+function parseNum(s) {
+  s = String(s == null ? "" : s).replace(/[\s,‎‏]/g, "").replace(/[−–]/g, "-");
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
+}
+function makeRange(host, o) {
+  var B = o.base, L = rwLim(B, o.unit), isLog = L.log, isY = B.scale === "y";
+  var b0 = isLog ? Math.log(B.min) : B.min, b1 = isLog ? Math.log(B.max) : B.max;
+  function bF(v) { return ((isLog ? Math.log(v) : v) - b0) / (b1 - b0); }
+  var W = o.win.slice();
+  function tf(v) { return isLog ? Math.log(v) : v; }
+  function toF(v) { return (tf(v) - tf(W[0])) / (tf(W[1]) - tf(W[0])); }
+  function toV(f) { var x = tf(W[0]) + f * (tf(W[1]) - tf(W[0])); return isLog ? Math.exp(x) : x; }
+  function stp() { return o.step || (isY ? 1 : isLog ? 0 : niceStep((W[1] - W[0]) / 300)); }
+  function snap(v) { if (isY) return Math.round(v); if (isLog) return sig(v, 2); var s = stp(); return +(Math.round(v / s) * s).toFixed(9); }
+  function fmt(v) { return fmtVal(v, B.scale, isLog ? 0 : stp()); }
+  var lo = o.init ? o.init[0] : null, hi = o.init ? o.init[1] : null, locked = false, act = null, split = null, unit = o.unit ? " " + o.unit : "";
+  var big = !isY && Math.max(Math.abs(W[1]), Math.abs(B.max)) >= 1e5;
+  var mult = 1;
+  if (big) { var gm = isLog ? Math.sqrt(W[0] * W[1]) : (W[0] + W[1]) / 2; MULTS.forEach(function (m) { if (gm / m[0] >= 1) mult = m[0]; }); }
+  var mOpts = big ? MULTS.filter(function (m) { return m[0] <= Math.max(W[1], B.max) * 10; }) : [];
+  var ticks = ""; for (var i = 0; i <= 20; i++) ticks += '<i class="' + (i % 5 ? "" : "mj") + '" style="left:' + (i * 5) + '%"></i>';
+  var box = function (k, lab, tail) {
+    return '<div><small>' + lab + '</small>' + (tail ? '<em class="tl">' + tail + "</em>" : "") + '<input class="rin" data-in="' + k + '" type="text" inputmode="' + (isY ? "numeric" : "decimal") + '" dir="ltr" autocomplete="off" placeholder="—" aria-label="' + lab + (tail ? ", " + tail : "") + '">' +
+      '<div class="nud"><button type="button" data-n="' + k + '-" aria-label="להקטין את ה' + lab + '">−</button><button type="button" data-n="' + k + '+" aria-label="להגדיל את ה' + lab + '">+</button></div></div>';
+  };
+  host.innerHTML = '<div class="ruler rng2"><div class="rd" style="direction:ltr">' + box("lo", "גבול תחתון", o.tails && o.tails[0]) + box("hi", "גבול עליון", o.tails && o.tails[1]) + "</div>" +
+    (mOpts.length > 1 ? '<div class="mults" role="group" aria-label="ביחידות של">' + '<span>המספרים ביחידות של:</span>' + mOpts.map(function (m) { return '<button type="button" data-mul="' + m[0] + '" aria-pressed="' + (m[0] === mult) + '">' + m[1] + "</button>"; }).join("") + "</div>" : "") +
+    '<p class="rerr" data-err role="alert"></p>' +
+    '<div class="track"><div class="rail"></div><div class="ticks">' + ticks + '</div><div class="band"></div>' +
+    '<div class="h" data-h="lo" role="slider" tabindex="0" aria-label="גבול תחתון"></div><div class="h" data-h="hi" role="slider" tabindex="0" aria-label="גבול עליון"></div>' +
+    '<span class="ax" data-ax="0" style="left:0%"></span><span class="ax" data-ax="1" style="left:50%"></span><span class="ax" data-ax="2" style="left:100%"></span></div>' +
+    (o.fixed ? "" : '<div class="pan"><button type="button" data-pan="-1">‹ ערכים קטנים יותר</button><button type="button" data-pan="1">ערכים גדולים יותר ›</button></div>') +
+    (isLog ? '<div class="scale-note">סקאלה לוגריתמית: כל קטע שווה על הסרגל הוא מכפלה, לא תוספת</div>' : "") +
+    '<div class="scale-note" data-r="sent" style="color:var(--mute);font-size:14.5px;margin-top:8px"></div></div>';
+  var track = host.querySelector(".track"), band = host.querySelector(".band"), hL = host.querySelector('[data-h="lo"]'), hH = host.querySelector('[data-h="hi"]');
+  var inLo = host.querySelector('[data-in="lo"]'), inHi = host.querySelector('[data-in="hi"]'), errEl = host.querySelector("[data-err]");
+  function inTxt(v) { return v == null ? "" : isY ? String(Math.round(v)) : numTxt(v / mult); }
+  function err(t) { errEl.textContent = t || ""; }
+  function paint() {
+    var both = lo != null && hi != null;
+    [[hL, lo], [hH, hi]].forEach(function (p) { p[0].style.display = p[1] == null ? "none" : ""; if (p[1] != null) { p[0].style.left = clamp(toF(p[1]), 0, 1) * 100 + "%"; p[0].setAttribute("aria-valuetext", fmt(p[1]) + unit); } });
+    band.style.display = both ? "" : "none";
+    if (both) { var a = clamp(toF(lo), 0, 1) * 100, b = clamp(toF(hi), 0, 1) * 100; band.style.left = a + "%"; band.style.width = Math.max(.6, b - a) + "%"; }
+    if (document.activeElement !== inLo) inLo.value = inTxt(lo);
+    if (document.activeElement !== inHi) inHi.value = inTxt(hi);
+    host.querySelector('[data-ax="0"]').textContent = fmt(W[0]); host.querySelector('[data-ax="1"]').textContent = fmt(snap(toV(.5))); host.querySelector('[data-ax="2"]').textContent = fmt(W[1]);
+    host.querySelector('[data-r="sent"]').innerHTML = both ? "בין <bdi>" + fmt(lo) + "</bdi> ל-<bdi>" + fmt(hi) + "</bdi>" + esc(unit) : "עוד לא נקבע טווח. אפשר להקליד מספרים, או לגעת בסרגל ולגרור.";
+    host.querySelectorAll("[data-n]").forEach(function (b) { b.disabled = locked || (b.dataset.n.slice(0, 2) === "lo" ? lo == null : hi == null); });
+    var pl = host.querySelector('[data-pan="-1"]'), pr = host.querySelector('[data-pan="1"]');
+    if (pl) pl.disabled = locked || (!isLog && L.nonneg && W[0] <= 0);
+    if (pr) pr.disabled = locked || (L.pct && W[1] >= 100) || (L.ycap != null && W[1] >= L.ycap);
+    if (o.onChange) o.onChange(both);
+  }
+  function setV(which, v) {
+    if (which === "lo") { lo = hi != null ? Math.min(v, hi) : v; } else { hi = lo != null ? Math.max(v, lo) : v; }
+    err(""); paint();
+  }
+  /* a typed value: checked, and the window follows it */
+  function valid(v) {
+    if (!isFinite(v)) return "צריך להקליד מספר.";
+    if (isLog && v <= 0) return "צריך מספר גדול מ-0.";
+    if (L.nonneg && v < 0) return "צריך מספר שאינו שלילי.";
+    if (L.pct && v > 100) return "צריך מספר עד 100.";
+    return "";
+  }
+  function typed(which) {
+    var inp = which === "lo" ? inLo : inHi, raw = inp.value.trim();
+    if (!raw) { if (which === "lo") lo = null; else hi = null; paint(); return true; }
+    var v = parseNum(raw); v = isY ? Math.round(v) : v * mult;
+    var m = valid(v); if (m) { err(m); inp.setAttribute("aria-invalid", "true"); return false; }
+    if (which === "lo" && hi != null && v > hi) { err("הגבול התחתון גדול מהעליון."); inp.setAttribute("aria-invalid", "true"); return false; }
+    if (which === "hi" && lo != null && v < lo) { err("הגבול העליון קטן מהתחתון."); inp.setAttribute("aria-invalid", "true"); return false; }
+    inp.removeAttribute("aria-invalid");
+    if (which === "lo") lo = v; else hi = v;
+    W = rwFit(W, [lo, hi], L); err(""); paint(); return true;
+  }
+  [inLo, inHi].forEach(function (inp) {
+    var k = inp.dataset.in;
+    inp.addEventListener("change", function () { if (!locked) typed(k); });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (typed(k) && k === "lo") inHi.focus(); else inp.blur(); } });
+    inp.addEventListener("blur", function () { if (!locked) paint(); });
+  });
+  host.querySelectorAll("[data-mul]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (locked) return;
+      [["lo", inLo], ["hi", inHi]].forEach(function (p) { if (document.activeElement === p[1]) typed(p[0]); });
+      mult = +b.dataset.mul; host.querySelectorAll("[data-mul]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      haptic("tap"); paint();
+    });
+  });
+  function fx(e) { var r = track.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); }
+  function down(e) {
+    if (locked) return; e.preventDefault();
+    var h = e.target.closest(".h"), v = snap(toV(fx(e)));
+    if (h && h.style.display !== "none") act = h.dataset.h;
+    else if (lo == null && hi == null) { lo = hi = v; split = v; act = "split"; paint(); }
+    else if (lo == null || hi == null) { var s = lo != null ? lo : hi; if (v >= s) { lo = s; hi = v; act = "hi"; } else { lo = v; hi = s; act = "lo"; } paint(); }
+    else { var dl = Math.abs(toF(v) - toF(lo)), dh = Math.abs(toF(v) - toF(hi)); act = dl < dh ? "lo" : dh < dl ? "hi" : (v < lo ? "lo" : "hi"); setV(act, v); }
+    if (act !== "split") (act === "lo" ? hL : hH).classList.add("act");
+    err(""); try { track.setPointerCapture(e.pointerId); } catch (x) { }
+  }
+  function move(e) {
+    if (!act || locked) return;
+    var v = snap(toV(fx(e)));
+    if (act === "split") { if (v < split) { act = "lo"; hL.classList.add("act"); } else if (v > split) { act = "hi"; hH.classList.add("act"); } else return; lo = hi = split; }
+    setV(act, v);
+  }
+  function up() { hL.classList.remove("act"); hH.classList.remove("act"); act = null; split = null; }
+  track.addEventListener("pointerdown", down); track.addEventListener("pointermove", move);
+  track.addEventListener("pointerup", up); track.addEventListener("pointercancel", up);
+  function nudge(which, dir) {
+    var v = which === "lo" ? lo : hi; if (v == null) return;
+    var nv;
+    if (isLog) { var u = Math.pow(10, Math.floor(Math.log10(Math.abs(v))) - 1); nv = sig(v + dir * u, 2); if (nv === v) nv = v + dir * u; if (nv <= 0) return; }
+    else { nv = +(v + dir * stp()).toFixed(9); if (L.nonneg && nv < 0) nv = 0; if (L.pct && nv > 100) nv = 100; }
+    setV(which, nv); W = rwFit(W, [lo, hi], L); paint(); haptic("tap");
+  }
+  host.querySelectorAll("[data-n]").forEach(function (b) { b.addEventListener("click", function () { if (locked) return; var n = b.dataset.n; nudge(n.slice(0, 2), n[2] === "+" ? 1 : -1); }); });
+  [hL, hH].forEach(function (h) { h.addEventListener("keydown", function (e) { if (locked) return; var d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0; if (d) { e.preventDefault(); nudge(h.dataset.h, d); } }); });
+  host.querySelectorAll("[data-pan]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (locked) return;
+      var d = +b.dataset.pan, a = tf(W[0]), z = tf(W[1]), s = (z - a) * .5 * d, g = isLog ? Math.exp : function (x) { return x; };
+      W = rwClamp([g(a + s), g(z + s)], L); haptic("tap"); paint();
+    });
+  });
+  paint();
+  return {
+    get: function () { return lo != null && hi != null ? [lo, hi] : null; },
+    /* reads any value still being typed; false when a typed value is not valid */
+    commit: function () { var ok = true; if (inLo.value.trim() !== inTxt(lo)) ok = typed("lo") && ok; if (inHi.value.trim() !== inTxt(hi)) ok = typed("hi") && ok; return ok; },
+    width: function () { return +(bF(hi) - bF(lo)).toFixed(4); },
+    dist: function (a) { var f = bF(a); return +Math.max(0, bF(lo) - f, f - bF(hi)).toFixed(4); },
+    distRange: function (a, b) { return +Math.max(0, bF(lo) - bF(b), bF(a) - bF(hi)).toFixed(4); },
+    lock: function () { locked = true; inLo.readOnly = inHi.readOnly = true; host.querySelectorAll(".rng2 button").forEach(function (b) { b.disabled = true; }); paint(); },
+    /* after answering: the window moves to show the answer, the accepted range (if any) and the user's range */
+    answer: function (a, inside, acc) {
+      W = rwFit(W, [lo, hi, a].concat(acc || []), L); paint();
+      if (acc) { var ab = document.createElement("i"), x = clamp(toF(acc[0]), 0, 1) * 100, y = clamp(toF(acc[1]), 0, 1) * 100; ab.className = "accb"; ab.style.left = x + "%"; ab.style.width = Math.max(.8, y - x) + "%"; track.appendChild(ab); }
+      var m = document.createElement("i"); m.className = "ans " + (inside ? "hit" : "miss"); m.style.left = clamp(toF(a), 0, 1) * 100 + "%"; track.appendChild(m);
+    },
+    win: function () { return W.slice(); },
+    fmt: fmt
+  };
+}
+/* accepted range of a range question whose true value is approximate (data_acc.js), by position */
+var ACC_IDX = null;
+function accOf(i) {
+  if (!ACC_IDX) { ACC_IDX = {}; var cur = contentIx(); (typeof RANGE_ACC !== "undefined" ? RANGE_ACC : []).forEach(function (a) { var k = cur.r.indexOf(fpOf(a[0])); if (k >= 0) ACC_IDX[k] = [a[1], a[2]]; }); }
+  return ACC_IDX[i] || null;
+}
+/* how the hit is decided: inside the range, or for an approximate fact, overlapping its accepted range */
+function rangeHit(it, i, lh) { var acc = accOf(i); return acc ? lh[1] >= acc[0] && lh[0] <= acc[1] : it[2] >= lh[0] && it[2] <= lh[1]; }
+function ansTxt(it, i) { var acc = accOf(i), u = it[3] ? " " + esc(it[3]) : ""; return "<bdi>" + fmtAns(it[2], it[6]) + "</bdi>" + u + (acc ? ' <span class="acc">(הטווח המקובל: <bdi>' + fmtAns(acc[0], it[6]) + "–" + fmtAns(acc[1], it[6]) + "</bdi>)</span>" : ""); }
+/* the two bounds as tail probabilities: for a 90% range, 95% sure the answer is above the lower bound */
+function tailTxt(c) { var t = Math.round((1 + c) / 2 * 100); return [t + "% שהתשובה מעליו", t + "% שהתשובה מתחתיו"]; }
+
 /* ============ calibration: true / false with confidence ============ */
 STEPS.bin = function (st, el, done) {
-  var it = BIN[st.i], choice = null, AID = binAid(), tShow = Date.now();
-  var tn = topicNote(it[0]);
+  var it = BIN[st.i], choice = null, bm = !!st.bm, AID = bm ? { m: null, a: null } : binAid(), tShow = Date.now();
+  var tn = bm ? "" : topicNote(it[0]);
   el.innerHTML = kicker("bin", esc(CATS[it[0]])) + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">האם הטענה נכונה? אחר כך תבחרו כמה אתם בטוחים.</p>' + (tn ? '<p class="coach">' + ic("target") + "<span>" + tn + "</span></p>" : "") +
     '<div class="tf"><button type="button" data-tf="1">' + ic("check") + 'נכון</button><button type="button" data-tf="0">' + ic("x") + 'לא נכון</button></div><div data-c></div><div data-f></div>';
   var cbox = el.querySelector("[data-c]");
@@ -150,8 +358,9 @@ STEPS.bin = function (st, el, done) {
   function answer(p) {
     if (el.dataset.done) return; el.dataset.done = 1;
     var ok = choice === it[2];
-    var le = { k: "p", s: it[0], p: p, ok: ok ? 1 : 0, i: st.i, ms: Date.now() - tShow }; if (AID.a != null) le.a = AID.a;
+    var le = { k: "p", s: it[0], p: p, ok: ok ? 1 : 0, i: st.i, ms: Date.now() - tShow }; if (AID.a != null) le.a = AID.a; if (bm) le.bm = 1;
     logAns(le);
+    if (bm) { haptic("tap"); done({ k: "p", ok: ok, p: p, s: it[0], bm: 1 }); return; }
     if ((ST.set.diff || "auto") === "auto") adaptAfter(ok);
     if (st.sp && RUN.ctx.sp) { RUN.ctx.sp.n++; if (ok) RUN.ctx.sp.got++; }
     haptic(ok ? "good" : "bad");
@@ -178,23 +387,30 @@ function srcLink(bank, i) {
 }
 function repLink(bank, i) { return '<div class="rep-row">' + srcLink(bank, i) + '<button class="link rep" type="button" data-rep="' + bank + ":" + i + '">' + ic("flag") + "יש טעות בשאלה? דווחו</button></div>"; }
 STEPS.rng = function (st, el, done) {
-  var it = RANGE[st.i], c = st.c || .9, cp = Math.round(c * 100);
-  el.innerHTML = kicker(cp === 90 ? "range" : "levels", esc(CATS[it[0]]) + "<span style='color:var(--mute)'>, טווח של <bdi>" + cp + "%</bdi></span>") + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">גררו את שתי הידיות כך שתהיו בטוחים ב-<bdi>' + cp + "%</bdi> שהתשובה ביניהן" + (it[3] ? " (ביחידות: " + esc(it[3]) + ")" : "") + "." + (cp === 50 ? " טווח של 50% צר יותר: מטבע הוגן אם התשובה בפנים או בחוץ." : cp === 80 ? " טווח של 80% צר יותר מטווח של 90%." : "") + '</p><div data-r></div><div data-f>' +
-    '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div></div>';
-  var cht = coachText(c) || topicNoteR(it[0]);
+  var it = RANGE[st.i], c = st.c || .9, cp = Math.round(c * 100), bm = !!st.bm, acc = accOf(st.i);
+  var tip2 = !bm && (ST.cnt.rng2 || 0) < 6;
+  el.innerHTML = kicker(cp === 90 ? "range" : "levels", esc(CATS[it[0]]) + "<span style='color:var(--mute)'>, טווח של <bdi>" + cp + "%</bdi></span>") + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">קבעו גבול תחתון ועליון, כך שתהיו בטוחים ב-<bdi>' + cp + "%</bdi> שהתשובה ביניהם" + (it[3] ? " (ביחידות: " + esc(it[3]) + ")" : "") + ". " +
+    (cp === 50 ? " טווח של 50% צר יותר: מטבע הוגן אם התשובה בפנים או בחוץ." : cp === 80 ? " טווח של 80% צר יותר מטווח של 90%." : "") +
+    (tip2 ? " אפשר להקליד מספרים או לסמן על הסרגל. הסרגל הוא רק עזר: התשובה לא תמיד נמצאת עליו." : "") + '</p><div data-r></div><div data-f>' +
+    '<div class="btn-row"><button class="btn wide" data-ok type="button" disabled>אישור הטווח</button></div></div>';
+  if (tip2) ST.cnt.rng2 = (ST.cnt.rng2 || 0) + 1;
+  var cht = bm ? "" : coachText(c) || topicNoteR(it[0]);
   if (cht) el.querySelector("[data-r]").insertAdjacentHTML("beforebegin", '<p class="coach">' + ic("target") + "<span>" + cht + "</span></p>");
-  var dom = shownScale(it[4], it[5], it[2], it[6], it[3]);
-  var R = makeRuler(el.querySelector("[data-r]"), { min: dom[0], max: dom[1], scale: it[6], unit: it[3] });
-  el.querySelector("[data-ok]").addEventListener("click", function () {
-    var lh = R.get(), ok = it[2] >= lh[0] && it[2] <= lh[1];
-    R.lock(); R.answer(it[2], ok);
-    var e = { k: "r", s: it[0], ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(it[2]), i: st.i }; if (cp !== 90) e.c = c;
+  var okb = el.querySelector("[data-ok]");
+  var R = makeRange(el.querySelector("[data-r]"), { base: { min: it[4], max: it[5], scale: it[6] }, win: honestWindow(it[4], it[5], it[2], it[6], it[3]), unit: it[3], tails: tailTxt(c), onChange: function (both) { if (okb) okb.disabled = !both; } });
+  okb.addEventListener("click", function () {
+    if (!R.commit() || !R.get()) return;
+    var lh = R.get(), ok = rangeHit(it, st.i, lh);
+    R.lock(); R.answer(it[2], ok, acc);
+    var e = { k: "r", s: it[0], ok: ok ? 1 : 0, w: R.width(), d: acc ? R.distRange(acc[0], acc[1]) : R.dist(it[2]), i: st.i, lo: +sig(lh[0], 6), hi: +sig(lh[1], 6) };
+    if (cp !== 90) e.c = c; if (bm) e.bm = 1;
     logAns(e);
+    if (bm) { haptic("tap"); done({ k: "r", ok: ok, s: it[0], c: c, bm: 1 }); return; }
     var tip = (ST.cnt.rngTip || 0) < 8; if (tip) ST.cnt.rngTip = (ST.cnt.rngTip || 0) + 1;
     haptic(ok ? "good" : "bad");
     var t0 = Date.now(); if (!ok && c >= .8) { srsAdd("r:" + st.i); save(); }
-    el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "",
-      esc(it[7]), '<div class="ans">התשובה: <b><bdi>' + fmtAns(it[2], it[6]) + "</bdi> " + esc(it[3]) + "</b></div>" + (ok ? "" : '<div class="s">' + LV_TXT[cp] + (c >= .8 ? " העובדה נוספה לחזרה המרווחת." : "") + "</div>") + (tip ? '<div class="s">ניקוד: טווח צר שפוגע מרוויח יותר נקודות, והחטאה מורידה לפי המרחק מהטווח. לכן הכי משתלם לתת טווח אמיתי ברמת הביטחון שהתבקשה.</div>' : "") + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
+    el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? (acc ? "הטווח פוגש את הטווח המקובל" : "בתוך הטווח") : "מחוץ לטווח", "",
+      esc(it[7]), '<div class="ans">התשובה: <b>' + ansTxt(it, st.i) + "</b></div>" + (ok ? "" : '<div class="s">' + LV_TXT[cp] + (c >= .8 ? " העובדה נוספה לחזרה המרווחת." : "") + "</div>") + (tip ? '<div class="s">ניקוד: טווח צר שפוגע מרוויח יותר נקודות, והחטאה מורידה לפי המרחק מהטווח. לכן הכי משתלם לתת טווח אמיתי ברמת הביטחון שהתבקשה.</div>' : "") + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
     bindNext(el, function () { learnDwell(it[0], t0); done({ k: "r", ok: ok, s: it[0], c: c }); });
   });
 };
@@ -205,7 +421,8 @@ function niceEdge(v, scale, gv) {
   var stp = scale === "y" ? (gv >= 15 ? 5 : gv >= 6 ? 2 : 1) : niceStep(gv / 2);
   return Math.round(v / stp) * stp;
 }
-function spiesBins(it) {
+/* acc: the accepted range of an approximate fact. No bin edge may fall inside it, so the right bin is never in doubt. */
+function spiesBins(it, acc) {
   var o = { min: it[4], max: it[5], scale: it[6] }, sc = rulerScale(o), fa = sc.toF(it[2]);
   for (var tries = 0; tries < 80; tries++) {
     var j = rnd(0, 4), g = 0.09 + Math.random() * 0.06, e1;
@@ -218,6 +435,7 @@ function spiesBins(it) {
     for (var q = 0; q < 4; q++) {
       if (q && !(ev[q] > ev[q - 1])) good = false;
       if (Math.abs(sc.toF(ev[q]) - fa) < 0.01 || ev[q] === it[2]) good = false;
+      if (acc && ev[q] > acc[0] && ev[q] <= acc[1]) good = false;
     }
     if (!good) continue;
     var jj = it[2] < ev[0] ? 0 : it[2] >= ev[3] ? 4 : it[2] < ev[1] ? 1 : it[2] < ev[2] ? 2 : 3;
@@ -230,7 +448,7 @@ function spiesLabels(B) {
   return ["פחות מ-<bdi>" + f(e[0]) + "</bdi>", "<bdi>" + f(e[0]) + "</bdi> עד <bdi>" + f(e[1]) + "</bdi>", "<bdi>" + f(e[1]) + "</bdi> עד <bdi>" + f(e[2]) + "</bdi>", "<bdi>" + f(e[2]) + "</bdi> עד <bdi>" + f(e[3]) + "</bdi>", "<bdi>" + f(e[3]) + "</bdi> ומעלה"];
 }
 STEPS.spies = function (st, el, done) {
-  var it = RANGE[st.i], B = spiesBins(it);
+  var it = RANGE[st.i], B = spiesBins(it, accOf(st.i));
   if (!B) { STEPS.rng({ i: st.i, c: .8 }, el, done); return; }
   var P = [20, 20, 20, 20, 20], free = 0, labs = spiesLabels(B), unit = it[3] ? " " + esc(it[3]) : "";
   el.innerHTML = kicker("spies", esc(CATS[it[0]]) + "<span style='color:var(--mute)'>, חלוקת הסתברות</span>") + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">חמשת המקטעים מכסים כל תשובה אפשרית' + (it[3] ? " (ביחידות: " + esc(it[3]) + ")" : "") + '. חלקו ביניהם 100%: כמה סיכוי שהתשובה בכל מקטע? כל מקטע כולל את הגבול התחתון שלו.</p>' +
@@ -266,7 +484,7 @@ STEPS.spies = function (st, el, done) {
     rows.forEach(function (r, k) { if (k === B.j) r.classList.add("hit"); });
     var top = Math.max.apply(null, P), topRight = P[B.j] === top;
     el.querySelector("[data-f]").innerHTML = fbHTML(pj >= 40, "נתתם <bdi>" + pj + "%</bdi> למקטע הנכון", "התשובה נמצאת במקטע " + labs[B.j] + ".",
-      esc(it[7]), '<div class="ans">התשובה: <b><bdi>' + fmtAns(it[2], it[6]) + "</bdi>" + unit + "</b></div>" + '<div class="s">' + (topRight ? "המקטע שנתתם לו הכי הרבה הוא הנכון." : "המקטע שנתתם לו הכי הרבה (<bdi>" + top + "%</bdi>) לא היה הנכון.") + " ניקוד: הכי משתלם לתת לכל מקטע בדיוק את הסיכוי שאתם מאמינים בו. מי שמפזר הכול שווה בשווה מקבל 0.</div>" + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
+      esc(it[7]), '<div class="ans">התשובה: <b>' + ansTxt(it, st.i) + "</b></div>" + '<div class="s">' + (topRight ? "המקטע שנתתם לו הכי הרבה הוא הנכון." : "המקטע שנתתם לו הכי הרבה (<bdi>" + top + "%</bdi>) לא היה הנכון.") + " ניקוד: הכי משתלם לתת לכל מקטע בדיוק את הסיכוי שאתם מאמינים בו. מי שמפזר הכול שווה בשווה מקבל 0.</div>" + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
     bindNext(el, function () { done({ k: "s", ok: topRight, pj: pj, s: it[0] }); });
   });
 };
@@ -292,11 +510,14 @@ STEPS.dots = function (st, el, done) {
     cov.style.display = "none"; bar.style.transition = "width 2s linear"; requestAnimationFrame(function () { bar.style.width = "0%"; });
     later(function () {
       cov.style.display = "grid"; cov.innerHTML = "כמה נקודות היו? תנו טווח של 90%.";
-      var R = makeRuler(el.querySelector("[data-r]"), { min: 0, max: 250, scale: "lin", step: 1, unit: "נקודות" });
-      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div>';
+      var R = makeRange(el.querySelector("[data-r]"), { base: { min: 0, max: 250, scale: "lin" }, win: [0, 250], step: 1, unit: "נקודות", fixed: true, tails: tailTxt(.9), onChange: function (b) { var k = el.querySelector("[data-ok]"); if (k) k.disabled = !b; } });
+      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button"' + (R.get() ? "" : " disabled") + '>אישור הטווח</button></div>';
       el.querySelector("[data-ok]").addEventListener("click", function () {
-        var lh = R.get(), ok = n >= lh[0] && n <= lh[1]; R.lock(); R.answer(n, ok); cov.style.display = "none";
-        logAns({ k: "r", s: "per", ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(n) }); haptic(ok ? "good" : "bad");
+        if (!R.commit() || !R.get()) return; var lh = R.get(), ok = n >= lh[0] && n <= lh[1]; R.lock(); R.answer(n, ok); cov.style.display = "none";
+        var pe = { k: "r", s: "per", ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(n), lo: lh[0], hi: lh[1] }; if (st.bm) pe.bm = 1;
+        logAns(pe);
+        if (st.bm) { haptic("tap"); done({ k: "r", ok: ok, s: "per", bm: 1 }); return; }
+        haptic(ok ? "good" : "bad");
         el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "היו <b>" + n + "</b> נקודות. הנה הן שוב.", "בשאלות תפיסה אין ״ידע״ שיכול לעזור. זה מבחן נקי של כיול: האם הטווח שלכם משקף את אי־הוודאות האמיתית?") + contBtn();
         bindNext(el, function () { done({ k: "r", ok: ok, s: "per" }); });
       });
@@ -319,7 +540,9 @@ STEPS.lines = function (st, el, done) {
   });
   function fin(p) {
     if (el.dataset.done) return; el.dataset.done = 1;
-    var ok = choice === topLonger; logAns({ k: "p", s: "per", p: p, ok: ok ? 1 : 0 }); haptic(ok ? "good" : "bad"); cbox.innerHTML = "";
+    var ok = choice === topLonger, pe = { k: "p", s: "per", p: p, ok: ok ? 1 : 0 }; if (st.bm) pe.bm = 1; logAns(pe);
+    if (st.bm) { haptic("tap"); done({ k: "p", ok: ok, p: p, s: "per", bm: 1 }); return; }
+    haptic(ok ? "good" : "bad"); cbox.innerHTML = "";
     el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "צדקתם" : "טעיתם", "הקו " + (topLonger ? "העליון" : "התחתון") + " ארוך יותר, בכ-" + Math.round(Math.abs(d) * 100) + "%. בחרתם בביטחון <bdi>" + Math.round(p * 100) + "%</bdi>.", "", '<div class="s" style="margin-top:6px">' + brierTxt(p, ok) + "</div>") + contBtn();
     bindNext(el, function () { done({ k: "p", ok: ok, p: p, s: "per" }); });
   }
@@ -334,10 +557,10 @@ STEPS.angle = function (st, el, done) {
     cov.style.display = "none"; bar.style.transition = "width 3s linear"; requestAnimationFrame(function () { bar.style.width = "0%"; });
     later(function () {
       cov.style.display = "grid"; cov.innerHTML = "תנו טווח של 90% לגודל הזווית.";
-      var R = makeRuler(el.querySelector("[data-r]"), { min: 0, max: 180, scale: "lin", step: 1, unit: "מעלות" });
-      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div>';
+      var R = makeRange(el.querySelector("[data-r]"), { base: { min: 0, max: 180, scale: "lin" }, win: [0, 180], step: 1, unit: "מעלות", fixed: true, tails: tailTxt(.9), onChange: function (b) { var k = el.querySelector("[data-ok]"); if (k) k.disabled = !b; } });
+      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button"' + (R.get() ? "" : " disabled") + '>אישור הטווח</button></div>';
       el.querySelector("[data-ok]").addEventListener("click", function () {
-        var lh = R.get(), ok = A >= lh[0] && A <= lh[1]; R.lock(); R.answer(A, ok); cov.style.display = "none";
+        if (!R.commit() || !R.get()) return; var lh = R.get(), ok = A >= lh[0] && A <= lh[1]; R.lock(); R.answer(A, ok); cov.style.display = "none";
         logAns({ k: "r", s: "per", ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(A) }); haptic(ok ? "good" : "bad");
         el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "הזווית היא <b>" + A + "</b> מעלות. זווית ישרה היא 90.", "") + contBtn();
         bindNext(el, function () { done({ k: "r", ok: ok, s: "per" }); });
@@ -354,10 +577,10 @@ STEPS.time = function (st, el, done) {
     el.querySelector("[data-f]").innerHTML = ""; P.classList.add("on");
     later(function () {
       P.classList.remove("on");
-      var R = makeRuler(el.querySelector("[data-r]"), { min: 0, max: 30, scale: "lin", step: .5, unit: "שניות" });
-      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div>';
+      var R = makeRange(el.querySelector("[data-r]"), { base: { min: 0, max: 30, scale: "lin" }, win: [0, 30], step: 0.5, unit: "שניות", fixed: true, tails: tailTxt(.9), onChange: function (b) { var k = el.querySelector("[data-ok]"); if (k) k.disabled = !b; } });
+      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button"' + (R.get() ? "" : " disabled") + '>אישור הטווח</button></div>';
       el.querySelector("[data-ok]").addEventListener("click", function () {
-        var lh = R.get(), ok = D >= lh[0] && D <= lh[1]; R.lock(); R.answer(D, ok);
+        if (!R.commit() || !R.get()) return; var lh = R.get(), ok = D >= lh[0] && D <= lh[1]; R.lock(); R.answer(D, ok);
         logAns({ k: "r", s: "time", ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(D) }); haptic(ok ? "good" : "bad");
         el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "העיגול דלק <b><bdi>" + D.toFixed(1) + "</bdi></b> שניות.", "תחושת הזמן משתנה לפי עייפות, עניין וקשב. גם כאן המטרה היא לא לדייק, אלא שהטווח ישקף כמה אתם באמת לא בטוחים.") + contBtn();
         bindNext(el, function () { done({ k: "r", ok: ok, s: "time" }); });
@@ -425,8 +648,10 @@ function fermiSplit(txt) {
 STEPS.fermi = function (st, el, done) {
   var it = FERMI[st.i], r1, R, shown = 0, dom = shownScale(it.d[0], it.d[1], it.a, "log", it.u), open = fermiOpen(it);
   el.innerHTML = kicker("fermi", "הערכת פרמי") + '<p class="qtext sm">' + esc(it.q) + '</p><p class="inst">שלב 1: טווח של 90%, מהבטן, בלי לחשב.</p><div data-r></div><div data-s></div><div data-f><div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח הראשון</button></div></div>';
-  R = makeRuler(el.querySelector("[data-r]"), { min: dom[0], max: dom[1], scale: "log", unit: it.u });
-  el.querySelector("[data-ok]").addEventListener("click", function () {
+  var fok = el.querySelector("[data-ok]"); fok.disabled = true;
+  R = makeRange(el.querySelector("[data-r]"), { base: { min: dom[0], max: dom[1], scale: "log" }, win: dom, unit: it.u, tails: tailTxt(.9), onChange: function (b) { if (fok) fok.disabled = !b; } });
+  fok.addEventListener("click", function () {
+    if (!R.commit() || !R.get()) return;
     r1 = R.get(); var d1 = R.dist(it.a); R.lock(); RUN.ctx.fd1 = d1;
     el.querySelector(".inst").textContent = open ? "שלב 2: נפרק את השאלה לחלקים. בכל שלב, חשבו קודם על מספר משלכם, ורק אחר כך הציגו הנחה מקובלת." : "שלב 2: עכשיו נפרק את השאלה לחלקים.";
     el.querySelector("[data-r]").style.display = "none";
@@ -445,9 +670,11 @@ STEPS.fermi = function (st, el, done) {
   function second() {
     el.querySelector(".inst").textContent = "שלב 3: אחרי הפירוק, תנו טווח שני של 90%.";
     var host = el.querySelector("[data-r]"); host.style.display = "";
-    R = makeRuler(host, { min: dom[0], max: dom[1], scale: "log", unit: it.u, init: r1 });
     var f = el.querySelector("[data-f]"); f.innerHTML = '<div class="btn-row"><button class="btn wide" data-ok2 type="button">אישור הטווח השני</button></div>';
-    f.querySelector("[data-ok2]").addEventListener("click", function () {
+    var ok2 = f.querySelector("[data-ok2]");
+    R = makeRange(host, { base: { min: dom[0], max: dom[1], scale: "log" }, win: dom, unit: it.u, init: r1, tails: tailTxt(.9), onChange: function (b) { if (ok2) ok2.disabled = !b; } });
+    ok2.addEventListener("click", function () {
+      if (!R.commit() || !R.get()) return;
       var r2 = R.get(), h1 = it.a >= r1[0] && it.a <= r1[1], h2 = it.a >= r2[0] && it.a <= r2[1];
       R.lock(); R.answer(it.a, h2);
       var w1 = Math.log(r1[1] / r1[0]) / Math.log(dom[1] / dom[0]), w2 = R.width();
@@ -506,6 +733,7 @@ function finishRun() {
   var res = RUN.res, el = $("#stepIn");
   $("#playBar").style.width = "100%";
   if (RUN.kind === "duel") { $("#playCnt").textContent = ""; finishDuel(el); return; }
+  if (RUN.kind === "bench") { $("#playCnt").textContent = ""; finishBench(el); return; }
   var P = res.filter(function (r) { return r.k === "p"; }), R = res.filter(function (r) { return r.k === "r"; }),
     T = res.filter(function (r) { return r.k === "t" || (r.k === "p" && r.s === "think"); }), M = res.filter(function (r) { return r.k === "m"; }),
     S = res.filter(function (r) { return r.k === "srs"; });

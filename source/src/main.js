@@ -1,5 +1,5 @@
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08g";
+var APP_VERSION = "2026.12.08h";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
@@ -75,7 +75,8 @@ var ACT = {
   plan: function () { openPage("plan"); },
   diff: function (v) { ST.set.diff = v; save(); haptic("tap"); render(); },
   learn: function () { if (STACK.indexOf("scrim") >= 0) { AFTER = function () { openPage("learn"); }; closeSheet(); } else openPage("learn"); },
-  lrn: function (v, el) { learnAct(v, el); }
+  lrn: function (v, el) { learnAct(v, el); },
+  bench: function () { startBench(); }
 };
 
 /* tell the user, once, when a content fix changed their past answers */

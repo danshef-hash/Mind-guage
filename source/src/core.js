@@ -188,7 +188,7 @@ function pickWeighted(bankKey, len, n, ok, wf, keepP) {
   return out;
 }
 function flagged(bank, i) { return !!(ST.flags && ST.flags[bank] && ST.flags[bank].indexOf(i) >= 0); }
-function bankOK(bank) { var arr = bank === "r" ? RANGE : BIN, c = catsOn(); return function (i) { return c.indexOf(arr[i][0]) >= 0 && !flagged(bank, i); }; }
+function bankOK(bank) { var arr = bank === "r" ? RANGE : BIN, c = catsOn(), res = benchReserved(bank); return function (i) { return c.indexOf(arr[i][0]) >= 0 && !flagged(bank, i) && !res[i]; }; }
 /* unseen first, then by difficulty: a target level (adaptive, easy, hard) or an even mix of all three */
 function pickBank(bank, n) {
   var arr = bank === "r" ? RANGE : BIN, ok = bankOK(bank), mode = ST.set.diff || "auto", i;

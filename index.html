@@ -576,6 +576,34 @@ details.more[open] summary::after{transform:rotate(225deg);margin-top:4px}
 #savewarn p{margin:0 0 10px;font-size:14.5px;line-height:1.55;color:var(--mute)}
 #savewarn .sw-row{display:flex;gap:8px}
 #savewarn .sw-row .btn{flex:1;min-height:48px;padding:0 12px}
+/* range answer (makeRange): typed bounds, magnitude chips, moving the window */
+.rng2{touch-action:auto}
+.rng2 .track{touch-action:none}
+.rd .tl{display:block;font-style:normal;font-size:11.5px;color:var(--dim);margin-top:1px;line-height:1.3}
+.rd .rin{display:block;width:100%;margin:4px 0 0;padding:6px 4px;border:1px solid transparent;border-radius:10px;background:var(--panel2);color:var(--text);font:inherit;font-size:20px;font-weight:700;text-align:center;letter-spacing:-.3px}
+.rd .rin::placeholder{color:var(--dim);font-weight:500}
+.rd .rin:focus{outline:none;border-color:var(--brass);background:var(--panel)}
+.rd .rin[aria-invalid=true]{border-color:var(--coral)}
+.rd .rin[readonly]{background:transparent}
+.mults{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:-4px 0 10px;direction:rtl;font-size:13px;color:var(--mute)}
+.mults button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--rule2);background:transparent;color:var(--text);font:inherit;font-size:13.5px}
+.mults button[aria-pressed=true]{background:var(--panel2);border-color:var(--brass);color:var(--brass2)}
+.rerr{min-height:0;margin:0 0 6px;text-align:center;direction:rtl;font-size:14px;color:var(--coral)}
+.rerr:empty{display:none}
+.pan{display:flex;justify-content:space-between;gap:8px;margin:2px 4px 0;direction:ltr}
+.pan button{min-height:44px;padding:0 10px;border-radius:12px;background:transparent;color:var(--mute);font:inherit;font-size:13.5px;direction:rtl}
+.pan button:disabled{opacity:.35}
+.track .accb{position:absolute;top:36px;height:14px;border-radius:7px;background:var(--teal);opacity:.28}
+.acc{font-weight:400;color:var(--mute);font-size:14px}
+/* monthly check: the list of questions and answers in its summary */
+.bench-items{margin:14px 0 4px;border:1px solid var(--rule2);border-radius:16px;background:var(--panel);padding:4px 14px}
+.bench-items summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--brass2)}
+.bench-items ul{list-style:none;margin:0 0 10px;padding:0}
+.bench-items li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--rule)}
+.bench-items li svg{flex:none;width:20px;height:20px;margin-top:2px}
+.bench-items li.hit svg{color:var(--teal)} .bench-items li.miss svg{color:var(--coral)}
+.bench-items li b{display:block;font-weight:600;font-size:15px;line-height:1.5}
+.bench-items li span{display:block;font-size:14px;color:var(--mute);line-height:1.5}
 </style>
 </head>
 <body>
@@ -1063,7 +1091,7 @@ var BIN = [
 ["world","השפה הסינית המנדרינית היא השפה עם הכי הרבה דוברי שפת אם.",true,"כן. ואם סופרים גם דוברים שלמדו אותה, אנגלית מובילה."],
 ["world","ברזיל היא המדינה היחידה בדרום אמריקה שבה מדברים פורטוגזית כשפה רשמית.",true,"ברזיל היא המדינה היחידה שם עם פורטוגזית כשפה רשמית. ברוב האחרות מדברים ספרדית."],
 ["world","בקנדה יש יותר אגמים מבכל שאר העולם ביחד.",true,"בקנדה יש יותר ממחצית האגמים בעולם, לפי רוב ההערכות."],
-["world","מונט בלאן הוא ההר הגבוה באירופה.",false,"מונט בלאן הוא הגבוה במערב אירופה. אלברוס בקווקז גבוה יותר, ונחשב לרוב לגבוה באירופה."],
+["world","מונט בלאן גבוה יותר מהר אלברוס.",false,"אלברוס שבקווקז גבוה ממונט בלאן בכ-800 מטר. מונט בלאן הוא הגבוה במערב אירופה, ואלברוס נחשב לרוב לגבוה באירופה כולה."],
 ["world","שעון ״ביג בן״ הוא שם המגדל בלונדון.",false,"ביג בן הוא שם הפעמון הגדול. המגדל נקרא היום ״מגדל אליזבת״."],
 ["world","המלחמה הקצרה ביותר בהיסטוריה נמשכה פחות משעה.",true,"מלחמת אנגליה-זנזיבר ב-1896 נמשכה כ-40 דקות."],
 ["world","מצרים נמצאת ביבשת אפריקה.",true,"רוב שטחה באפריקה, וחצי האי סיני באסיה."],
@@ -1284,7 +1312,7 @@ var LOCI = ["דלת הכניסה","מתלה המעילים","הספה בסלון
 /* ============ content added in the upgrade (appended, so saved indices stay valid) ============ */
 RANGE.push(
 ["il","באיזו שנה נחנך המוביל הארצי, שמעביר מים מהכנרת לדרום?",1964,"",1900,2000,"y","המוביל הארצי נחנך ב-1964. היום רוב מי השתייה בישראל מגיעים ממתקני התפלה."],
-["il","מה גובהו של הר מירון, במטרים?",1204,"מטר",300,3000,"lin","הר מירון מתנשא לכ-1,204 מטר, וזו הפסגה הגבוהה בישראל שמחוץ לרמת הגולן."],
+["il","מה גובהו של הר מירון, במטרים?",1204,"מטר",300,3000,"lin","הר מירון מתנשא לכ-1,204 מטר, וזו הפסגה הגבוהה בישראל שמחוץ לרמת הגולן. במקורות רבים מופיע 1,208 מטר, הגובה שלפני שיטוח הפסגה לבניית בסיס צבאי."],
 ["il","באיזו שנה נחתם הסכם אוסלו הראשון על מדשאת הבית הלבן?",1993,"",1950,2020,"y","הצהרת העקרונות, הסכם אוסלו הראשון, נחתמה בספטמבר 1993."],
 ["il","באיזו שנה נחתמו הסכמי אברהם עם איחוד האמירויות ובחריין?",2020,"",1990,2025,"y","ההסכמים נחתמו בבית הלבן בספטמבר 2020, ומרוקו וסודן הצטרפו בהמשך."],
 ["il","באיזו שנה התקיימה המכבייה הראשונה?",1932,"",1900,1980,"y","המכבייה הראשונה התקיימה בתל אביב ב-1932, עוד לפני הקמת המדינה."],
@@ -1860,7 +1888,7 @@ BIN.push(
 ["sci","רוב המטאורים נשרפים באטמוספרה לפני שהם מגיעים לקרקע.",true,"רובם קטנים כמו גרגר חול, ונשרפים לגמרי בגובה רב.",1],
 ["sci","מים טהורים מוליכים חשמל היטב.",false,"מים מזוקקים מוליכים חשמל רע מאוד. את ההולכה במים רגילים מאפשרים מלחים ומינרלים מומסים.",2],
 ["sci","קרח יבש עשוי מפחמן דו־חמצני קפוא.",true,"קרח יבש הוא פחמן דו־חמצני מוצק, בטמפרטורה של כ-78 מעלות מתחת לאפס.",2],
-["sci","ארגון הוא הגז השלישי בנפיצותו באוויר.",true,"אחרי חנקן וחמצן, ארגון מהווה כ-0.9% מהאוויר, יותר מפחמן דו־חמצני.",3],
+["sci","ארגון הוא הגז השלישי בשכיחותו באוויר.",true,"אחרי חנקן וחמצן, ארגון מהווה כ-0.9% מהאוויר, יותר מפחמן דו־חמצני.",3],
 ["sci","פחמן דו־חמצני מהווה יותר מ-1% מהאוויר.",false,"פחמן דו־חמצני מהווה כ-0.04% מהאוויר, אבל גם כמות קטנה כזו משפיעה מאוד על האקלים.",2],
 ["sci","חמצן הוא היסוד הנפוץ ביותר בקרום כדור הארץ, לפי משקל.",true,"כמעט מחצית ממשקל הקרום הם חמצן, רובו קשור בסלעים כמו קוורץ.",3],
 ["sci","ברזל הוא היסוד הנפוץ ביותר ביקום.",false,"היסוד הנפוץ ביותר ביקום הוא מימן, ואחריו הליום.",2],
@@ -2196,7 +2224,7 @@ RANGE.push(
 ["world","מה גובהו של הר המטרהורן, במטרים?",4478,"מטר",1000,10000,"lin","המטרהורן, על גבול שווייץ ואיטליה, מתנשא לגובה של 4,478 מטר.",3,null,"מטרהורן"],
 ["world","מה אורכו של נהר היאנגצה, בקילומטרים, בערך?",6300,"ק״מ",500,20000,"log","כ-6,300 ק״מ: הנהר הארוך באסיה.",3,null,"יאנגצה"],
 ["world","מה אורכו של נהר הריין, בקילומטרים, בערך?",1230,"ק״מ",100,10000,"log","כ-1,230 ק״מ, מהאלפים בשווייץ ועד הים הצפוני בהולנד.",3,null,"הריין"],
-["world","מה שטחה של קריית הוותיקן, בקמ״ר?",0.44,"קמ״ר",0.01,100,"log","כ-0.44 קמ״ר: פחות מחצי קילומטר רבוע.",3,null,"קריית הוותיקן"],
+["world","מה שטחה של קריית הוותיקן, בקמ״ר?",0.49,"קמ״ר",0.01,100,"log","כ-0.49 קמ״ר: פחות מחצי קילומטר רבוע. במקורות רבים עדיין מופיע 0.44, נתון ישן שתוקן כבר באטלסים של שנות ה-40.",3,null,"קריית הוותיקן"],
 ["world","מה שטחה של מונקו, בקמ״ר, בערך?",2,"קמ״ר",0.05,500,"log","כ-2 קמ״ר. זו המדינה השנייה הכי קטנה בעולם.",3,null,"מונקו"],
 ["world","כמה אנשים חיים באיסלנד, בערך (נכון ל-2025)?",389000,"תושבים",10000,10000000,"log","כ-389 אלף תושבים, רובם באזור רייקיאוויק.",3,"2025","איסלנד"],
 ["world","כמה מדינות עצמאיות יש בדרום אמריקה?",12,"מדינות",3,40,"lin","12 מדינות. גיאנה הצרפתית היא טריטוריה של צרפת ולא מדינה עצמאית.",2,null,"דרום אמריקה"],
@@ -2520,7 +2548,7 @@ RANGE.push(
 ["world","כמה אנשים חיים ביפן, במיליונים (נכון ל-2024)?",124,"מיליון",20,1000,"log","כ-124 מיליון, והמספר יורד בשנים האחרונות.",2,"2024","יפן"],
 ["world","כמה אנשים חיים בגרמניה, במיליונים (נכון ל-2024)?",84,"מיליון",10,500,"log","כ-84 מיליון.",2,"2024","גרמניה"],
 ["world","כמה אנשים חיים בבריטניה, במיליונים (נכון ל-2024)?",69.3,"מיליון",10,500,"log","כ-69.3 מיליון באמצע 2024, לפי הלשכה הסטטיסטית של בריטניה.",2,"2024","הממלכה המאוחדת"],
-["world","כמה אנשים חיים במצרים, במיליונים (נכון ל-2024)?",106,"מיליון",10,1000,"log","לפי הלשכה הסטטיסטית של מצרים, כ-106 מיליון בסוף 2024. הערכות האו״ם גבוהות יותר. רוב התושבים חיים לאורך הנילוס.",2,"2024","מצרים"],
+["world","כמה אנשים חיים במצרים, במיליונים (נכון ל-2024)?",107,"מיליון",10,1000,"log","לפי הלשכה הסטטיסטית של מצרים, בתוך המדינה חיו כ-106 מיליון בתחילת 2024 וכ-107 מיליון בסופה. הערכת האו״ם גבוהה יותר, כ-116.5 מיליון, ולכן הטווח המקובל רחב. רוב התושבים חיים לאורך הנילוס.",2,"2024","מצרים"],
 ["world","באיזו שנה נפלה האימפריה הרומית המערבית, לפי המקובל?",476,"לספירה",0,1500,"y","ב-476 הודח הקיסר המערבי האחרון. האימפריה המזרחית המשיכה עד 1453.",3,null,"נפילת האימפריה הרומית המערבית"],
 ["world","באיזו שנה הגיעה מגפת ״המוות השחור״ לאירופה?",1347,"",1000,1700,"y","המגפה הגיעה לאירופה ב-1347, והרגה כשליש מתושביה.",3,null,"המוות השחור"],
 ["world","באיזו שנה נפטר נפוליאון?",1821,"",1750,1900,"y","נפוליאון נפטר בגלות באי סנט הלנה ב-1821.",3,null,"נפוליאון בונפרטה"],
@@ -3256,12 +3284,139 @@ var SRC_B = ["החומה הסינית", "נוגה", "שבתאי", "יהלום", 
    key: the question as it reads now, in the same form as above. id: unique and never reused. */
 var ITEM_ALIAS = {
   b: [
-    ["body|הלב נמצא בצד שמאל של בית החזה.", "body|רוב הלב נמצא משמאל לקו האמצע של הגוף."]
+    ["body|הלב נמצא בצד שמאל של בית החזה.", "body|רוב הלב נמצא משמאל לקו האמצע של הגוף."],
+    ["world|מונט בלאן הוא ההר הגבוה באירופה.", "world|מונט בלאן גבוה יותר מהר אלברוס."],
+    ["sci|ארגון הוא הגז השלישי בנפיצותו באוויר.", "sci|ארגון הוא הגז השלישי בשכיחותו באוויר."]
   ]
 };
 var CONTENT_FIXES = [
   { id: "2026-12-08-french-revolution", bank: "b", act: "flip", key: "world|המהפכה הצרפתית פרצה לפני מלחמת העצמאות של ארצות הברית." },
-  { id: "2026-12-08-heart", bank: "b", act: "void", key: "body|רוב הלב נמצא משמאל לקו האמצע של הגוף." }
+  { id: "2026-12-08-heart", bank: "b", act: "void", key: "body|רוב הלב נמצא משמאל לקו האמצע של הגוף." },
+  { id: "2026-12-08-mont-blanc", bank: "b", act: "void", key: "world|מונט בלאן גבוה יותר מהר אלברוס." }
+];
+
+/* Accepted ranges for range questions whose true value is only known approximately (read by steps.js: accOf).
+   A range answer counts as a hit when it overlaps the accepted range, and the miss distance is measured to its
+   nearer end. Each entry: ["category|question", low, high], with the question exactly as in the bank. The low and
+   high come from the spread of reliable sources (or the natural variation) and must include the bank's answer. */
+var RANGE_ACC = [
+  ["il|כמה אחוז משטחה של ישראל הוא הנגב, בערך?",55,62],
+  ["il|כמה אחוז מלח יש במי ים המלח, בערך?",30,35],
+  ["il|כמה עולים מאתיופיה הגיעו במבצע שלמה (1991), בערך?",14000,14400],
+  ["sci|מה עומקו של המקום העמוק ביותר באוקיינוס (שקע מריאנה), במטרים?",10900,11000],
+  ["sci|מה אורכו של נהר הנילוס, בקילומטרים?",6600,7100],
+  ["sci|כמה זמן נמשך הריון של פילה, בחודשים?",20,23],
+  ["sci|מה המהירות המרבית של ברדלס, בקמ״ש?",93,120],
+  ["sci|מה אורכו של לווייתן כחול בוגר וגדול, במטרים?",27,33],
+  ["sci|מהי מהירות הקול במים, במטרים לשנייה?",1450,1540],
+  ["body|כמה פעמים הלב פועם ביממה, בערך?",86000,120000],
+  ["body|כמה ליטרים של דם יש בגוף של אדם בוגר?",4.5,6],
+  ["body|כמה אחוז מגוף האדם הבוגר הם מים?",50,65],
+  ["body|כמה תאי עצב יש במוח האדם, במיליארדים?",78,94],
+  ["body|כמה שוקל מוח של אדם בוגר, בקילוגרמים?",1.2,1.5],
+  ["body|כמה ימים חי תא דם אדום, בערך?",100,120],
+  ["body|כמה אחוז מה-DNA משותף לאדם ולשימפנזה, בערך?",96,99],
+  ["world|כמה שפות מדוברות בעולם, בערך?",6900,7200],
+  ["tech|בכמה מיליארדי דולרים רכשה פייסבוק את WhatsApp?",19,22],
+  ["life|כמה מילים בדקה קורא מבוגר בממוצע, בקריאה שקטה באנגלית?",230,260],
+  ["il|מה גובהו של הר מירון, במטרים?",1204,1208],
+  ["sci|מה הטמפרטורה על פני השמש, במעלות צלזיוס, בערך?",5400,5800],
+  ["sci|כמה שבועות חיה דבורת עבודה בקיץ, בערך?",4,7],
+  ["body|כמה סנטימטרים גדל שיער הראש בחודש, בערך?",1,1.5],
+  ["body|מה אורכו של המעי הדק אצל אדם בוגר, במטרים, בערך?",5,7],
+  ["body|כמה פעמים בדקה ממצמץ אדם, בממוצע?",10,20],
+  ["world|מה אורכו של נהר האמזונס, בקילומטרים, בערך?",6400,7000],
+  ["il|מה שטחה של הכנרת, בקמ״ר, בערך?",160,170],
+  ["il|כמה תושבים יש בישראל, במיליונים, בערך (סוף 2025)?",10,10.3],
+  ["il|מה אורכה של מדינת ישראל מצפון לדרום, בקילומטרים, בערך?",424,470],
+  ["sci|באיזה גובה מקיפה תחנת החלל הבין־לאומית את כדור הארץ, בקילומטרים, בערך?",370,420],
+  ["sci|כמה זוגות בסיסים יש בגנום האנושי, במיליארדים, בערך?",3,3.2],
+  ["sci|כמה גנים מקודדים לחלבון יש לאדם, בערך?",19000,21000],
+  ["sci|מה הטמפרטורה של ברק, במעלות צלזיוס, בערך?",27000,30000],
+  ["sci|מה העומק הממוצע של האוקיינוסים, במטרים, בערך?",3600,3800],
+  ["sci|מה גובהה של ג׳ירפה זכר בוגרת, במטרים, בערך?",4.6,5.8],
+  ["sci|כמה שוקלת ביצת יען, בקילוגרמים, בערך?",1.2,1.6],
+  ["sci|באיזו מהירות טס מטוס נוסעים סילוני בגובה שיוט, בקמ״ש, בערך?",850,950],
+  ["body|מה הדופק הממוצע של אדם בוגר במנוחה, בפעימות לדקה, בערך?",60,80],
+  ["body|כמה נשימות בדקה נושם אדם בוגר במנוחה, בערך?",12,20],
+  ["body|מה שטח העור של אדם בוגר, במטרים רבועים, בערך?",1.5,2],
+  ["body|כמה שערות יש על ראש של אדם, בממוצע, בערך?",90000,150000],
+  ["body|כמה דקות נמשך מחזור שינה אחד, בערך?",80,110],
+  ["body|כמה שוקל כבד של אדם בוגר, בקילוגרמים, בערך?",1.2,1.6],
+  ["body|כמה שוקל לב של אדם בוגר, בגרמים, בערך?",250,350],
+  ["body|כמה תאי דם אדומים יש בגוף, בטריליונים, בערך?",20,30],
+  ["body|כמה תאים יש בגוף האדם, בטריליונים, בערך?",30,37],
+  ["body|כמה מילישניות לוקח לאדם להגיב לגירוי חזותי פשוט, בממוצע?",200,280],
+  ["body|באיזו מהירות הולך אדם בוגר בהליכה רגילה, בקמ״ש, בערך?",4.5,5.5],
+  ["body|כמה חיידקים חיים בגוף האדם, בטריליונים, בערך?",30,40],
+  ["world|מה גובהו של הר מון בלאן, במטרים?",4805,4810],
+  ["world|מה שטח מדבר סהרה, במיליוני קמ״ר, בערך?",9,9.4],
+  ["world|מה שטחה של ארצות הברית, במיליוני קמ״ר, בערך?",9.5,9.9],
+  ["world|מה עומקו המרבי של הגרנד קניון, במטרים, בערך?",1800,1860],
+  ["world|מה אורכה של תעלת פנמה, בקילומטרים, בערך?",77,82],
+  ["world|מה גובהו של מגדל פיזה, במטרים, בערך?",55,57],
+  ["sci|כמה מיליוני שנים לוקח לשמש להקיף את מרכז שביל החלב, בערך?",220,250],
+  ["sci|כמה שנים חי עץ האורן הוותיק ביותר שגילו ידוע, בערך?",4800,4900],
+  ["body|כמה ליטרים של רוק מייצר הגוף ביממה, בערך?",0.5,1.5],
+  ["body|כמה נשימות נושם אדם בוגר ביממה, בערך?",17000,29000],
+  ["body|מה נפח הריאות הכולל של אדם בוגר, בליטרים, בערך?",5,6.5],
+  ["body|כמה מילימטרים גדלה ציפורן של אצבע יד בחודש, בערך?",3,4],
+  ["body|כמה פריטים אפשר להחזיק בזיכרון העבודה בבת אחת, לפי ההערכה העדכנית המקובלת?",3,5],
+  ["world|מה שטחה של קריית הוותיקן, בקמ״ר?",0.44,0.49],
+  ["il|מה המרחק בכביש בין תל אביב לאילת, בקילומטרים, בערך?",340,360],
+  ["il|מה המרחק בכביש בין תל אביב לחיפה, בקילומטרים, בערך?",85,100],
+  ["il|באיזה גובה מעל פני הים נמצאת ירושלים, במטרים, בערך?",700,800],
+  ["il|באיזה גובה מעל פני הים נמצאת מצפה רמון, במטרים, בערך?",850,900],
+  ["sci|כמה שנים חי כלב בממוצע, בערך?",10,13],
+  ["sci|כמה טונות שוקל פיל אפריקני זכר בוגר, בערך?",5,7],
+  ["sci|מה המהירות המרבית שאליה הגיע אדם בריצה, בקמ״ש, בערך?",43,45],
+  ["sci|מה הטמפרטורה הממוצעת על פני כדור הארץ, במעלות צלזיוס, בערך?",14,15.5],
+  ["world|כמה שעות נמשכת טיסה ישירה מתל אביב ללונדון, בערך?",4.5,5.5],
+  ["world|כמה שעות נמשכת טיסה ישירה מתל אביב לניו יורק, בערך?",10.5,12.5],
+  ["world|כמה אנשים חיים במצרים, במיליונים (נכון ל-2024)?",106,117],
+  ["life|כמה גרם סוכר יש בכפית אחת, בערך?",4,5],
+  ["body|כמה ליטרים של שתן מייצר אדם בוגר ביממה, בערך?",0.8,2],
+  ["body|כמה שעות שינה מומלצות למבוגר בלילה, לפי ההמלצות המקובלות?",7,9],
+  ["body|מה טמפרטורת הגוף התקינה הממוצעת, במעלות צלזיוס?",36.5,37.2],
+  ["body|כמה אחוז מהמוח עשוי ממים, בערך?",73,78],
+  ["body|כמה מיליליטר דם תורמים בתרומת דם אחת, בערך?",420,500],
+  ["body|כמה סנטימטרים גדל תינוק בשנה הראשונה לחייו, בערך?",23,27],
+  ["body|מה משקל הלידה הממוצע של תינוק, בקילוגרמים, בערך?",3.2,3.5],
+  ["body|כמה אחוז ממשקל הגוף הם השלד, בערך?",12,15],
+  ["body|כמה תאי עצב יש במערכת העיכול, במיליונים, בערך?",200,600],
+  ["body|כמה שעות ביממה ישן תינוק שנולד, בערך?",14,18],
+  ["body|בגיל כמה מתחילות בדרך כלל לנשור שיני החלב?",5,7],
+  ["body|בגיל כמה חודשים מתחילים רוב התינוקות ללכת, בערך?",11,15],
+  ["body|כמה אחוז מנפח הדם הם פלזמה (נוזל הדם), בערך?",52,60],
+  ["body|כמה ליטרים של דם הלב שואב בדקה במנוחה, בערך?",4.5,6],
+  ["body|מה האורך הכולל של מערכת העיכול, מהפה ועד הסוף, במטרים, בערך?",7,9],
+  ["body|כמה גרם שוקל מוח של תינוק בלידה, בערך?",350,400],
+  ["body|כמה מ״ל דם הלב שואב בכל פעימה במנוחה, בערך?",60,80],
+  ["body|בכמה מעלות, בערך, משתנה טמפרטורת הגוף במהלך היממה?",0.5,1],
+  ["body|כמה שעות זמן מחצית החיים של קפאין בגוף, בערך?",4,6],
+  ["body|כמה פעמים בדקה פועם לב של תינוק שזה עתה נולד, בערך?",120,160],
+  ["body|כמה אחוז מהאנשים בעולם הם בעלי עיניים חומות, בערך?",70,80],
+  ["tech|כמה וואט צורכת נורת לד ביתית שמאירה כמו נורת להט של 60 וואט, בערך?",7,10],
+  ["tech|כמה גרם שוקלת סוללת AA רגילה (אלקליין), בערך?",22,24],
+  ["tech|באיזו מהירות עובר אור בסיב אופטי, באחוזים ממהירות האור בריק, בערך?",65,70],
+  ["sci|כמה גרם שוקל תפוח בינוני, בערך?",150,200],
+  ["sci|כמה גרם שוקלת ביצת תרנגולת בינונית, בערך?",50,63],
+  ["sci|כמה קילוגרם שוקל כלב לברדור בוגר, בערך?",25,36],
+  ["sci|כמה קילוגרם שוקל חתול בית בוגר, בערך?",3.5,5.5],
+  ["sci|כמה גרם שוקל עכבר בית, בערך?",15,25],
+  ["sci|כמה פעמים בשנייה מנפנף יונק דבש בכנפיו, בערך?",40,80],
+  ["sci|מה העובי הממוצע של קרום כדור הארץ מתחת ליבשות, בקילומטרים?",30,40],
+  ["body|מאיזו טמפרטורת גוף, במעלות צלזיוס, מקובל לומר שיש חום?",37.8,38],
+  ["body|מה אורך צעד הליכה רגיל של אדם בוגר, במטרים, בערך?",0.65,0.8],
+  ["body|כמה קילוגרם שוקל הראש של אדם בוגר, בערך?",4.5,5.5],
+  ["body|כמה שבועות לוקח בדרך כלל לשבר פשוט בעצם להתאחות?",6,8],
+  ["body|כמה קילוגרם שוקל העור של אדם בוגר, בערך?",3.5,5],
+  ["body|מה האורך של לב אדם בוגר, בסנטימטרים, בערך?",11,13],
+  ["body|בגיל כמה שבועות מתחילים רוב התינוקות לחייך חיוך חברתי, בערך?",5,8],
+  ["body|כמה שניות נמשך מצמוץ אחד, בערך?",0.1,0.4],
+  ["world|באיזה גובה טסים מטוסי נוסעים בזמן שיוט, בקילומטרים, בערך?",10,12],
+  ["world|כמה שעות נמשכת טיסה ישירה מתל אביב לאתונה, בערך?",1.75,2.5],
+  ["il|כמה ימים יש בשנה עברית מעוברת, בערך?",383,385]
 ];
 
 /* Fingerprints of the question order up to v3.5 (Mind Gauge 2026.12.08f), one per position, made once from that
@@ -4001,7 +4156,7 @@ function pickWeighted(bankKey, len, n, ok, wf, keepP) {
   return out;
 }
 function flagged(bank, i) { return !!(ST.flags && ST.flags[bank] && ST.flags[bank].indexOf(i) >= 0); }
-function bankOK(bank) { var arr = bank === "r" ? RANGE : BIN, c = catsOn(); return function (i) { return c.indexOf(arr[i][0]) >= 0 && !flagged(bank, i); }; }
+function bankOK(bank) { var arr = bank === "r" ? RANGE : BIN, c = catsOn(), res = benchReserved(bank); return function (i) { return c.indexOf(arr[i][0]) >= 0 && !flagged(bank, i) && !res[i]; }; }
 /* unseen first, then by difficulty: a target level (adaptive, easy, hard) or an even mix of all three */
 function pickBank(bank, n) {
   var arr = bank === "r" ? RANGE : BIN, ok = bankOK(bank), mode = ST.set.diff || "auto", i;
@@ -4572,7 +4727,7 @@ function learnLenInfo() {
   if (daily.length < 3) info.why = "עוד מעט נתונים: צריך לפחות 3 אימונים יומיים.";
   else {
     var quit = daily.filter(function (r) { return !r.f && r.i / r.n < .7; }).length, fin = daily.filter(function (r) { return r.f; });
-    var more = fin.filter(function (r) { return runs.some(function (x) { return x.t > (r.e || r.t) && x.t - (r.e || r.t) < 30 * 60000 && x.k !== "srs"; }); }).length;
+    var more = fin.filter(function (r) { return runs.some(function (x) { return x.t > (r.e || r.t) && x.t - (r.e || r.t) < 30 * 60000 && x.k !== "srs" && x.k !== "bench"; }); }).length;
     if (quit >= 2) { info.auto = "short"; info.why = "ב-" + quit + " מתוך " + daily.length + " האימונים היומיים האחרונים עצרתם לפני הסוף."; }
     else if (fin.length >= 3 && more >= 2) { info.auto = "long"; info.why = "אחרי " + more + " מהאימונים היומיים האחרונים המשכתם מיד לתרגול נוסף."; }
     else info.why = "את רוב האימונים היומיים האחרונים סיימתם עד הסוף.";
@@ -5619,10 +5774,218 @@ function makeRuler(host, o) {
   };
 }
 
+/* ============ range answer for knowledge questions ============
+   No range is set at the start. The two bounds are typed, or set on the slider: a first tap marks a point, and
+   dragging away from it opens the range. The slider is only an aid. Its window is placed at random, and in about a
+   third of the showings the answer lies outside it, so neither the window nor a position on it says where the answer
+   is. The window can be moved, and a typed value outside it moves it.
+   Width and miss distance are measured on the item's own span (base), whatever the window shows, so scores stay
+   comparable with every earlier answer. */
+var RW_OUT = 0.3;
+function rwLim(base, unit) {
+  var y = new Date().getFullYear();
+  return { log: base.scale === "log", nonneg: base.scale === "log" || base.min >= 0, pct: unit === "%" && base.max <= 100, ycap: base.scale === "y" && base.max <= y ? y : null };
+}
+/* keep a window inside the natural limits by moving it, never by shrinking it */
+function rwClamp(w, L) {
+  var lo = w[0], hi = w[1];
+  if (!L.log && L.nonneg && lo < 0) { hi -= lo; lo = 0; }
+  if (L.pct && hi > 100) { if (L.log) lo = lo * 100 / hi; else lo = Math.max(L.nonneg ? 0 : -Infinity, lo - (hi - 100)); hi = 100; }
+  if (L.ycap != null && hi > L.ycap) { lo -= hi - L.ycap; hi = L.ycap; }
+  return [lo, hi];
+}
+function honestWindow(min, max, ans, scale, unit) {
+  var L = rwLim({ min: min, max: max, scale: scale }, unit);
+  for (var tries = 0; tries < 30; tries++) {
+    var p = -RW_OUT + Math.random() * (1 + 2 * RW_OUT), lo, hi;
+    if (scale === "log") {
+      var G = Math.log(max / min);
+      lo = +sig(Math.exp(Math.log(ans) - p * G), 1).toPrecision(1); hi = +sig(lo * Math.exp(G), 2).toPrecision(2);
+    } else {
+      var S = max - min, st = scale === "y" ? (S <= 40 ? 1 : S <= 150 ? 5 : 10) : niceStep(S / 10);
+      lo = Math.round((ans - p * S) / st) * st; hi = lo + S;
+    }
+    var w = rwClamp([lo, hi], L);
+    if (w[1] > w[0] && (scale !== "log" || w[0] > 0)) return w;
+  }
+  return [min, max];
+}
+/* the smallest move or widening of window w that shows every value in vals, with a margin */
+function rwFit(w, vals, L) {
+  var f = L.log ? Math.log : function (x) { return x; }, g = L.log ? Math.exp : function (x) { return x; };
+  var a = f(w[0]), b = f(w[1]), span = b - a, xs = vals.filter(function (v) { return v != null && isFinite(v) && (!L.log || v > 0); }).map(f);
+  if (!xs.length) return w;
+  var mn = Math.min.apply(null, xs), mx = Math.max.apply(null, xs), pad = span * 0.06;
+  if (mn >= a + pad * .5 && mx <= b - pad * .5) return w;
+  var need = (mx - mn) * 1.2 + 2 * pad;
+  if (need > span) span = need;
+  var mid = (mn + mx) / 2;
+  if (mx - mn + 2 * pad <= b - a) { if (mn < a + pad) mid = mn - pad + span / 2; else mid = mx + pad - span / 2; }
+  return rwClamp([g(mid - span / 2), g(mid + span / 2)], L);
+}
+var MULTS = [[1, "רגיל"], [1e3, "אלפים"], [1e6, "מיליונים"], [1e9, "מיליארדים"], [1e12, "טריליונים"]];
+function numTxt(x) { var a = Math.abs(x), dec = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : a >= .01 ? 3 : 6; return trimz(group(x, dec)); }
+function parseNum(s) {
+  s = String(s == null ? "" : s).replace(/[\s,‎‏]/g, "").replace(/[−–]/g, "-");
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
+}
+function makeRange(host, o) {
+  var B = o.base, L = rwLim(B, o.unit), isLog = L.log, isY = B.scale === "y";
+  var b0 = isLog ? Math.log(B.min) : B.min, b1 = isLog ? Math.log(B.max) : B.max;
+  function bF(v) { return ((isLog ? Math.log(v) : v) - b0) / (b1 - b0); }
+  var W = o.win.slice();
+  function tf(v) { return isLog ? Math.log(v) : v; }
+  function toF(v) { return (tf(v) - tf(W[0])) / (tf(W[1]) - tf(W[0])); }
+  function toV(f) { var x = tf(W[0]) + f * (tf(W[1]) - tf(W[0])); return isLog ? Math.exp(x) : x; }
+  function stp() { return o.step || (isY ? 1 : isLog ? 0 : niceStep((W[1] - W[0]) / 300)); }
+  function snap(v) { if (isY) return Math.round(v); if (isLog) return sig(v, 2); var s = stp(); return +(Math.round(v / s) * s).toFixed(9); }
+  function fmt(v) { return fmtVal(v, B.scale, isLog ? 0 : stp()); }
+  var lo = o.init ? o.init[0] : null, hi = o.init ? o.init[1] : null, locked = false, act = null, split = null, unit = o.unit ? " " + o.unit : "";
+  var big = !isY && Math.max(Math.abs(W[1]), Math.abs(B.max)) >= 1e5;
+  var mult = 1;
+  if (big) { var gm = isLog ? Math.sqrt(W[0] * W[1]) : (W[0] + W[1]) / 2; MULTS.forEach(function (m) { if (gm / m[0] >= 1) mult = m[0]; }); }
+  var mOpts = big ? MULTS.filter(function (m) { return m[0] <= Math.max(W[1], B.max) * 10; }) : [];
+  var ticks = ""; for (var i = 0; i <= 20; i++) ticks += '<i class="' + (i % 5 ? "" : "mj") + '" style="left:' + (i * 5) + '%"></i>';
+  var box = function (k, lab, tail) {
+    return '<div><small>' + lab + '</small>' + (tail ? '<em class="tl">' + tail + "</em>" : "") + '<input class="rin" data-in="' + k + '" type="text" inputmode="' + (isY ? "numeric" : "decimal") + '" dir="ltr" autocomplete="off" placeholder="—" aria-label="' + lab + (tail ? ", " + tail : "") + '">' +
+      '<div class="nud"><button type="button" data-n="' + k + '-" aria-label="להקטין את ה' + lab + '">−</button><button type="button" data-n="' + k + '+" aria-label="להגדיל את ה' + lab + '">+</button></div></div>';
+  };
+  host.innerHTML = '<div class="ruler rng2"><div class="rd" style="direction:ltr">' + box("lo", "גבול תחתון", o.tails && o.tails[0]) + box("hi", "גבול עליון", o.tails && o.tails[1]) + "</div>" +
+    (mOpts.length > 1 ? '<div class="mults" role="group" aria-label="ביחידות של">' + '<span>המספרים ביחידות של:</span>' + mOpts.map(function (m) { return '<button type="button" data-mul="' + m[0] + '" aria-pressed="' + (m[0] === mult) + '">' + m[1] + "</button>"; }).join("") + "</div>" : "") +
+    '<p class="rerr" data-err role="alert"></p>' +
+    '<div class="track"><div class="rail"></div><div class="ticks">' + ticks + '</div><div class="band"></div>' +
+    '<div class="h" data-h="lo" role="slider" tabindex="0" aria-label="גבול תחתון"></div><div class="h" data-h="hi" role="slider" tabindex="0" aria-label="גבול עליון"></div>' +
+    '<span class="ax" data-ax="0" style="left:0%"></span><span class="ax" data-ax="1" style="left:50%"></span><span class="ax" data-ax="2" style="left:100%"></span></div>' +
+    (o.fixed ? "" : '<div class="pan"><button type="button" data-pan="-1">‹ ערכים קטנים יותר</button><button type="button" data-pan="1">ערכים גדולים יותר ›</button></div>') +
+    (isLog ? '<div class="scale-note">סקאלה לוגריתמית: כל קטע שווה על הסרגל הוא מכפלה, לא תוספת</div>' : "") +
+    '<div class="scale-note" data-r="sent" style="color:var(--mute);font-size:14.5px;margin-top:8px"></div></div>';
+  var track = host.querySelector(".track"), band = host.querySelector(".band"), hL = host.querySelector('[data-h="lo"]'), hH = host.querySelector('[data-h="hi"]');
+  var inLo = host.querySelector('[data-in="lo"]'), inHi = host.querySelector('[data-in="hi"]'), errEl = host.querySelector("[data-err]");
+  function inTxt(v) { return v == null ? "" : isY ? String(Math.round(v)) : numTxt(v / mult); }
+  function err(t) { errEl.textContent = t || ""; }
+  function paint() {
+    var both = lo != null && hi != null;
+    [[hL, lo], [hH, hi]].forEach(function (p) { p[0].style.display = p[1] == null ? "none" : ""; if (p[1] != null) { p[0].style.left = clamp(toF(p[1]), 0, 1) * 100 + "%"; p[0].setAttribute("aria-valuetext", fmt(p[1]) + unit); } });
+    band.style.display = both ? "" : "none";
+    if (both) { var a = clamp(toF(lo), 0, 1) * 100, b = clamp(toF(hi), 0, 1) * 100; band.style.left = a + "%"; band.style.width = Math.max(.6, b - a) + "%"; }
+    if (document.activeElement !== inLo) inLo.value = inTxt(lo);
+    if (document.activeElement !== inHi) inHi.value = inTxt(hi);
+    host.querySelector('[data-ax="0"]').textContent = fmt(W[0]); host.querySelector('[data-ax="1"]').textContent = fmt(snap(toV(.5))); host.querySelector('[data-ax="2"]').textContent = fmt(W[1]);
+    host.querySelector('[data-r="sent"]').innerHTML = both ? "בין <bdi>" + fmt(lo) + "</bdi> ל-<bdi>" + fmt(hi) + "</bdi>" + esc(unit) : "עוד לא נקבע טווח. אפשר להקליד מספרים, או לגעת בסרגל ולגרור.";
+    host.querySelectorAll("[data-n]").forEach(function (b) { b.disabled = locked || (b.dataset.n.slice(0, 2) === "lo" ? lo == null : hi == null); });
+    var pl = host.querySelector('[data-pan="-1"]'), pr = host.querySelector('[data-pan="1"]');
+    if (pl) pl.disabled = locked || (!isLog && L.nonneg && W[0] <= 0);
+    if (pr) pr.disabled = locked || (L.pct && W[1] >= 100) || (L.ycap != null && W[1] >= L.ycap);
+    if (o.onChange) o.onChange(both);
+  }
+  function setV(which, v) {
+    if (which === "lo") { lo = hi != null ? Math.min(v, hi) : v; } else { hi = lo != null ? Math.max(v, lo) : v; }
+    err(""); paint();
+  }
+  /* a typed value: checked, and the window follows it */
+  function valid(v) {
+    if (!isFinite(v)) return "צריך להקליד מספר.";
+    if (isLog && v <= 0) return "צריך מספר גדול מ-0.";
+    if (L.nonneg && v < 0) return "צריך מספר שאינו שלילי.";
+    if (L.pct && v > 100) return "צריך מספר עד 100.";
+    return "";
+  }
+  function typed(which) {
+    var inp = which === "lo" ? inLo : inHi, raw = inp.value.trim();
+    if (!raw) { if (which === "lo") lo = null; else hi = null; paint(); return true; }
+    var v = parseNum(raw); v = isY ? Math.round(v) : v * mult;
+    var m = valid(v); if (m) { err(m); inp.setAttribute("aria-invalid", "true"); return false; }
+    if (which === "lo" && hi != null && v > hi) { err("הגבול התחתון גדול מהעליון."); inp.setAttribute("aria-invalid", "true"); return false; }
+    if (which === "hi" && lo != null && v < lo) { err("הגבול העליון קטן מהתחתון."); inp.setAttribute("aria-invalid", "true"); return false; }
+    inp.removeAttribute("aria-invalid");
+    if (which === "lo") lo = v; else hi = v;
+    W = rwFit(W, [lo, hi], L); err(""); paint(); return true;
+  }
+  [inLo, inHi].forEach(function (inp) {
+    var k = inp.dataset.in;
+    inp.addEventListener("change", function () { if (!locked) typed(k); });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (typed(k) && k === "lo") inHi.focus(); else inp.blur(); } });
+    inp.addEventListener("blur", function () { if (!locked) paint(); });
+  });
+  host.querySelectorAll("[data-mul]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (locked) return;
+      [["lo", inLo], ["hi", inHi]].forEach(function (p) { if (document.activeElement === p[1]) typed(p[0]); });
+      mult = +b.dataset.mul; host.querySelectorAll("[data-mul]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      haptic("tap"); paint();
+    });
+  });
+  function fx(e) { var r = track.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); }
+  function down(e) {
+    if (locked) return; e.preventDefault();
+    var h = e.target.closest(".h"), v = snap(toV(fx(e)));
+    if (h && h.style.display !== "none") act = h.dataset.h;
+    else if (lo == null && hi == null) { lo = hi = v; split = v; act = "split"; paint(); }
+    else if (lo == null || hi == null) { var s = lo != null ? lo : hi; if (v >= s) { lo = s; hi = v; act = "hi"; } else { lo = v; hi = s; act = "lo"; } paint(); }
+    else { var dl = Math.abs(toF(v) - toF(lo)), dh = Math.abs(toF(v) - toF(hi)); act = dl < dh ? "lo" : dh < dl ? "hi" : (v < lo ? "lo" : "hi"); setV(act, v); }
+    if (act !== "split") (act === "lo" ? hL : hH).classList.add("act");
+    err(""); try { track.setPointerCapture(e.pointerId); } catch (x) { }
+  }
+  function move(e) {
+    if (!act || locked) return;
+    var v = snap(toV(fx(e)));
+    if (act === "split") { if (v < split) { act = "lo"; hL.classList.add("act"); } else if (v > split) { act = "hi"; hH.classList.add("act"); } else return; lo = hi = split; }
+    setV(act, v);
+  }
+  function up() { hL.classList.remove("act"); hH.classList.remove("act"); act = null; split = null; }
+  track.addEventListener("pointerdown", down); track.addEventListener("pointermove", move);
+  track.addEventListener("pointerup", up); track.addEventListener("pointercancel", up);
+  function nudge(which, dir) {
+    var v = which === "lo" ? lo : hi; if (v == null) return;
+    var nv;
+    if (isLog) { var u = Math.pow(10, Math.floor(Math.log10(Math.abs(v))) - 1); nv = sig(v + dir * u, 2); if (nv === v) nv = v + dir * u; if (nv <= 0) return; }
+    else { nv = +(v + dir * stp()).toFixed(9); if (L.nonneg && nv < 0) nv = 0; if (L.pct && nv > 100) nv = 100; }
+    setV(which, nv); W = rwFit(W, [lo, hi], L); paint(); haptic("tap");
+  }
+  host.querySelectorAll("[data-n]").forEach(function (b) { b.addEventListener("click", function () { if (locked) return; var n = b.dataset.n; nudge(n.slice(0, 2), n[2] === "+" ? 1 : -1); }); });
+  [hL, hH].forEach(function (h) { h.addEventListener("keydown", function (e) { if (locked) return; var d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0; if (d) { e.preventDefault(); nudge(h.dataset.h, d); } }); });
+  host.querySelectorAll("[data-pan]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (locked) return;
+      var d = +b.dataset.pan, a = tf(W[0]), z = tf(W[1]), s = (z - a) * .5 * d, g = isLog ? Math.exp : function (x) { return x; };
+      W = rwClamp([g(a + s), g(z + s)], L); haptic("tap"); paint();
+    });
+  });
+  paint();
+  return {
+    get: function () { return lo != null && hi != null ? [lo, hi] : null; },
+    /* reads any value still being typed; false when a typed value is not valid */
+    commit: function () { var ok = true; if (inLo.value.trim() !== inTxt(lo)) ok = typed("lo") && ok; if (inHi.value.trim() !== inTxt(hi)) ok = typed("hi") && ok; return ok; },
+    width: function () { return +(bF(hi) - bF(lo)).toFixed(4); },
+    dist: function (a) { var f = bF(a); return +Math.max(0, bF(lo) - f, f - bF(hi)).toFixed(4); },
+    distRange: function (a, b) { return +Math.max(0, bF(lo) - bF(b), bF(a) - bF(hi)).toFixed(4); },
+    lock: function () { locked = true; inLo.readOnly = inHi.readOnly = true; host.querySelectorAll(".rng2 button").forEach(function (b) { b.disabled = true; }); paint(); },
+    /* after answering: the window moves to show the answer, the accepted range (if any) and the user's range */
+    answer: function (a, inside, acc) {
+      W = rwFit(W, [lo, hi, a].concat(acc || []), L); paint();
+      if (acc) { var ab = document.createElement("i"), x = clamp(toF(acc[0]), 0, 1) * 100, y = clamp(toF(acc[1]), 0, 1) * 100; ab.className = "accb"; ab.style.left = x + "%"; ab.style.width = Math.max(.8, y - x) + "%"; track.appendChild(ab); }
+      var m = document.createElement("i"); m.className = "ans " + (inside ? "hit" : "miss"); m.style.left = clamp(toF(a), 0, 1) * 100 + "%"; track.appendChild(m);
+    },
+    win: function () { return W.slice(); },
+    fmt: fmt
+  };
+}
+/* accepted range of a range question whose true value is approximate (data_acc.js), by position */
+var ACC_IDX = null;
+function accOf(i) {
+  if (!ACC_IDX) { ACC_IDX = {}; var cur = contentIx(); (typeof RANGE_ACC !== "undefined" ? RANGE_ACC : []).forEach(function (a) { var k = cur.r.indexOf(fpOf(a[0])); if (k >= 0) ACC_IDX[k] = [a[1], a[2]]; }); }
+  return ACC_IDX[i] || null;
+}
+/* how the hit is decided: inside the range, or for an approximate fact, overlapping its accepted range */
+function rangeHit(it, i, lh) { var acc = accOf(i); return acc ? lh[1] >= acc[0] && lh[0] <= acc[1] : it[2] >= lh[0] && it[2] <= lh[1]; }
+function ansTxt(it, i) { var acc = accOf(i), u = it[3] ? " " + esc(it[3]) : ""; return "<bdi>" + fmtAns(it[2], it[6]) + "</bdi>" + u + (acc ? ' <span class="acc">(הטווח המקובל: <bdi>' + fmtAns(acc[0], it[6]) + "–" + fmtAns(acc[1], it[6]) + "</bdi>)</span>" : ""); }
+/* the two bounds as tail probabilities: for a 90% range, 95% sure the answer is above the lower bound */
+function tailTxt(c) { var t = Math.round((1 + c) / 2 * 100); return [t + "% שהתשובה מעליו", t + "% שהתשובה מתחתיו"]; }
+
 /* ============ calibration: true / false with confidence ============ */
 STEPS.bin = function (st, el, done) {
-  var it = BIN[st.i], choice = null, AID = binAid(), tShow = Date.now();
-  var tn = topicNote(it[0]);
+  var it = BIN[st.i], choice = null, bm = !!st.bm, AID = bm ? { m: null, a: null } : binAid(), tShow = Date.now();
+  var tn = bm ? "" : topicNote(it[0]);
   el.innerHTML = kicker("bin", esc(CATS[it[0]])) + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">האם הטענה נכונה? אחר כך תבחרו כמה אתם בטוחים.</p>' + (tn ? '<p class="coach">' + ic("target") + "<span>" + tn + "</span></p>" : "") +
     '<div class="tf"><button type="button" data-tf="1">' + ic("check") + 'נכון</button><button type="button" data-tf="0">' + ic("x") + 'לא נכון</button></div><div data-c></div><div data-f></div>';
   var cbox = el.querySelector("[data-c]");
@@ -5637,8 +6000,9 @@ STEPS.bin = function (st, el, done) {
   function answer(p) {
     if (el.dataset.done) return; el.dataset.done = 1;
     var ok = choice === it[2];
-    var le = { k: "p", s: it[0], p: p, ok: ok ? 1 : 0, i: st.i, ms: Date.now() - tShow }; if (AID.a != null) le.a = AID.a;
+    var le = { k: "p", s: it[0], p: p, ok: ok ? 1 : 0, i: st.i, ms: Date.now() - tShow }; if (AID.a != null) le.a = AID.a; if (bm) le.bm = 1;
     logAns(le);
+    if (bm) { haptic("tap"); done({ k: "p", ok: ok, p: p, s: it[0], bm: 1 }); return; }
     if ((ST.set.diff || "auto") === "auto") adaptAfter(ok);
     if (st.sp && RUN.ctx.sp) { RUN.ctx.sp.n++; if (ok) RUN.ctx.sp.got++; }
     haptic(ok ? "good" : "bad");
@@ -5665,23 +6029,30 @@ function srcLink(bank, i) {
 }
 function repLink(bank, i) { return '<div class="rep-row">' + srcLink(bank, i) + '<button class="link rep" type="button" data-rep="' + bank + ":" + i + '">' + ic("flag") + "יש טעות בשאלה? דווחו</button></div>"; }
 STEPS.rng = function (st, el, done) {
-  var it = RANGE[st.i], c = st.c || .9, cp = Math.round(c * 100);
-  el.innerHTML = kicker(cp === 90 ? "range" : "levels", esc(CATS[it[0]]) + "<span style='color:var(--mute)'>, טווח של <bdi>" + cp + "%</bdi></span>") + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">גררו את שתי הידיות כך שתהיו בטוחים ב-<bdi>' + cp + "%</bdi> שהתשובה ביניהן" + (it[3] ? " (ביחידות: " + esc(it[3]) + ")" : "") + "." + (cp === 50 ? " טווח של 50% צר יותר: מטבע הוגן אם התשובה בפנים או בחוץ." : cp === 80 ? " טווח של 80% צר יותר מטווח של 90%." : "") + '</p><div data-r></div><div data-f>' +
-    '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div></div>';
-  var cht = coachText(c) || topicNoteR(it[0]);
+  var it = RANGE[st.i], c = st.c || .9, cp = Math.round(c * 100), bm = !!st.bm, acc = accOf(st.i);
+  var tip2 = !bm && (ST.cnt.rng2 || 0) < 6;
+  el.innerHTML = kicker(cp === 90 ? "range" : "levels", esc(CATS[it[0]]) + "<span style='color:var(--mute)'>, טווח של <bdi>" + cp + "%</bdi></span>") + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">קבעו גבול תחתון ועליון, כך שתהיו בטוחים ב-<bdi>' + cp + "%</bdi> שהתשובה ביניהם" + (it[3] ? " (ביחידות: " + esc(it[3]) + ")" : "") + ". " +
+    (cp === 50 ? " טווח של 50% צר יותר: מטבע הוגן אם התשובה בפנים או בחוץ." : cp === 80 ? " טווח של 80% צר יותר מטווח של 90%." : "") +
+    (tip2 ? " אפשר להקליד מספרים או לסמן על הסרגל. הסרגל הוא רק עזר: התשובה לא תמיד נמצאת עליו." : "") + '</p><div data-r></div><div data-f>' +
+    '<div class="btn-row"><button class="btn wide" data-ok type="button" disabled>אישור הטווח</button></div></div>';
+  if (tip2) ST.cnt.rng2 = (ST.cnt.rng2 || 0) + 1;
+  var cht = bm ? "" : coachText(c) || topicNoteR(it[0]);
   if (cht) el.querySelector("[data-r]").insertAdjacentHTML("beforebegin", '<p class="coach">' + ic("target") + "<span>" + cht + "</span></p>");
-  var dom = shownScale(it[4], it[5], it[2], it[6], it[3]);
-  var R = makeRuler(el.querySelector("[data-r]"), { min: dom[0], max: dom[1], scale: it[6], unit: it[3] });
-  el.querySelector("[data-ok]").addEventListener("click", function () {
-    var lh = R.get(), ok = it[2] >= lh[0] && it[2] <= lh[1];
-    R.lock(); R.answer(it[2], ok);
-    var e = { k: "r", s: it[0], ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(it[2]), i: st.i }; if (cp !== 90) e.c = c;
+  var okb = el.querySelector("[data-ok]");
+  var R = makeRange(el.querySelector("[data-r]"), { base: { min: it[4], max: it[5], scale: it[6] }, win: honestWindow(it[4], it[5], it[2], it[6], it[3]), unit: it[3], tails: tailTxt(c), onChange: function (both) { if (okb) okb.disabled = !both; } });
+  okb.addEventListener("click", function () {
+    if (!R.commit() || !R.get()) return;
+    var lh = R.get(), ok = rangeHit(it, st.i, lh);
+    R.lock(); R.answer(it[2], ok, acc);
+    var e = { k: "r", s: it[0], ok: ok ? 1 : 0, w: R.width(), d: acc ? R.distRange(acc[0], acc[1]) : R.dist(it[2]), i: st.i, lo: +sig(lh[0], 6), hi: +sig(lh[1], 6) };
+    if (cp !== 90) e.c = c; if (bm) e.bm = 1;
     logAns(e);
+    if (bm) { haptic("tap"); done({ k: "r", ok: ok, s: it[0], c: c, bm: 1 }); return; }
     var tip = (ST.cnt.rngTip || 0) < 8; if (tip) ST.cnt.rngTip = (ST.cnt.rngTip || 0) + 1;
     haptic(ok ? "good" : "bad");
     var t0 = Date.now(); if (!ok && c >= .8) { srsAdd("r:" + st.i); save(); }
-    el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "",
-      esc(it[7]), '<div class="ans">התשובה: <b><bdi>' + fmtAns(it[2], it[6]) + "</bdi> " + esc(it[3]) + "</b></div>" + (ok ? "" : '<div class="s">' + LV_TXT[cp] + (c >= .8 ? " העובדה נוספה לחזרה המרווחת." : "") + "</div>") + (tip ? '<div class="s">ניקוד: טווח צר שפוגע מרוויח יותר נקודות, והחטאה מורידה לפי המרחק מהטווח. לכן הכי משתלם לתת טווח אמיתי ברמת הביטחון שהתבקשה.</div>' : "") + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
+    el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? (acc ? "הטווח פוגש את הטווח המקובל" : "בתוך הטווח") : "מחוץ לטווח", "",
+      esc(it[7]), '<div class="ans">התשובה: <b>' + ansTxt(it, st.i) + "</b></div>" + (ok ? "" : '<div class="s">' + LV_TXT[cp] + (c >= .8 ? " העובדה נוספה לחזרה המרווחת." : "") + "</div>") + (tip ? '<div class="s">ניקוד: טווח צר שפוגע מרוויח יותר נקודות, והחטאה מורידה לפי המרחק מהטווח. לכן הכי משתלם לתת טווח אמיתי ברמת הביטחון שהתבקשה.</div>' : "") + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
     bindNext(el, function () { learnDwell(it[0], t0); done({ k: "r", ok: ok, s: it[0], c: c }); });
   });
 };
@@ -5692,7 +6063,8 @@ function niceEdge(v, scale, gv) {
   var stp = scale === "y" ? (gv >= 15 ? 5 : gv >= 6 ? 2 : 1) : niceStep(gv / 2);
   return Math.round(v / stp) * stp;
 }
-function spiesBins(it) {
+/* acc: the accepted range of an approximate fact. No bin edge may fall inside it, so the right bin is never in doubt. */
+function spiesBins(it, acc) {
   var o = { min: it[4], max: it[5], scale: it[6] }, sc = rulerScale(o), fa = sc.toF(it[2]);
   for (var tries = 0; tries < 80; tries++) {
     var j = rnd(0, 4), g = 0.09 + Math.random() * 0.06, e1;
@@ -5705,6 +6077,7 @@ function spiesBins(it) {
     for (var q = 0; q < 4; q++) {
       if (q && !(ev[q] > ev[q - 1])) good = false;
       if (Math.abs(sc.toF(ev[q]) - fa) < 0.01 || ev[q] === it[2]) good = false;
+      if (acc && ev[q] > acc[0] && ev[q] <= acc[1]) good = false;
     }
     if (!good) continue;
     var jj = it[2] < ev[0] ? 0 : it[2] >= ev[3] ? 4 : it[2] < ev[1] ? 1 : it[2] < ev[2] ? 2 : 3;
@@ -5717,7 +6090,7 @@ function spiesLabels(B) {
   return ["פחות מ-<bdi>" + f(e[0]) + "</bdi>", "<bdi>" + f(e[0]) + "</bdi> עד <bdi>" + f(e[1]) + "</bdi>", "<bdi>" + f(e[1]) + "</bdi> עד <bdi>" + f(e[2]) + "</bdi>", "<bdi>" + f(e[2]) + "</bdi> עד <bdi>" + f(e[3]) + "</bdi>", "<bdi>" + f(e[3]) + "</bdi> ומעלה"];
 }
 STEPS.spies = function (st, el, done) {
-  var it = RANGE[st.i], B = spiesBins(it);
+  var it = RANGE[st.i], B = spiesBins(it, accOf(st.i));
   if (!B) { STEPS.rng({ i: st.i, c: .8 }, el, done); return; }
   var P = [20, 20, 20, 20, 20], free = 0, labs = spiesLabels(B), unit = it[3] ? " " + esc(it[3]) : "";
   el.innerHTML = kicker("spies", esc(CATS[it[0]]) + "<span style='color:var(--mute)'>, חלוקת הסתברות</span>") + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">חמשת המקטעים מכסים כל תשובה אפשרית' + (it[3] ? " (ביחידות: " + esc(it[3]) + ")" : "") + '. חלקו ביניהם 100%: כמה סיכוי שהתשובה בכל מקטע? כל מקטע כולל את הגבול התחתון שלו.</p>' +
@@ -5753,7 +6126,7 @@ STEPS.spies = function (st, el, done) {
     rows.forEach(function (r, k) { if (k === B.j) r.classList.add("hit"); });
     var top = Math.max.apply(null, P), topRight = P[B.j] === top;
     el.querySelector("[data-f]").innerHTML = fbHTML(pj >= 40, "נתתם <bdi>" + pj + "%</bdi> למקטע הנכון", "התשובה נמצאת במקטע " + labs[B.j] + ".",
-      esc(it[7]), '<div class="ans">התשובה: <b><bdi>' + fmtAns(it[2], it[6]) + "</bdi>" + unit + "</b></div>" + '<div class="s">' + (topRight ? "המקטע שנתתם לו הכי הרבה הוא הנכון." : "המקטע שנתתם לו הכי הרבה (<bdi>" + top + "%</bdi>) לא היה הנכון.") + " ניקוד: הכי משתלם לתת לכל מקטע בדיוק את הסיכוי שאתם מאמינים בו. מי שמפזר הכול שווה בשווה מקבל 0.</div>" + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
+      esc(it[7]), '<div class="ans">התשובה: <b>' + ansTxt(it, st.i) + "</b></div>" + '<div class="s">' + (topRight ? "המקטע שנתתם לו הכי הרבה הוא הנכון." : "המקטע שנתתם לו הכי הרבה (<bdi>" + top + "%</bdi>) לא היה הנכון.") + " ניקוד: הכי משתלם לתת לכל מקטע בדיוק את הסיכוי שאתם מאמינים בו. מי שמפזר הכול שווה בשווה מקבל 0.</div>" + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
     bindNext(el, function () { done({ k: "s", ok: topRight, pj: pj, s: it[0] }); });
   });
 };
@@ -5779,11 +6152,14 @@ STEPS.dots = function (st, el, done) {
     cov.style.display = "none"; bar.style.transition = "width 2s linear"; requestAnimationFrame(function () { bar.style.width = "0%"; });
     later(function () {
       cov.style.display = "grid"; cov.innerHTML = "כמה נקודות היו? תנו טווח של 90%.";
-      var R = makeRuler(el.querySelector("[data-r]"), { min: 0, max: 250, scale: "lin", step: 1, unit: "נקודות" });
-      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div>';
+      var R = makeRange(el.querySelector("[data-r]"), { base: { min: 0, max: 250, scale: "lin" }, win: [0, 250], step: 1, unit: "נקודות", fixed: true, tails: tailTxt(.9), onChange: function (b) { var k = el.querySelector("[data-ok]"); if (k) k.disabled = !b; } });
+      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button"' + (R.get() ? "" : " disabled") + '>אישור הטווח</button></div>';
       el.querySelector("[data-ok]").addEventListener("click", function () {
-        var lh = R.get(), ok = n >= lh[0] && n <= lh[1]; R.lock(); R.answer(n, ok); cov.style.display = "none";
-        logAns({ k: "r", s: "per", ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(n) }); haptic(ok ? "good" : "bad");
+        if (!R.commit() || !R.get()) return; var lh = R.get(), ok = n >= lh[0] && n <= lh[1]; R.lock(); R.answer(n, ok); cov.style.display = "none";
+        var pe = { k: "r", s: "per", ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(n), lo: lh[0], hi: lh[1] }; if (st.bm) pe.bm = 1;
+        logAns(pe);
+        if (st.bm) { haptic("tap"); done({ k: "r", ok: ok, s: "per", bm: 1 }); return; }
+        haptic(ok ? "good" : "bad");
         el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "היו <b>" + n + "</b> נקודות. הנה הן שוב.", "בשאלות תפיסה אין ״ידע״ שיכול לעזור. זה מבחן נקי של כיול: האם הטווח שלכם משקף את אי־הוודאות האמיתית?") + contBtn();
         bindNext(el, function () { done({ k: "r", ok: ok, s: "per" }); });
       });
@@ -5806,7 +6182,9 @@ STEPS.lines = function (st, el, done) {
   });
   function fin(p) {
     if (el.dataset.done) return; el.dataset.done = 1;
-    var ok = choice === topLonger; logAns({ k: "p", s: "per", p: p, ok: ok ? 1 : 0 }); haptic(ok ? "good" : "bad"); cbox.innerHTML = "";
+    var ok = choice === topLonger, pe = { k: "p", s: "per", p: p, ok: ok ? 1 : 0 }; if (st.bm) pe.bm = 1; logAns(pe);
+    if (st.bm) { haptic("tap"); done({ k: "p", ok: ok, p: p, s: "per", bm: 1 }); return; }
+    haptic(ok ? "good" : "bad"); cbox.innerHTML = "";
     el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "צדקתם" : "טעיתם", "הקו " + (topLonger ? "העליון" : "התחתון") + " ארוך יותר, בכ-" + Math.round(Math.abs(d) * 100) + "%. בחרתם בביטחון <bdi>" + Math.round(p * 100) + "%</bdi>.", "", '<div class="s" style="margin-top:6px">' + brierTxt(p, ok) + "</div>") + contBtn();
     bindNext(el, function () { done({ k: "p", ok: ok, p: p, s: "per" }); });
   }
@@ -5821,10 +6199,10 @@ STEPS.angle = function (st, el, done) {
     cov.style.display = "none"; bar.style.transition = "width 3s linear"; requestAnimationFrame(function () { bar.style.width = "0%"; });
     later(function () {
       cov.style.display = "grid"; cov.innerHTML = "תנו טווח של 90% לגודל הזווית.";
-      var R = makeRuler(el.querySelector("[data-r]"), { min: 0, max: 180, scale: "lin", step: 1, unit: "מעלות" });
-      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div>';
+      var R = makeRange(el.querySelector("[data-r]"), { base: { min: 0, max: 180, scale: "lin" }, win: [0, 180], step: 1, unit: "מעלות", fixed: true, tails: tailTxt(.9), onChange: function (b) { var k = el.querySelector("[data-ok]"); if (k) k.disabled = !b; } });
+      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button"' + (R.get() ? "" : " disabled") + '>אישור הטווח</button></div>';
       el.querySelector("[data-ok]").addEventListener("click", function () {
-        var lh = R.get(), ok = A >= lh[0] && A <= lh[1]; R.lock(); R.answer(A, ok); cov.style.display = "none";
+        if (!R.commit() || !R.get()) return; var lh = R.get(), ok = A >= lh[0] && A <= lh[1]; R.lock(); R.answer(A, ok); cov.style.display = "none";
         logAns({ k: "r", s: "per", ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(A) }); haptic(ok ? "good" : "bad");
         el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "הזווית היא <b>" + A + "</b> מעלות. זווית ישרה היא 90.", "") + contBtn();
         bindNext(el, function () { done({ k: "r", ok: ok, s: "per" }); });
@@ -5841,10 +6219,10 @@ STEPS.time = function (st, el, done) {
     el.querySelector("[data-f]").innerHTML = ""; P.classList.add("on");
     later(function () {
       P.classList.remove("on");
-      var R = makeRuler(el.querySelector("[data-r]"), { min: 0, max: 30, scale: "lin", step: .5, unit: "שניות" });
-      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח</button></div>';
+      var R = makeRange(el.querySelector("[data-r]"), { base: { min: 0, max: 30, scale: "lin" }, win: [0, 30], step: 0.5, unit: "שניות", fixed: true, tails: tailTxt(.9), onChange: function (b) { var k = el.querySelector("[data-ok]"); if (k) k.disabled = !b; } });
+      el.querySelector("[data-f]").innerHTML = '<div class="btn-row"><button class="btn wide" data-ok type="button"' + (R.get() ? "" : " disabled") + '>אישור הטווח</button></div>';
       el.querySelector("[data-ok]").addEventListener("click", function () {
-        var lh = R.get(), ok = D >= lh[0] && D <= lh[1]; R.lock(); R.answer(D, ok);
+        if (!R.commit() || !R.get()) return; var lh = R.get(), ok = D >= lh[0] && D <= lh[1]; R.lock(); R.answer(D, ok);
         logAns({ k: "r", s: "time", ok: ok ? 1 : 0, w: +R.width().toFixed(3), d: R.dist(D) }); haptic(ok ? "good" : "bad");
         el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "העיגול דלק <b><bdi>" + D.toFixed(1) + "</bdi></b> שניות.", "תחושת הזמן משתנה לפי עייפות, עניין וקשב. גם כאן המטרה היא לא לדייק, אלא שהטווח ישקף כמה אתם באמת לא בטוחים.") + contBtn();
         bindNext(el, function () { done({ k: "r", ok: ok, s: "time" }); });
@@ -5912,8 +6290,10 @@ function fermiSplit(txt) {
 STEPS.fermi = function (st, el, done) {
   var it = FERMI[st.i], r1, R, shown = 0, dom = shownScale(it.d[0], it.d[1], it.a, "log", it.u), open = fermiOpen(it);
   el.innerHTML = kicker("fermi", "הערכת פרמי") + '<p class="qtext sm">' + esc(it.q) + '</p><p class="inst">שלב 1: טווח של 90%, מהבטן, בלי לחשב.</p><div data-r></div><div data-s></div><div data-f><div class="btn-row"><button class="btn wide" data-ok type="button">אישור הטווח הראשון</button></div></div>';
-  R = makeRuler(el.querySelector("[data-r]"), { min: dom[0], max: dom[1], scale: "log", unit: it.u });
-  el.querySelector("[data-ok]").addEventListener("click", function () {
+  var fok = el.querySelector("[data-ok]"); fok.disabled = true;
+  R = makeRange(el.querySelector("[data-r]"), { base: { min: dom[0], max: dom[1], scale: "log" }, win: dom, unit: it.u, tails: tailTxt(.9), onChange: function (b) { if (fok) fok.disabled = !b; } });
+  fok.addEventListener("click", function () {
+    if (!R.commit() || !R.get()) return;
     r1 = R.get(); var d1 = R.dist(it.a); R.lock(); RUN.ctx.fd1 = d1;
     el.querySelector(".inst").textContent = open ? "שלב 2: נפרק את השאלה לחלקים. בכל שלב, חשבו קודם על מספר משלכם, ורק אחר כך הציגו הנחה מקובלת." : "שלב 2: עכשיו נפרק את השאלה לחלקים.";
     el.querySelector("[data-r]").style.display = "none";
@@ -5932,9 +6312,11 @@ STEPS.fermi = function (st, el, done) {
   function second() {
     el.querySelector(".inst").textContent = "שלב 3: אחרי הפירוק, תנו טווח שני של 90%.";
     var host = el.querySelector("[data-r]"); host.style.display = "";
-    R = makeRuler(host, { min: dom[0], max: dom[1], scale: "log", unit: it.u, init: r1 });
     var f = el.querySelector("[data-f]"); f.innerHTML = '<div class="btn-row"><button class="btn wide" data-ok2 type="button">אישור הטווח השני</button></div>';
-    f.querySelector("[data-ok2]").addEventListener("click", function () {
+    var ok2 = f.querySelector("[data-ok2]");
+    R = makeRange(host, { base: { min: dom[0], max: dom[1], scale: "log" }, win: dom, unit: it.u, init: r1, tails: tailTxt(.9), onChange: function (b) { if (ok2) ok2.disabled = !b; } });
+    ok2.addEventListener("click", function () {
+      if (!R.commit() || !R.get()) return;
       var r2 = R.get(), h1 = it.a >= r1[0] && it.a <= r1[1], h2 = it.a >= r2[0] && it.a <= r2[1];
       R.lock(); R.answer(it.a, h2);
       var w1 = Math.log(r1[1] / r1[0]) / Math.log(dom[1] / dom[0]), w2 = R.width();
@@ -5993,6 +6375,7 @@ function finishRun() {
   var res = RUN.res, el = $("#stepIn");
   $("#playBar").style.width = "100%";
   if (RUN.kind === "duel") { $("#playCnt").textContent = ""; finishDuel(el); return; }
+  if (RUN.kind === "bench") { $("#playCnt").textContent = ""; finishBench(el); return; }
   var P = res.filter(function (r) { return r.k === "p"; }), R = res.filter(function (r) { return r.k === "r"; }),
     T = res.filter(function (r) { return r.k === "t" || (r.k === "p" && r.s === "think"); }), M = res.filter(function (r) { return r.k === "m"; }),
     S = res.filter(function (r) { return r.k === "srs"; });
@@ -6655,14 +7038,16 @@ STEPS.duelSetup = function (st, el, done) {
 };
 STEPS.duelRound = function (st, el, done) {
   var D = RUN.ctx.duel, it = RANGE[st.i], order = st.k % 2 ? [1, 0] : [0, 1], picks = [], phase = 0;
-  var dom = shownScale(it[4], it[5], it[2], it[6], it[3]), o = { min: dom[0], max: dom[1], scale: it[6], unit: it[3] }, sc = rulerScale(o);
+  var dom = honestWindow(it[4], it[5], it[2], it[6], it[3]), o = { min: dom[0], max: dom[1], scale: it[6], unit: it[3] }, sc = rulerScale(o), acc = accOf(st.i);
   function turn() {
     var who = order[phase];
     el.innerHTML = kicker("duel", "סיבוב " + (st.k + 1) + " מתוך 5") + '<div class="turn p' + who + '">התור של <b>' + esc(D.names[who]) + "</b></div>" +
-      '<p class="qtext sm">' + esc(it[1]) + '</p><div data-r></div><div class="btn-row"><button class="btn wide" type="button" data-lock>נעלתי את הטווח</button></div>';
-    var R = makeRuler(el.querySelector("[data-r]"), o);
-    el.querySelector("[data-lock]").addEventListener("click", function () {
-      var lh = R.get(); picks[who] = { lo: lh[0], hi: lh[1], w: R.width(), d: R.dist(it[2]), ok: it[2] >= lh[0] && it[2] <= lh[1] }; haptic("tap");
+      '<p class="qtext sm">' + esc(it[1]) + '</p><div data-r></div><div class="btn-row"><button class="btn wide" type="button" data-lock disabled>נעלתי את הטווח</button></div>';
+    var lk = el.querySelector("[data-lock]");
+    var R = makeRange(el.querySelector("[data-r]"), { base: { min: it[4], max: it[5], scale: it[6] }, win: dom, unit: it[3], tails: tailTxt(.9), onChange: function (both) { lk.disabled = !both; } });
+    lk.addEventListener("click", function () {
+      if (!R.commit() || !R.get()) return;
+      var lh = R.get(); picks[who] = { lo: lh[0], hi: lh[1], w: R.width(), d: acc ? R.distRange(acc[0], acc[1]) : R.dist(it[2]), ok: rangeHit(it, st.i, lh) }; haptic("tap");
       phase++;
       if (phase === 1) {
         var nx = order[1];
@@ -6673,13 +7058,16 @@ STEPS.duelRound = function (st, el, done) {
   }
   function reveal() {
     var pts = [0, 1].map(function (i) { return calPts({ k: "r", ok: picks[i].ok ? 1 : 0, w: picks[i].w, d: picks[i].d }); });
+    o = { min: 0, max: 0, scale: it[6], unit: it[3] };
+    var fw = rwFit(dom, [picks[0].lo, picks[0].hi, picks[1].lo, picks[1].hi, it[2]].concat(acc || []), rwLim({ min: it[4], max: it[5], scale: it[6] }, it[3]));
+    o.min = fw[0]; o.max = fw[1]; sc = rulerScale(o);
     D.sc[0] += pts[0]; D.sc[1] += pts[1]; D.rounds.push(pts);
     var a = sc.toF(it[2]) * 100, bands = [0, 1].map(function (i) { var l = sc.toF(picks[i].lo) * 100, r = sc.toF(picks[i].hi) * 100; return '<div class="band p' + i + '" style="left:' + l + "%;width:" + Math.max(.6, r - l) + '%"></div>'; }).join("");
     var ticks = ""; for (var i = 0; i <= 20; i++) ticks += '<i class="' + (i % 5 ? "" : "mj") + '" style="left:' + (i * 5) + '%"></i>';
     var win = pts[0] === pts[1] ? null : pts[0] > pts[1] ? 0 : 1;
     el.innerHTML = kicker("duel", "סיבוב " + (st.k + 1) + " מתוך 5") + '<p class="qtext sm">' + esc(it[1]) + '</p><div class="ruler"><div class="track duelt"><div class="rail"></div><div class="ticks">' + ticks + "</div>" + bands +
       '<i class="ans ' + (picks[0].ok || picks[1].ok ? "hit" : "miss") + '" style="left:' + a + '%"></i><span class="ax" style="left:0%">' + sc.fmt(o.min) + '</span><span class="ax" style="left:100%">' + sc.fmt(o.max) + "</span></div></div>" +
-      '<div class="ans" style="text-align:center;margin:4px 0 12px">התשובה: <b><bdi>' + fmtAns(it[2], it[6]) + "</bdi> " + esc(it[3]) + "</b></div>" +
+      '<div class="ans" style="text-align:center;margin:4px 0 12px">התשובה: <b>' + ansTxt(it, st.i) + "</b></div>" +
       [0, 1].map(function (i) { return '<div class="dres p' + i + '"><span class="sw"></span><span class="nm">' + esc(D.names[i]) + '</span><span class="rg">בין <bdi>' + sc.fmt(picks[i].lo) + "</bdi> ל-<bdi>" + sc.fmt(picks[i].hi) + "</bdi>" + (picks[i].ok ? "" : ", החטיא") + "</span>" + ptsChip(pts[i]) + "</div>"; }).join("") +
       '<div class="insight">' + (win == null ? "תיקו בסיבוב הזה." : "<b>" + esc(D.names[win]) + "</b> לוקח את הסיבוב.") + " " + esc(it[7]) + '</div><div class="dsc"><span>' + esc(D.names[0]) + ": <b><bdi>" + signed(D.sc[0]) + "</bdi></b></span><span>" + esc(D.names[1]) + ": <b><bdi>" + signed(D.sc[1]) + "</bdi></b></span></div>" +
       contBtn(st.k < 4 ? "לסיבוב הבא" : "לתוצאות");
@@ -6744,7 +7132,7 @@ function openPlanSheet() {
   openSheet('<h3>הערכה חדשה</h3><label class="flabel" for="tTxt">מה המשימה?</label><input id="tTxt" class="ftext" type="text" maxlength="120" placeholder="למשל: לבדוק 30 מבחנים">' +
     '<h4 class="fh">כמה זמן זה ייקח? טווח של 80%</h4><p class="cap" style="margin:0 0 6px">גבול תחתון ועליון, כך שתהיו בטוחים ב-80% שהמשימה תסתיים ביניהם. הסקאלה לוגריתמית: מ-2 דקות ועד יומיים.</p><div data-tr></div>' +
     '<div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn" type="button" data-tp="save">מתחילים</button></div>');
-  PLAN_R = makeRuler($("#sheet [data-tr]"), { min: PLAN_MIN, max: PLAN_MAX, scale: "log", unit: "דקות", init: [20, 90] });
+  PLAN_R = makeRange($("#sheet [data-tr]"), { base: { min: PLAN_MIN, max: PLAN_MAX, scale: "log" }, win: [PLAN_MIN, PLAN_MAX], unit: "דקות", fixed: true, tails: tailTxt(.8) });
 }
 function openPlanFin(p) {
   openSheet('<h3>כמה זמן זה לקח בפועל?</h3><p>״' + esc(p.txt) + '״. ההערכה: בין <bdi>' + fmtMin(p.lo) + "</bdi> ל-<bdi>" + fmtMin(p.hi) + '</bdi>.</p><div class="tin"><label><span>שעות</span><input id="tH" class="ftext" type="number" inputmode="numeric" min="0" max="48" value="0"></label><label><span>דקות</span><input id="tM" class="ftext" type="number" inputmode="numeric" min="0" max="59" value="' + Math.min(59, Math.round(Math.sqrt(p.lo * p.hi))) + '"></label></div>' +
@@ -6755,6 +7143,7 @@ function planClick(t) {
   if (k === "new") { openPlanSheet(); return true; }
   if (k === "save") {
     var txt = $("#tTxt").value.trim(); if (!txt) { $("#tTxt").focus(); return true; }
+    if (!PLAN_R.commit() || !PLAN_R.get()) { $("#sheet .ruler").scrollIntoView({ block: "nearest" }); return true; }
     var lh = PLAN_R.get(); ST.plans.push({ id: Date.now().toString(36) + rnd(10, 99), txt: txt, lo: Math.round(lh[0]), hi: Math.round(lh[1]), t: Date.now(), act: null });
     award(5); touchDay(); save(); AFTER = renderPage; closeSheet(); return true;
   }
@@ -6804,6 +7193,161 @@ function reportClick(t) {
     closeSheet(); return true;
   }
   return false;
+}
+
+/* ============ monthly calibration check ============
+   The same short test once a calendar month, so progress is measured on equal terms: 8 knowledge ranges (90%),
+   8 true/false statements with confidence, 4 dot counts and 4 line comparisons, always in the same order, with no
+   help and no feedback until the end.
+   The knowledge questions come from a personal reserve: questions this user has never met, set aside when the first
+   check is made and kept out of practice from then on (bankOK in core.js). The reserve is balanced across topics and
+   difficulty levels, and every check takes 8 + 8 of its unused questions with the same mix of difficulty (and half
+   true, half false statements), so one month can be compared with another. The reserve is kept by fingerprint
+   (ids.js), so it survives content changes. */
+var BENCH_N = 8, BENCH_FILL = 48, BENCH_PAT = ["r", "b", "r", "b", "dots", "lines"], BENCH_DIFF = [1, 2, 2, 3, 1, 2, 2, 3];
+function benchState() {
+  if (!ST.bench) ST.bench = { pool: { r: [], b: [] }, used: { r: [], b: [] }, res: [] };
+  return ST.bench;
+}
+function monthKey(d) { d = d || new Date(); return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1); }
+function benchDue() { return !(ST.bench && ST.bench.res.some(function (r) { return r.m === monthKey(); })); }
+function nextMonthTxt() { var d = new Date(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); return "ב-1 " + HEB_MONTHS[d.getMonth()]; }
+
+/* reserved positions per bank, recomputed when the reserve or the state changes */
+var BRES = { st: null, n: -1, r: {}, b: {} };
+function benchReserved(bank) {
+  var B = ST && ST.bench; if (!B) return {};
+  var n = B.pool.r.length * 100000 + B.pool.b.length;
+  if (BRES.st !== ST || BRES.n !== n) {
+    var cur = contentIx(); BRES = { st: ST, n: n, r: {}, b: {} };
+    ["r", "b"].forEach(function (k) { B.pool[k].forEach(function (fp) { var i = cur[k].indexOf(fp); if (i >= 0) BRES[k][i] = 1; }); });
+  }
+  return BRES[bank];
+}
+/* positions this user has already met in a bank: shown, answered, carded or flagged */
+function benchMet(bank) {
+  var m = {};
+  (ST.seen[bank] || []).forEach(function (i) { m[i] = 1; });
+  ST.log.forEach(function (e) { if (logBank(e) === bank) m[e.i] = 1; });
+  Object.keys(ST.srs).forEach(function (k) { var p = k.split(":"); if (p[0] === bank) m[+p[1]] = 1; });
+  ((ST.flags || {})[bank] || []).forEach(function (i) { m[i] = 1; });
+  return m;
+}
+/* add n unmet questions to the reserve: an even share per topic, a quarter easy, half medium, a quarter hard.
+   Facts marked as changing over time stay out, so a check never depends on a year's figure. */
+function benchFill(bank, n) {
+  var B = benchState(), cur = contentIx(), arr = bank === "r" ? RANGE : BIN, met = benchMet(bank), res = benchReserved(bank), cand = [];
+  for (var i = 0; i < arr.length; i++) if (!met[i] && !res[i] && !yearOf(bank, i)) cand.push(i);
+  var cats = Object.keys(CATS), per = Math.ceil(n / cats.length), out = [];
+  cats.forEach(function (c) {
+    var inC = shuffle(cand.filter(function (x) { return arr[x][0] === c; })), e = Math.round(per / 4), q = [e, per - 2 * e, e];
+    [1, 2, 3].forEach(function (d, k) { inC.filter(function (x) { return diffOf(bank, x) === d; }).slice(0, q[k]).forEach(function (x) { out.push(x); }); });
+  });
+  if (out.length < n) shuffle(cand.filter(function (x) { return out.indexOf(x) < 0; })).slice(0, n - out.length).forEach(function (x) { out.push(x); });
+  shuffle(out).slice(0, n).forEach(function (x) { B.pool[bank].push(cur[bank][x]); });
+}
+/* 8 unused reserve questions: difficulty in a fixed mix, topics spread, statements half true */
+function benchPick(bank) {
+  var B = benchState(), cur = contentIx(), arr = bank === "r" ? RANGE : BIN;
+  function unused() { return B.pool[bank].filter(function (fp) { return B.used[bank].indexOf(fp) < 0; }).map(function (fp) { return cur[bank].indexOf(fp); }).filter(function (i) { return i >= 0; }); }
+  if (unused().length < BENCH_N) benchFill(bank, BENCH_FILL);
+  var U = shuffle(unused()), out = [], cats = {};
+  for (var j = 0; j < BENCH_N && U.length; j++) {
+    var d = BENCH_DIFF[j], tv = j % 2 === 0;
+    var tests = [function (x) { return diffOf(bank, x) === d && (bank !== "b" || !!arr[x][2] === tv) && !cats[arr[x][0]]; },
+      function (x) { return diffOf(bank, x) === d && (bank !== "b" || !!arr[x][2] === tv); },
+      function (x) { return bank !== "b" || !!arr[x][2] === tv; }, function () { return true; }];
+    for (var t = 0; t < tests.length; t++) {
+      var c = U.filter(function (x) { return out.indexOf(x) < 0 && tests[t](x); });
+      if (c.length) { out.push(c[0]); cats[arr[c[0]][0]] = 1; break; }
+    }
+  }
+  return out;
+}
+function startBench() {
+  var r = benchPick("r"), b = benchPick("b"), B = benchState(), cur = contentIx();
+  r.forEach(function (i) { B.used.r.push(cur.r[i]); }); b.forEach(function (i) { B.used.b.push(cur.b[i]); });
+  save();
+  var steps = [{ type: "benchIntro" }], ri = 0, bi = 0;
+  for (var k = 0; k < 4; k++) BENCH_PAT.forEach(function (t) {
+    if (t === "r") { if (ri < r.length) steps.push({ type: "rng", i: r[ri++], c: .9, bm: 1 }); }
+    else if (t === "b") { if (bi < b.length) steps.push({ type: "bin", i: b[bi++], bm: 1 }); }
+    else steps.push({ type: t, bm: 1 });
+  });
+  startRun({ title: "בדיקת הכיול החודשית", steps: steps, kind: "bench", ctx: { bench: { t0: Date.now() } } });
+}
+STEPS.benchIntro = function (st, el, done) {
+  var n = (ST.bench.res || []).length;
+  el.innerHTML = kicker("target", "בדיקה חודשית" + (n ? ", פעם " + (n + 1) : "")) + '<p class="qtext sm">אותה בדיקה בכל חודש, כדי לראות אם הכיול באמת משתפר.</p>' +
+    '<p class="inst">24 שאלות: 8 טווחים של 90%, 8 טענות עם אחוז ביטחון, ו-8 שאלות תפיסה. שאלות הידע לקוחות ממאגר שנשמר רק לבדיקה הזו, ולא מופיע בתרגול. ' +
+    "אין רמזים ואין משוב עד הסוף, ורק אז תראו את התוצאות ואת כל התשובות. ענו כמו שאתם באמת חושבים: המטרה היא מדידה, לא ניקוד.</p>" + contBtn("מתחילים");
+  bindNext(el, function () { done(); });
+};
+/* the numbers of one check, from its logged answers */
+function benchCalc(E) {
+  var rk = E.filter(function (e) { return e.k === "r" && e.s !== "per"; }), rp = E.filter(function (e) { return e.k === "r" && e.s === "per"; }),
+    bk = E.filter(function (e) { return e.k === "p" && e.s !== "per"; }), bp = E.filter(function (e) { return e.k === "p" && e.s === "per"; });
+  var R = rk.concat(rp), P = bk.concat(bp), k = function (a) { return a.filter(function (e) { return e.ok; }).length; };
+  var o = { R: { n: R.length, k: k(R) }, P: { n: P.length, k: k(P), mp: P.length ? mean(P.map(function (e) { return e.p; })) : 0, bs: P.length ? mean(P.map(function (e) { var d = e.p - (e.ok ? 1 : 0); return d * d; })) : 0 },
+    rk: { n: rk.length, k: k(rk) }, rp: { n: rp.length, k: k(rp) }, bk: { n: bk.length, k: k(bk) }, bp: { n: bp.length, k: k(bp) }, pts: sum(E.map(function (e) { return e.cp || 0; })) };
+  var nR = o.R.n, nP = o.P.n;
+  o.oc = nR + nP ? (nR * (90 - 100 * o.R.k / Math.max(1, nR)) + nP * 100 * (o.P.mp - o.P.k / Math.max(1, nP))) / (nR + nP) : null;
+  return o;
+}
+function benchItemRows(E) {
+  return E.filter(function (e) { return e.i != null && e.s !== "per"; }).map(function (e) {
+    if (e.k === "r") {
+      var it = RANGE[e.i]; if (!it) return "";
+      return '<li class="' + (e.ok ? "hit" : "miss") + '">' + ic(e.ok ? "check" : "x") + "<div><b>" + esc(it[1]) + "</b><span>הטווח שלכם: <bdi>" + fmtAns(e.lo, it[6]) + "–" + fmtAns(e.hi, it[6]) + "</bdi>. התשובה: " + ansTxt(it, e.i) + "</span></div></li>";
+    }
+    var b = BIN[e.i]; if (!b) return "";
+    return '<li class="' + (e.ok ? "hit" : "miss") + '">' + ic(e.ok ? "check" : "x") + "<div><b>" + esc(b[1]) + "</b><span>" + (b[2] ? "נכון" : "לא נכון") + ". בחרתם ״" + ((e.ok ? b[2] : !b[2]) ? "נכון" : "לא נכון") + "״ בביטחון <bdi>" + Math.round(e.p * 100) + "%</bdi>.</span></div></li>";
+  }).join("");
+}
+function finishBench(el) {
+  var t0 = RUN.ctx.bench.t0, E = ST.log.filter(function (e) { return e.bm && (e.t || 0) >= t0; }), o = benchCalc(E), B = benchState();
+  var prev = B.res.slice(-1)[0];
+  B.res.push({ m: monthKey(), t: Date.now(), R: o.R, P: o.P, rk: o.rk, rp: o.rp, bk: o.bk, bp: o.bp, oc: o.oc != null ? +o.oc.toFixed(1) : null, pts: o.pts });
+  award(40); touchDay(); learnRunEnd(); save();
+  var lines = [
+    ["טווחים של 90% שפגעו", o.R.k + " מתוך " + o.R.n + " (מי שמכויל פוגע בכ-" + Math.round(o.R.n * .9) + ")"],
+    ["טענות ותפיסה: ביטחון מול דיוק", "<bdi>" + pct(o.P.mp) + "</bdi> מול <bdi>" + pct(o.P.n ? o.P.k / o.P.n : 0) + "</bdi>"],
+    ["ציון Brier", "<bdi>" + o.P.bs.toFixed(3) + "</bdi> (נמוך = טוב)"]
+  ];
+  if (o.oc != null) lines.unshift(["פער הכיול בבדיקה", "<bdi>" + signed(o.oc) + "</bdi> (" + verdict(o.oc).t + ")"]);
+  if (prev && prev.oc != null && o.oc != null) lines.push(["בבדיקה הקודמת (" + monthTxt(prev.m) + ")", "<bdi>" + signed(prev.oc) + "</bdi>"]);
+  el.innerHTML = '<div class="sum-hero">' + ic("target") + "<h2>הבדיקה החודשית הושלמה</h2><p>הבדיקה הבאה " + nextMonthTxt() + ".</p></div>" +
+    '<div class="lines">' + lines.map(function (l) { return "<div><span>" + l[0] + "</span><b>" + l[1] + "</b></div>"; }).join("") + "</div>" +
+    '<div class="insight">' + benchInsight(o) + " בבדיקה אחת יש רק 24 שאלות, ולכן התוצאה רועשת. המגמה לאורך כמה חודשים אומרת הרבה יותר.</div>" +
+    '<details class="bench-items"><summary>כל שאלות הידע והתשובות</summary><ul>' + benchItemRows(E) + "</ul></details>" +
+    '<div class="btn-row"><button class="btn" type="button" data-end>סיום</button></div>';
+  el.querySelector("[data-end]").addEventListener("click", function () { closeLayer("play", true); });
+  setTimeout(checkAch, 400);
+}
+function monthTxt(m) { var p = String(m).split("-"); return HEB_MONTHS[(+p[1] || 1) - 1].replace(/^ב/, "") + " " + p[0]; }
+function benchInsight(o) {
+  if (o.R.n && o.R.k / o.R.n < .7) return "רוב הבעיה בטווחים: הם צרים מדי. בפעם הבאה שתתלבטו, הרחיבו את שני הגבולות.";
+  if (o.oc != null && o.oc > 8) return "הביטחון שלכם היה גבוה מהדיוק. שמרו את 90% ו-99% למקרים שבהם טעות באמת תפתיע אתכם.";
+  if (o.oc != null && o.oc < -8) return "צדקתם יותר ממה שחשבתם. אפשר לבחור באחוזי ביטחון גבוהים יותר, ובטווחים צרים יותר.";
+  return "התוצאה קרובה לכיול.";
+}
+/* the progress card: one row per check, and the trend */
+function benchCard() {
+  var R = (ST.bench && ST.bench.res) || [], due = benchDue();
+  var h = '<div class="card"><h3>בדיקת הכיול החודשית</h3><p class="cap">אותה בדיקה בכל חודש, משאלות ששמורות רק לה ולא מופיעות בתרגול, בלי עזרה ובלי משוב עד הסוף. ' +
+    "כך אפשר לראות אם הכיול משתפר באמת, ולא רק בגלל שהשאלות בתרגול התאימו את עצמן אליכם.</p>";
+  if (R.length) {
+    h += '<table class="tbl"><thead><tr><th>חודש</th><th>פער הכיול</th><th>טווחים שפגעו</th><th>ביטחון מול דיוק</th></tr></thead><tbody>' +
+      R.slice(-12).reverse().map(function (r) { return "<tr><td>" + monthTxt(r.m) + '</td><td class="ltr">' + (r.oc != null ? signed(r.oc) : "—") + "</td><td>" + r.R.k + "/" + r.R.n + "</td><td><bdi>" + pct(r.P.mp) + "</bdi> / <bdi>" + pct(r.P.n ? r.P.k / r.P.n : 0) + "</bdi></td></tr>"; }).join("") + "</tbody></table>";
+    if (R.length >= 2) {
+      var a = R.slice(0, Math.ceil(R.length / 2)), b = R.slice(Math.ceil(R.length / 2)), pool = function (L) { var n = 0, s = 0; L.forEach(function (r) { if (r.oc != null) { var w = r.R.n + r.P.n; n += w; s += w * r.oc; } }); return n ? s / n : null; };
+      var pa = pool(a), pb = pool(b);
+      if (pa != null && pb != null) h += '<p class="cap" style="margin-top:10px">החצי הראשון של הבדיקות: <bdi>' + signed(pa) + "</bdi>. החצי השני: <bdi>" + signed(pb) + "</bdi>. " + (Math.abs(pb) < Math.abs(pa) - 3 ? "הכיול משתפר." : Math.abs(pb) > Math.abs(pa) + 3 ? "הפער גדל, שווה לשים לב." : "בערך אותו דבר.") + "</p>";
+    }
+  } else h += '<div class="empty">עוד לא נעשתה בדיקה.</div>';
+  h += due ? '<button class="btn wide" type="button" data-a="bench" style="margin-top:12px">' + ic("target") + (R.length ? "לבדיקה של החודש" : "לבדיקה הראשונה") + "</button>"
+    : '<p class="cap" style="margin-top:10px">הבדיקה של החודש נעשתה. הבאה ' + nextMonthTxt() + ".</p>";
+  return h + "</div>";
 }
 
 /* ============ practice catalog & daily plan ============ */
@@ -6936,6 +7480,7 @@ VIEWS.today = function () {
   for (var i = 6; i >= 0; i--) { var dn = t - i, dd = new Date(dn * 86400000); days += '<i class="' + (ST.days[dn] ? "on" : "") + (i === 0 && !ST.days[dn] ? " now" : "") + '">' + HEB_DAYS[dd.getUTCDay()] + "</i>"; }
   h += '<div class="streak"><div><b>' + sk + "</b><small>" + (sk === 1 ? "יום ברצף" : "ימים ברצף") + '</small></div><div class="d" style="direction:ltr">' + days + "</div></div>";
   h += '<h2 class="sec">להמשיך</h2><div class="rows">';
+  if (benchDue() && ST.log.length >= 20) h += row("bench", "", "target", "בדיקת הכיול החודשית", "24 שאלות בלי עזרה ובלי משוב, כ-8 דקות. אותה בדיקה בכל חודש", "", '<span class="badge">חדש</span>');
   var pd = predsDue().length; if (pd) h += row("journal", "", "journal", "תחזיות שמחכות להכרעה", "הגיע הזמן לבדוק מה קרה בפועל", "", '<span class="badge">' + pd + "</span>");
   if (!ST.lessons.c1) h += row("lesson", "c1", "lesson", "מתחילים כאן: מה זה כיול?", "למה זה לא מבחן ידע, ולמה זה חשוב", "");
   h += row("prac", "srs", "srs", "חזרה מרווחת", due ? "כרטיסים שמחכים לשליפה היום" : "אין כרטיסים לחזרה היום", "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev"));
@@ -6979,7 +7524,7 @@ VIEWS.think = function () {
 };
 VIEWS.prog = function () {
   var all = ST.log.filter(function (e) { return e.s !== "think"; }), o = calc(all);
-  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + achCard() + weekCard() +
+  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + achCard() + weekCard() + benchCard() +
     '<div class="rows" style="margin-bottom:14px">' + row("learn", "", "target", "מה האפליקציה למדה עליכם", "רמה לפי נושא, הדגש באימון, תחומי עניין ואורך אימון. אפשר לתקן ולאפס", "") + "</div>";
   h += '<div class="card"><h3>גרף הכיול שלכם</h3><p class="cap">כל נקודה היא רמת ביטחון שבחרתם. נקודה מתחת לקו האלכסוני: צדקתם פחות ממה שהצהרתם. הקו האנכי סביב כל נקודה הוא טווח אי־הוודאות שלה: עם מעט תשובות הוא ארוך, כי מזל לבד יכול להזיז את הנקודה. נקודה חלולה: פחות מ-10 תשובות. הקישו על נקודה לפרטים.</p>' +
     (o.np >= 3 ? '<div class="chart">' + calChartSVG(o) + '</div><button class="link" type="button" data-a="tbl">להציג כטבלה</button><div data-tbl hidden><table class="tbl"><thead><tr><th>ביטחון</th><th>תשובות</th><th>צדקתם</th><th>טווח סביר</th></tr></thead><tbody>' +
@@ -7217,7 +7762,7 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08g";
+var APP_VERSION = "2026.12.08h";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
@@ -7293,7 +7838,8 @@ var ACT = {
   plan: function () { openPage("plan"); },
   diff: function (v) { ST.set.diff = v; save(); haptic("tap"); render(); },
   learn: function () { if (STACK.indexOf("scrim") >= 0) { AFTER = function () { openPage("learn"); }; closeSheet(); } else openPage("learn"); },
-  lrn: function (v, el) { learnAct(v, el); }
+  lrn: function (v, el) { learnAct(v, el); },
+  bench: function () { startBench(); }
 };
 
 /* tell the user, once, when a content fix changed their past answers */
