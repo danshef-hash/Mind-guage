@@ -548,6 +548,23 @@ details.more[open] summary::after{transform:rotate(225deg);margin-top:4px}
 
 :root{--dg-bg:var(--panel);--dg-text:var(--text);--dg-mute:var(--mute);--dg-line:var(--rule2);--dg-acc:var(--brass);--dg-on-acc:var(--on-brass);--dg-ok:var(--teal-d);--dg-warn:var(--coral-d)}
 .setsec p[data-dgstat]{font-size:15px;color:var(--mute)}
+
+.focus-line{display:flex;gap:8px;align-items:flex-start;font-size:15px;color:var(--text);margin:-4px 0 12px;line-height:1.55}
+.focus-line svg{flex:none;width:18px;height:18px;margin-top:3px;color:var(--brass)}
+.link.inl{display:inline;padding:0;min-height:0;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.lrn .lrows{display:flex;flex-direction:column;gap:0;margin:6px 0 10px}
+.lrn .lrow{padding:12px 0;border-top:1px solid var(--rule)}
+.lrn .lrow:first-child{border-top:0}
+.lrn .lt b{display:block;font-weight:700}
+.lrn .lt span{display:block;color:var(--mute);font-size:14px;line-height:1.5;margin:2px 0 8px}
+.seg.sm button{min-height:44px;font-size:14px}
+.lrn .lkv div b{font-weight:600}
+.lrn .toggle{border-top:0;margin-top:4px}
+.lrn .insight{margin:10px 0}
+.seg.s4{grid-template-columns:repeat(4,1fr)}
+.lrn .lkv{grid-template-columns:1fr;margin:8px 0}
+.lrn .lkv>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.lrn .lkv b{font-size:15px;text-align:end}
 </style>
 </head>
 <body>
@@ -3396,7 +3413,7 @@ function invNorm(p) {
 var KEY = "mg1", ST;
 function fresh() {
   return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {},
-    reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [],
+    reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
 }
 function load() {
@@ -3453,17 +3470,23 @@ function pickBank(bank, n) {
     ST.seen[bank] = seen = seen.filter(function (x) { return all.indexOf(x) < 0; });
     pool = all;
   }
-  var L = mode === "easy" ? 1 : mode === "hard" ? 3 : mode === "auto" && bank === "b" ? ((ST.adapt && ST.adapt.b) || 2) : null, out = [];
+  /* auto: each topic at its own level (learn.js). Every mode weights topics by interest, never below 1 */
+  var auto = mode === "auto", L = mode === "easy" ? 1 : mode === "hard" ? 3 : null, out = [], lvC = {}, twC = {};
+  function lvOf(x) { var c = arr[x][0]; if (!(c in lvC)) lvC[c] = levelFor(bank, c); return lvC[c]; }
+  function twOf(x) { var c = arr[x][0]; if (!(c in twC)) twC[c] = topicW(c); return twC[c]; }
+  function wpick(cs, wf) {
+    var w = cs.map(wf), tot = sum(w), r = Math.random() * tot, acc = 0;
+    for (var k = 0; k < cs.length; k++) { acc += w[k]; if (r <= acc) return cs[k]; }
+    return cs[cs.length - 1];
+  }
   var mix = shuffle([1, 2, 3]);
   while (out.length < Math.min(n, pool.length)) {
     var cand = pool.filter(function (x) { return out.indexOf(x) < 0; }), pickd;
-    if (L == null) {
+    if (!auto && L == null) {
       var want = mix[out.length % 3], same = cand.filter(function (x) { return diffOf(bank, x) === want; });
-      pickd = pick(same.length ? same : cand);
+      pickd = wpick(same.length ? same : cand, twOf);
     } else {
-      var w = cand.map(function (x) { var d = diffOf(bank, x) - L; return Math.exp(-d * d / 1.1); }), tot = sum(w), r = Math.random() * tot, acc = 0;
-      pickd = cand[cand.length - 1];
-      for (var k = 0; k < cand.length; k++) { acc += w[k]; if (r <= acc) { pickd = cand[k]; break; } }
+      pickd = wpick(cand, function (x) { var d = diffOf(bank, x) - (auto ? lvOf(x) : L); return Math.exp(-d * d / 1.1) * twOf(x); });
     }
     out.push(pickd);
   }
@@ -3709,6 +3732,216 @@ var IC = {
 };
 function ic(name, cls) { return '<svg class="' + (cls || "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || "") + "</svg>"; }
 var MARK = '<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mkb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d796"/><stop offset="1" stop-color="#c4913a"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#14305a"/><path d="M12 42a20 20 0 0 1 40 0" fill="none" stroke="#2b4c7c" stroke-width="5" stroke-linecap="round"/><path d="M27 23.3a20 20 0 0 1 10 0" fill="none" stroke="#4fd1c5" stroke-width="5" stroke-linecap="round"/><path d="M32 42L39.5 25" stroke="url(#mkb)" stroke-width="4.2" stroke-linecap="round"/><circle cx="32" cy="42" r="5" fill="url(#mkb)"/></svg>';
+
+/* ============ personalization: the app learns the user from answers, not from assumptions ============
+   Everything here is derived from the user's own history on this device, can be seen on the
+   "what the app learned about you" page, and can be corrected or reset there. Nothing is deleted. */
+
+function LS() {
+  if (!ST.learn) ST.learn = {};
+  var L = ST.learn;
+  if (!L.src) L.src = {}; if (!L.dw) L.dw = {}; if (!L.runs) L.runs = []; if (!L.adj) L.adj = {};
+  if (!L.on) L.on = { focus: 1, int: 1 }; if (!L.len) L.len = "auto"; if (!L.rs) L.rs = {};
+  return L;
+}
+function sigm(x) { return 1 / (1 + Math.exp(-x)); }
+var LOGIT70 = Math.log(.7 / .3);          /* ability minus difficulty that gives a 70% chance */
+var TH0 = LOGIT70;                        /* start: medium questions at about 70% */
+
+/* knowledge outcome of one logged answer, 0..1 (null = not a knowledge item) */
+function knowY(e) {
+  if (e.i == null || !CATS[e.s]) return null;
+  if (e.k === "p") return e.ok ? 1 : 0;
+  if (e.k === "r") {
+    if ((e.c || .9) < .8) return null;    /* 50% ranges miss by design: not evidence about knowledge */
+    var w = e.w == null ? .3 : e.w, d = e.d || 0;
+    return e.ok ? 1 - .5 * Math.min(1, w / .5) : .5 * Math.max(0, 1 - d / .1);
+  }
+  return null;
+}
+
+/* per-topic ability (logit scale), estimated with a running Elo-style update, shrunk toward the overall level */
+var ABIL_C = null, ABIL_KEY = "";
+function learnAbility() {
+  var L = LS(), since = L.rs.abil || 0, key = ST.log.length + ":" + since + ":" + (ST.log.length ? ST.log[ST.log.length - 1].t : 0);
+  if (ABIL_C && ABIL_KEY === key) return ABIL_C;
+  var out = { r: {}, b: {}, g: { r: TH0, b: TH0 }, gn: { r: 0, b: 0 }, n: 0 };
+  ST.log.forEach(function (e) {
+    if ((e.t || 0) <= since) return;
+    var y = knowY(e); if (y == null) return;
+    var bank = e.k === "p" ? "b" : "r", bd = diffOf(bank, e.i) - 2;
+    var g = out.g[bank], gn = out.gn[bank];
+    var Kg = Math.max(.06, .5 / Math.sqrt(1 + gn));
+    var T = out[bank][e.s] || (out[bank][e.s] = { th: g, n: 0, y: 0 });
+    var Kt = Math.max(.12, .8 / Math.sqrt(1 + T.n));
+    T.th += Kt * (y - sigm(T.th - bd)); T.n++; T.y += y;
+    out.g[bank] = g + Kg * (y - sigm(g - bd)); out.gn[bank] = gn + 1;
+    out.n++;
+  });
+  ["r", "b"].forEach(function (bank) {
+    for (var c in out[bank]) { var T = out[bank][c]; T.est = (T.n * T.th + 3 * out.g[bank]) / (T.n + 3); }
+  });
+  ABIL_C = out; ABIL_KEY = key;
+  return out;
+}
+function thetaFor(bank, cat) { var A = learnAbility(), T = A[bank][cat]; return T ? T.est : A.g[bank]; }
+/* target difficulty level (1..3) for a topic: the level where the user is right about 70% of the time */
+function levelFor(bank, cat) {
+  var adj = LS().adj[cat] || 0;
+  return clamp(thetaFor(bank, cat) - LOGIT70 + 2 + .8 * adj, 1, 3);
+}
+function pAt(bank, cat, d) { return sigm(thetaFor(bank, cat) - (d - 2)); }
+
+/* interest: Wikipedia links opened and explanations read, per topic */
+function learnSrc(cat) { if (!CATS[cat]) return; var L = LS(); L.src[cat] = (L.src[cat] || 0) + 1; save(); }
+function learnDwell(cat, t0) {
+  if (!CATS[cat] || !t0) return;
+  var s = (Date.now() - t0) / 1000;
+  if (s >= 7 && s <= 120) { var L = LS(); L.dw[cat] = (L.dw[cat] || 0) + 1; }
+}
+function interestScores() {
+  var L = LS(), s = {}, tot = 0, mx = 0;
+  Object.keys(CATS).forEach(function (c) { var v = 2 * (L.src[c] || 0) + (L.dw[c] || 0); s[c] = v; tot += v; if (v > mx) mx = v; });
+  return { s: s, tot: tot, mx: mx, active: tot >= 6 && mx > 0 };
+}
+/* every topic keeps a weight of at least 1, so variety stays; the most interesting gets up to 1.6 */
+function topicW(cat) {
+  if (!LS().on.int) return 1;
+  var I = interestScores(); if (!I.active) return 1;
+  return 1 + .6 * (I.s[cat] || 0) / I.mx;
+}
+
+/* calibration bias per confidence level, from recent answers */
+function learnBias() {
+  var L = LS(), since = L.rs.focus || 0, rec = ST.log.filter(function (e) { return (e.t || 0) > since && (e.k === "r" || (e.k === "p" && e.s !== "think")); }).slice(-400);
+  var lv = {};
+  [.5, .8, .9].forEach(function (c) {
+    var R = rec.filter(function (e) { return e.k === "r" && Math.abs((e.c || .9) - c) < .01; }), k = R.filter(function (e) { return e.ok; }).length, n = R.length;
+    var wi = wilson(k, n), st = n < 8 ? "few" : c < wi[0] ? "wide" : c > wi[1] ? "narrow" : "ok";
+    lv[c] = { n: n, k: k, rate: n ? k / n : null, st: st, gap: n ? Math.abs(k / n - c) : 0 };
+  });
+  function grp(f) {
+    var P = rec.filter(function (e) { return e.k === "p" && f(e.p); }), n = P.length, k = P.filter(function (e) { return e.ok; }).length, mp = n ? mean(P.map(function (e) { return e.p; })) : null;
+    var wi = wilson(k, n), st = n < 8 ? "few" : mp > wi[1] ? "over" : mp < wi[0] ? "under" : "ok";
+    return { n: n, k: k, acc: n ? k / n : null, mp: mp, st: st, gap: n ? Math.abs(k / n - mp) : 0 };
+  }
+  var hi = grp(function (p) { return p >= .85; }), lo = grp(function (p) { return p <= .65; });
+  var cands = [];
+  [.9, .8, .5].forEach(function (c) { if (lv[c].st === "narrow" || lv[c].st === "wide") cands.push({ f: "r" + Math.round(c * 100), gap: lv[c].gap, c: c }); });
+  if (hi.st === "over" || hi.st === "under") cands.push({ f: "bhi", gap: hi.gap });
+  if (lo.st === "under" || lo.st === "over") cands.push({ f: "blo", gap: lo.gap });
+  cands.sort(function (a, b) { return b.gap - a.gap; });
+  var focus = L.on.focus && cands.length ? cands[0] : null;
+  return { lv: lv, hi: hi, lo: lo, focus: focus, cands: cands };
+}
+function focusText(B) {
+  var f = B.focus; if (!f) return "";
+  if (f.c) {
+    var x = B.lv[f.c], cp = Math.round(f.c * 100);
+    return "טווחים של <bdi>" + cp + "%</bdi>: פגעתם ב-<bdi>" + pct(x.rate) + "</bdi> מתוך " + x.n + ", והיעד <bdi>" + cp + "%</bdi>. " + (x.st === "narrow" ? "הטווחים צרים מדי." : "הטווחים רחבים מדי.");
+  }
+  var g = f.f === "bhi" ? B.hi : B.lo, which = f.f === "bhi" ? "בביטחון של 90% ומעלה" : "בביטחון של 50% עד 60%";
+  return "טענות " + which + ": צדקתם ב-<bdi>" + pct(g.acc) + "</bdi> מתוך " + g.n + ", בביטחון ממוצע של <bdi>" + pct(g.mp) + "</bdi>. " + (g.st === "over" ? "יש כאן ביטחון יתר." : "יש כאן ביטחון חסר.");
+}
+
+/* daily session length from how sessions actually end */
+function learnRunStart() {
+  if (!RUN) return; var L = LS();
+  RUN.lr = { t: Date.now(), k: RUN.kind, n: RUN.steps.length, i: 0, f: 0 };
+  L.runs.push(RUN.lr); if (L.runs.length > 40) L.runs.splice(0, L.runs.length - 40);
+}
+function learnRunStep() { if (RUN && RUN.lr) RUN.lr.i = Math.min(RUN.i, RUN.lr.n); }
+function learnRunEnd() { if (RUN && RUN.lr) { RUN.lr.f = 1; RUN.lr.i = RUN.lr.n; RUN.lr.e = Date.now(); } }
+function learnLenInfo() {
+  var L = LS(), since = L.rs.len || 0, runs = L.runs.filter(function (r) { return r.t > since; });
+  var daily = runs.filter(function (r) { return r.k === "daily"; }).slice(-5);
+  var info = { auto: "normal", why: "", n: daily.length };
+  if (daily.length < 3) info.why = "עוד מעט נתונים: צריך לפחות 3 אימונים יומיים.";
+  else {
+    var quit = daily.filter(function (r) { return !r.f && r.i / r.n < .7; }).length;
+    var fin = daily.filter(function (r) { return r.f; });
+    var more = fin.filter(function (r) { return runs.some(function (x) { return x.t > (r.e || r.t) && x.t - (r.e || r.t) < 30 * 60000 && x.k !== "srs"; }); }).length;
+    if (quit >= 2) { info.auto = "short"; info.why = "ב-" + quit + " מתוך " + daily.length + " האימונים היומיים האחרונים עצרתם לפני הסוף."; }
+    else if (fin.length >= 3 && more >= 2) { info.auto = "long"; info.why = "אחרי " + more + " מהאימונים היומיים האחרונים המשכתם מיד לתרגול נוסף."; }
+    else info.why = "את רוב האימונים היומיים האחרונים סיימתם עד הסוף.";
+  }
+  info.eff = L.len === "auto" ? info.auto : L.len;
+  return info;
+}
+var LEN_TXT = { short: "קצר", normal: "רגיל", long: "ארוך" }, LEN_MIN = { short: 6, normal: 10, long: 14 };
+
+/* the daily recipe: how many range and true/false items, at which range levels */
+function dailyPlan() {
+  var B = learnBias(), len = learnLenInfo().eff, nK = len === "short" ? 3 : len === "long" ? 6 : 4, f = B.focus, nr, nb, lv = [];
+  if (f && f.c) { nr = nK - 1; nb = 1; }
+  else if (f) { nb = nK - 1; nr = 1; }
+  else { nr = Math.ceil(nK / 2); nb = nK - nr; }
+  for (var i = 0; i < nr; i++) lv.push(f && f.c ? (i === nr - 1 && nr > 1 && f.c !== .9 ? .9 : f.c) : (i === 0 ? .9 : null));
+  return { B: B, len: len, nr: nr, nb: nb, lv: lv, think: len === "short" ? 1 : len === "long" ? 3 : 2, srs: len === "short" ? 2 : len === "long" ? 6 : 4, min: LEN_MIN[len] };
+}
+
+/* ---------- the page ---------- */
+function lvName(L) { return L < 1.67 ? "קלות" : L < 2.34 ? "בינוניות" : "קשות"; }
+function learnHTML() {
+  var L = LS(), A = learnAbility(), auto = (ST.set.diff || "auto") === "auto", h = "";
+  h += '<p class="page-p" style="margin-top:0">האפליקציה לומדת מהתשובות שלכם, ולא מהנחות מראש. כאן רואים כל מה שהיא הסיקה, ואפשר לתקן או לאפס כל חלק. איפוס לא מוחק את ההיסטוריה, את הניקוד או את ההישגים.</p>';
+  if (A.n < 20) h += '<div class="insight">עוד מעט מאוד נתונים: ' + A.n + ' תשובות בשאלות ידע. אחרי כ-20 התשובות הראשונות ההתאמה מתחילה להיות מדויקת, ועד אז השאלות מגיעות בעיקר ברמה בינונית.</div>';
+
+  /* topics */
+  h += '<div class="card lrn"><h3>רמת השאלות בכל נושא</h3><p class="cap">בכל נושא, האפליקציה מעריכה את הרמה שלכם ובוחרת שאלות שתצדקו בהן בערך ב-70% מהמקרים. כך יש מקום לכל רמות הביטחון. כל הנושאים שבחרתם נשארים בתרגול.</p>';
+  if (!auto) h += '<div class="insight">בלשונית ״כיול״ בחרתם רמת קושי קבועה (' + ({ mix: "מעורב", easy: "קל", hard: "קשה" }[ST.set.diff] || "") + '), ולכן ההתאמה לפי נושא כבויה עכשיו. כדי להפעיל אותה, בחרו שם ״מותאם אישית״.</div>';
+  h += '<div class="lrows">' + Object.keys(CATS).map(function (c) {
+    var Tb = A.b[c], Tr = A.r[c], n = (Tb ? Tb.n : 0) + (Tr ? Tr.n : 0), adj = L.adj[c] || 0;
+    var lb = levelFor("b", c), lr = levelFor("r", c), lvAvg = n ? ((Tb ? Tb.n : 0) * lb + (Tr ? Tr.n : 0) * lr) / n : (lb + lr) / 2;
+    var sub = n ? n + " תשובות. שאלות " + lvName(lvAvg) + (Tb && Tb.n >= 3 ? ". סיכוי משוער לצדוק בטענה בינונית: <bdi>" + pct(pAt("b", c, 2)) + "</bdi>" : "") + "." : "עוד אין תשובות בנושא הזה. השאלות יגיעו ברמה בינונית.";
+    return '<div class="lrow"><div class="lt"><b>' + esc(CATS[c]) + '</b><span>' + sub + '</span></div><div class="seg sm" role="radiogroup" aria-label="תיקון לנושא ' + esc(CATS[c]) + '">' +
+      [[-1, "קל יותר"], [0, "לפי התשובות"], [1, "קשה יותר"]].map(function (x) { return '<button type="button" role="radio" data-a="lrn" data-v="adj:' + c + ":" + x[0] + '" aria-checked="' + (adj === x[0]) + '"><span>' + x[1] + "</span></button>"; }).join("") + "</div></div>";
+  }).join("") + "</div>";
+  h += '<button class="btn ghost wide" type="button" data-a="lrn" data-v="rs:abil">להתחיל ללמוד את הרמות מחדש</button></div>';
+
+  /* daily focus */
+  var B = learnBias(), stT = { few: "עוד מעט נתונים", ok: "מכויל", narrow: "צר מדי", wide: "רחב מדי", over: "ביטחון יתר", under: "ביטחון חסר" };
+  h += '<div class="card lrn"><h3>הדגש באימון היומי</h3><p class="cap">האימון היומי נותן יותר תרגול במקום שבו הפער בין הביטחון לתוצאות הכי גדול, ורק כשיש לו מספיק תשובות כדי לדעת שהפער אמיתי.</p><div class="kv lkv">';
+  [.9, .8, .5].forEach(function (c) { var x = B.lv[c], cp = Math.round(c * 100); h += "<div><span>טווחים של <bdi>" + cp + "%</bdi></span><b>" + (x.n ? "<bdi>" + pct(x.rate) + "</bdi> מתוך " + x.n + ", " : "") + stT[x.st] + "</b></div>"; });
+  h += "<div><span>טענות בביטחון 90% ומעלה</span><b>" + (B.hi.n ? "צדקתם ב-<bdi>" + pct(B.hi.acc) + "</bdi> מתוך " + B.hi.n + ", " : "") + stT[B.hi.st] + "</b></div>";
+  h += "<div><span>טענות בביטחון 50% עד 60%</span><b>" + (B.lo.n ? "צדקתם ב-<bdi>" + pct(B.lo.acc) + "</bdi> מתוך " + B.lo.n + ", " : "") + stT[B.lo.st] + "</b></div></div>";
+  h += '<div class="insight">' + (!L.on.focus ? "הדגש כבוי: האימון היומי מחלק שווה בשווה בין טווחים לטענות." : B.focus ? "<b>הדגש עכשיו:</b> " + focusText(B) : "עכשיו אין פער ברור, ולכן האימון היומי מחלק שווה בשווה בין טווחים לטענות.") + "</div>";
+  h += '<button class="toggle" type="button" role="switch" aria-checked="' + (!!L.on.focus) + '" data-a="lrn" data-v="tg:focus"><span><b style="display:block;font-weight:600">להתאים את האימון היומי לכיול שלי</b></span><span class="sw"></span></button>';
+  h += '<button class="btn ghost wide" type="button" data-a="lrn" data-v="rs:focus">לחשב את הדגש מחדש מעכשיו</button></div>';
+
+  /* interests */
+  var I = interestScores(), top = Object.keys(CATS).filter(function (c) { return I.s[c] > 0; }).sort(function (a, b) { return I.s[b] - I.s[a]; }).slice(0, 3);
+  h += '<div class="card lrn"><h3>נושאים שמעניינים אתכם</h3><p class="cap">לפי מה שאתם עושים: פתיחת קישורים לוויקיפדיה, וקריאה של ההסברים אחרי התשובה. נושא שמעניין אתכם מקבל עד פי 1.6 יותר שאלות, וכל נושא אחר נשאר בתרגול, כדי שהגיוון יישמר.</p>';
+  h += '<div class="insight">' + (!I.active ? "עוד מעט סימנים (" + I.tot + " מתוך 6 לפחות), ולכן כל הנושאים מקבלים משקל שווה." : "בולטים כרגע: " + top.map(function (c) { return "<b>" + esc(CATS[c]) + "</b>"; }).join(", ") + ".") + "</div>";
+  h += '<button class="toggle" type="button" role="switch" aria-checked="' + (!!L.on.int) + '" data-a="lrn" data-v="tg:int"><span><b style="display:block;font-weight:600">לתת משקל לנושאים שמעניינים אותי</b></span><span class="sw"></span></button>';
+  h += '<button class="btn ghost wide" type="button" data-a="lrn" data-v="rs:int">לאפס את סימני העניין</button></div>';
+
+  /* length */
+  var li = learnLenInfo();
+  h += '<div class="card lrn"><h3>אורך האימון היומי</h3><p class="cap">לפי האופן שבו האימונים שלכם נגמרים בפועל: אם עוצרים באמצע, האימון מתקצר. אם ממשיכים אחריו לתרגול נוסף, הוא מתארך.</p>';
+  h += '<div class="insight"><b>לפי הנתונים: ' + LEN_TXT[li.auto] + " (כ-" + LEN_MIN[li.auto] + " דקות).</b> " + li.why + "</div>";
+  h += '<div class="seg s4" role="radiogroup" aria-label="אורך האימון היומי">' + [["auto", "אוטומטי"], ["short", "קצר"], ["normal", "רגיל"], ["long", "ארוך"]].map(function (x) { return '<button type="button" role="radio" data-a="lrn" data-v="len:' + x[0] + '" aria-checked="' + (L.len === x[0]) + '"><span>' + x[1] + "</span></button>"; }).join("") + "</div></div>";
+
+  h += '<div class="card lrn"><h3>איפוס הכול</h3><p class="cap">מאפס את כל מה שהאפליקציה למדה עליכם, ומחזיר את כל ההגדרות שבמסך הזה לברירת המחדל. התשובות, הגרפים, ה-XP וההישגים נשארים.</p><button class="btn soft wide" type="button" data-a="lrn" data-v="rs:all">איפוס מה שהאפליקציה למדה</button></div>';
+  return h;
+}
+var LRN_ARM = null;
+function learnAct(v, el) {
+  var L = LS(), p = String(v).split(":"), now = Date.now();
+  if (p[0] === "adj") L.adj[p[1]] = +p[2];
+  else if (p[0] === "tg") L.on[p[1]] = L.on[p[1]] ? 0 : 1;
+  else if (p[0] === "len") L.len = p[1];
+  else if (p[0] === "rs") {
+    if (p[1] === "all" && LRN_ARM !== "all") { LRN_ARM = "all"; if (el) el.textContent = "לחצו שוב כדי לאשר את האיפוס"; setTimeout(function () { LRN_ARM = null; }, 5000); return; }
+    LRN_ARM = null;
+    if (p[1] === "abil" || p[1] === "all") { L.rs.abil = now; L.adj = {}; }
+    if (p[1] === "focus" || p[1] === "all") L.rs.focus = now;
+    if (p[1] === "int" || p[1] === "all") { L.src = {}; L.dw = {}; }
+    if (p[1] === "all") { L.rs.len = now; L.len = "auto"; L.on = { focus: 1, int: 1 }; }
+    ABIL_C = null;
+  }
+  haptic("tap"); save(); renderPage();
+}
 
 /* ============ points, XP, levels, achievements ============ */
 /* calibration points: a linear transform of the Brier score (true/false) and of the 90% interval score (ranges).
@@ -4145,6 +4378,7 @@ var RUN = null, STEPS = {};
 function startRun(o) {
   RUN = { title: o.title, steps: o.steps, i: -1, res: [], kind: o.kind || "practice", again: o.again || null, ctx: o.ctx || {}, tok: 0, timers: [] };
   $("#playTtl").textContent = o.title;
+  learnRunStart();
   openLayer("play");
   nextStep();
 }
@@ -4155,7 +4389,7 @@ function nextStep(r) {
   if (!RUN) return;
   if (r) (Array.isArray(r) ? r : [r]).forEach(function (x) { RUN.res.push(x); });
   if (r) (Array.isArray(r) ? r : [r]).forEach(function (x) { if (x && x.k === "m") award(25 + (x.xp || 0)); });
-  clearTimers(); RUN.tok++; RUN.i++; LAST_CP = null;
+  clearTimers(); RUN.tok++; RUN.i++; LAST_CP = null; learnRunStep();
   var total = RUN.steps.length;
   $("#playBar").style.width = Math.round(Math.min(RUN.i, total) / total * 100) + "%";
   $("#playCnt").textContent = RUN.i < total ? (RUN.i + 1) + "/" + total : "";
@@ -4165,7 +4399,7 @@ function nextStep(r) {
   var st = RUN.steps[RUN.i];
   try { STEPS[st.type](st, $("#stepIn"), nextStep); } catch (e) { console.error(e); nextStep(); }
 }
-function exitRun() { clearTimers(); if (RUN) RUN.tok++; RUN = null; }
+function exitRun() { clearTimers(); if (RUN) { RUN.tok++; save(); } RUN = null; }
 
 /* ============ shared bits ============ */
 function kicker(icon, text) { return '<div class="kicker">' + ic(icon) + "<span>" + text + "</span></div>"; }
@@ -4266,12 +4500,12 @@ STEPS.bin = function (st, el, done) {
     if ((ST.set.diff || "auto") === "auto") adaptAfter(ok);
     if (st.sp && RUN.ctx.sp) { RUN.ctx.sp.n++; if (ok) RUN.ctx.sp.got++; }
     haptic(ok ? "good" : "bad");
-    var added = !ok && p >= .7; if (added) { srsAdd("b:" + st.i); save(); }
+    var added = !ok && p >= .7, t0 = Date.now(); if (added) { srsAdd("b:" + st.i); save(); }
     cbox.innerHTML = "";
     el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "צדקתם" : "טעיתם",
       "בחרתם ״" + (choice ? "נכון" : "לא נכון") + "״ בביטחון <bdi>" + Math.round(p * 100) + "%</bdi>. הטענה " + (it[2] ? "נכונה" : "לא נכונה") + ".",
       esc(it[3]), '<div class="s" style="margin-top:6px">' + brierTxt(p, ok) + "</div>" + (added ? '<div class="s">העובדה נוספה לחזרה המרווחת, כי היא הפתיעה אתכם.</div>' : "") + yearNote("b", st.i)) + repLink("b", st.i) + contBtn();
-    bindNext(el, function () { done({ k: "p", ok: ok, p: p, s: it[0] }); });
+    bindNext(el, function () { learnDwell(it[0], t0); done({ k: "p", ok: ok, p: p, s: it[0] }); });
   }
 };
 
@@ -4284,7 +4518,8 @@ var LV_TXT = {
 function yearNote(bank, i) { var y = yearOf(bank, i); return y ? '<div class="s yr">' + ic("info") + "נתון נכון לשנת <bdi>" + y + "</bdi>. עשוי להשתנות.</div>" : ""; }
 function srcLink(bank, i) {
   var t = srcOf(bank, i); if (!t) return "";
-  return '<a class="srcl" href="' + esc(srcURL(t)) + '" target="_blank" rel="noopener">' + ic("ext") + '<span>לבדיקה בוויקיפדיה: <bdi>' + esc(srcName(t)) + "</bdi></span></a>";
+  var it = bank === "r" ? RANGE[i] : BIN[i];
+  return '<a class="srcl" href="' + esc(srcURL(t)) + '" target="_blank" rel="noopener" data-sc="' + (it ? it[0] : "") + '">' + ic("ext") + '<span>לבדיקה בוויקיפדיה: <bdi>' + esc(srcName(t)) + "</bdi></span></a>";
 }
 function repLink(bank, i) { return '<div class="rep-row">' + srcLink(bank, i) + '<button class="link rep" type="button" data-rep="' + bank + ":" + i + '">' + ic("flag") + "יש טעות בשאלה? דווחו</button></div>"; }
 STEPS.rng = function (st, el, done) {
@@ -4299,10 +4534,10 @@ STEPS.rng = function (st, el, done) {
     logAns(e);
     var tip = (ST.cnt.rngTip || 0) < 8; if (tip) ST.cnt.rngTip = (ST.cnt.rngTip || 0) + 1;
     haptic(ok ? "good" : "bad");
-    if (!ok && c >= .8) { srsAdd("r:" + st.i); save(); }
+    var t0 = Date.now(); if (!ok && c >= .8) { srsAdd("r:" + st.i); save(); }
     el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "בתוך הטווח" : "מחוץ לטווח", "",
       esc(it[7]), '<div class="ans">התשובה: <b><bdi>' + fmtAns(it[2], it[6]) + "</bdi> " + esc(it[3]) + "</b></div>" + (ok ? "" : '<div class="s">' + LV_TXT[cp] + (c >= .8 ? " העובדה נוספה לחזרה המרווחת." : "") + "</div>") + (tip ? '<div class="s">ניקוד: טווח צר שפוגע מרוויח יותר נקודות, והחטאה מורידה לפי המרחק מהטווח. לכן הכי משתלם לתת טווח אמיתי ברמת הביטחון שהתבקשה.</div>' : "") + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
-    bindNext(el, function () { done({ k: "r", ok: ok, s: it[0], c: c }); });
+    bindNext(el, function () { learnDwell(it[0], t0); done({ k: "r", ok: ok, s: it[0], c: c }); });
   });
 };
 
@@ -4624,6 +4859,7 @@ function finishRun() {
     lines.push(["מד הביטחון באימון", "<bdi>" + (oc > 0 ? "+" : oc < 0 ? "−" : "") + Math.abs(Math.round(oc)) + "</bdi> (" + verdict(oc).t + ")"]);
     ST.sessions.push({ t: Date.now(), oc: +oc.toFixed(1), n: calList.length }); if (ST.sessions.length > 80) ST.sessions.shift();
   }
+  learnRunEnd();
   if (RUN.kind === "daily") { if (!ST.daily[dayNum()]) award(50); ST.daily[dayNum()] = 1; }
   if (RUN.cp != null && (calList.length || SP.length)) lines.push(["ניקוד כיול באימון", "<bdi>" + signed(RUN.cp) + "</bdi> נק׳"]);
   if (RUN.xp) lines.push(["XP שנצבר", "<bdi>+" + RUN.xp + "</bdi>" + (RUN.lvlUp ? " (עליתם לרמה " + RUN.lvlUp + ")" : "")]);
@@ -4671,7 +4907,7 @@ var THINK_TIPS = [
   "לפני שמאמינים לקשר בין שני דברים, שאלו: <b>מה עוד שונה בין הקבוצות?</b> ואולי הכיוון הפוך?",
   "הגנה טובה מהטיות היא <b>נוהל קבוע</b>, לא כוונה טובה: כתבו הערכה לפני שרואים מספר של מישהו אחר."
 ];
-function startRunInPlace(o) { RUN = { title: o.title, steps: o.steps, i: -1, res: [], kind: o.kind || "practice", again: o.again || null, ctx: o.ctx || {}, tok: 0, timers: [] }; $("#playTtl").textContent = o.title; nextStep(); }
+function startRunInPlace(o) { RUN = { title: o.title, steps: o.steps, i: -1, res: [], kind: o.kind || "practice", again: o.again || null, ctx: o.ctx || {}, tok: 0, timers: [] }; $("#playTtl").textContent = o.title; learnRunStart(); nextStep(); }
 
 /* ============ memory drills ============ */
 function memRec(key) { return ST.mem[key] || (ST.mem[key] = { best: 0, last: 0, h: [] }); }
@@ -5016,6 +5252,7 @@ function openPage(kind) { PAGE = kind; renderPage(); if (!$("#page").classList.c
 function renderPage() {
   if (PAGE === "journal") { $("#pageTtl").textContent = "התחזיות שלי"; $("#pageBody").innerHTML = '<div class="in">' + journalHTML() + "</div>"; }
   else if (PAGE === "plan") { $("#pageTtl").textContent = "הערכות זמן"; $("#pageBody").innerHTML = '<div class="in">' + planHTML() + "</div>"; }
+  else if (PAGE === "learn") { var sc = $("#pageBody").scrollTop; $("#pageTtl").textContent = "מה האפליקציה למדה עליכם"; $("#pageBody").innerHTML = '<div class="in">' + learnHTML() + "</div>"; $("#pageBody").scrollTop = sc; }
 }
 function fmtDay(dn) { var d = new Date(dn * 86400000); return HEB_DAYS_L[d.getUTCDay()] + ", " + d.getUTCDate() + " " + HEB_MONTHS[d.getUTCMonth()]; }
 function predsDue() { var t = dayNum(); return (ST.preds || []).filter(function (p) { return p.res == null && p.due <= t; }); }
@@ -5394,16 +5631,26 @@ function buildDaily() {
   var steps = [], d = dayNum(), drill = todayDrill(), story = null;
   if (pairsReady()) steps.push({ type: "pairsRecall" });
   if (drill === "story") { story = pickFrom("st", STORIES.length, 1)[0]; steps.push({ type: "storyRead", s: story, later: true }); }
-  var r = pickBank("r", 2), b = pickBank("b", 2);
-  var second = d % 3 === 2 ? { type: "spies", i: r[1] } : d % 3 === 1 ? { type: "rng", i: r[1], c: pick([.5, .8]) } : { type: "rng", i: r[1] };
-  steps.push({ type: "rng", i: r[0] }, { type: "bin", i: b[0] }, { type: pick(["dots", "lines", "angle", "time"]) }, second, { type: "bin", i: b[1] });
+  /* the recipe follows what the app learned (learn.js): focus on the biggest calibration gap, and the session length */
+  var plan = dailyPlan(), r = pickBank("r", plan.nr), b = pickBank("b", plan.nb);
+  var RS = r.map(function (ri, k) {
+    var c = plan.lv[k];
+    if (c != null) return c === .9 ? { type: "rng", i: ri } : { type: "rng", i: ri, c: c };
+    return d % 3 === 2 ? { type: "spies", i: ri } : d % 3 === 1 ? { type: "rng", i: ri, c: pick([.5, .8]) } : { type: "rng", i: ri };
+  }), BS = b.map(function (bi) { return { type: "bin", i: bi }; }), K = [];
+  while (RS.length || BS.length) { if (RS.length) K.push(RS.shift()); if (BS.length) K.push(BS.shift()); }
+  K.splice(Math.min(2, K.length), 0, { type: pick(["dots", "lines", "angle", "time"]) });
+  K.forEach(function (s) { steps.push(s); });
   if (drill !== "story") steps.push(drill === "digits" ? { type: "digits", mode: d % 2 ? "b" : "f" } : { type: drill });
-  if (d % 3 === 0) steps.push({ type: "fermi", i: pickFrom("f", FERMI.length, 1)[0] });
-  else if (d % 3 === 1) steps.push({ type: "bayes" });
-  else steps.push(nThink(pick(["prob", "bias", "cause"]), 1)[0]);
-  steps.push(nThink("trap", 1)[0]);
+  var th = [];
+  if (d % 3 === 0) th.push({ type: "fermi", i: pickFrom("f", FERMI.length, 1)[0] });
+  else if (d % 3 === 1) th.push({ type: "bayes" });
+  else th.push(nThink(pick(["prob", "bias", "cause"]), 1)[0]);
+  th.push(nThink("trap", 1)[0]);
+  if (plan.think > 2) th.push(nThink(pick(["prob", "bias", "cause"]), 1)[0]);
+  th.slice(0, plan.think).forEach(function (s) { steps.push(s); });
   if (story != null) steps.push({ type: "storyQ", s: story });
-  srsDue().slice(0, 4).forEach(function (id) { steps.push({ type: "srs", id: id }); });
+  srsDue().slice(0, plan.srs).forEach(function (id) { steps.push({ type: "srs", id: id }); });
   if (!ST.pending || steps[0].type === "pairsRecall") steps.push({ type: "pairsLearn" });
   return { title: "אימון יומי", steps: steps, kind: "daily" };
 }
@@ -5441,10 +5688,12 @@ VIEWS.today = function () {
       : '<div class="big" style="font-size:26px">המד מתכייל</div><div class="lbl">' + (o.n ? "עוד " + (10 - o.n) + " תשובות והמחוג יראה איפה אתם" : "אחרי 10 תשובות המחוג יראה אם יש לכם ביטחון יתר או חסר") + "</div>") +
     "</div>" + figsRow(o) + "</section>";
   var doneToday = ST.daily[dayNum()], due = srsDue().length, drill = todayDrill();
-  var parts = [["range", "2 טווחים"], ["bin", "2 נכון או לא"], ["per", "תפיסה"], [drill === "story" ? "story" : PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", "2 שאלות חשיבה"]];
+  var plan = dailyPlan();
+  var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], ["per", "תפיסה"], [drill === "story" ? "story" : PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
   if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
-  if (due) parts.push(["srs", Math.min(due, 4) + " כרטיסי חזרה"]);
-  h += '<section class="plate"><h3>האימון היומי</h3><p>כ-10 דקות. כיול, זיכרון וחשיבה, מעורבבים, כי שזירה עובדת טוב יותר מתרגול חסום.</p>' +
+  if (due) parts.push(["srs", Math.min(due, plan.srs) + " כרטיסי חזרה"]);
+  h += '<section class="plate"><h3>האימון היומי</h3><p>כ-' + plan.min + ' דקות. כיול, זיכרון וחשיבה, מעורבבים, כי שזירה עובדת טוב יותר מתרגול חסום.</p>' +
+    (plan.B.focus ? '<p class="focus-line">' + ic("target") + "<span><b>בדגש היום:</b> " + focusText(plan.B) + "</span></p>" : "") +
     (doneToday ? '<div class="done-note">' + ic("check") + "האימון של היום הושלם</div>" : "") +
     '<div class="parts">' + parts.map(function (p) { return "<span>" + ic(p[0]) + p[1] + "</span>"; }).join("") + "</div>" +
     '<button class="btn wide" type="button" data-a="daily">' + ic("play") + (doneToday ? "עוד אימון" : "להתחיל") + "</button>" +
@@ -5474,7 +5723,7 @@ VIEWS.cal = function () {
     '</div><p class="note">' + RANGE.length + " שאלות טווח ו-" + BIN.length + " טענות במאגר. שאלה לא חוזרת עד שעברתם על כל המאגר בנושאים שבחרתם. שאלות התפיסה והזמן לא תלויות בנושא.</p>";
   var dm = ST.set.diff || "auto", lvB = (ST.adapt && ST.adapt.b) || 2;
   h += '<h2 class="sec">רמת הקושי</h2><div class="chips" role="radiogroup" aria-label="רמת הקושי">' + [["auto", "מותאם אישית"], ["mix", "מעורב"], ["easy", "קל"], ["hard", "קשה"]].map(function (x) { return '<button class="chip" type="button" role="radio" data-a="diff" data-v="' + x[0] + '" aria-checked="' + (dm === x[0]) + '" aria-pressed="' + (dm === x[0]) + '">' + x[1] + "</button>"; }).join("") +
-    '</div><p class="note">' + (dm === "auto" ? "בטענות של נכון או לא, הקושי זז לפי התשובות שלכם, כדי שתצדקו בערך ב-70% מהמקרים. כך יש מקום לכל רמות הביטחון. כרגע: " + (lvB < 1.67 ? "קל" : lvB < 2.34 ? "בינוני" : "קשה") + ". בשאלות הטווח הקושי מעורב." : dm === "mix" ? "שליש קלות, שליש בינוניות ושליש קשות. זה המצב הטוב ביותר כדי לראות את אפקט ״קשה–קל״ בגרף ההתקדמות." : "כל השאלות יגיעו מהרמה הזו, כל עוד יש כאלה שעוד לא ראיתם.") + "</p>";
+    '</div><p class="note">' + (dm === "auto" ? "בכל נושא בנפרד, ובטווחים וגם בטענות, הקושי זז לפי התשובות שלכם, כדי שתצדקו בערך ב-70% מהמקרים. כך יש מקום לכל רמות הביטחון. את הרמה בכל נושא אפשר לראות ולתקן ב<button class=\"link inl\" type=\"button\" data-a=\"learn\">מה האפליקציה למדה עליכם</button>." : dm === "mix" ? "שליש קלות, שליש בינוניות ושליש קשות. זה המצב הטוב ביותר כדי לראות את אפקט ״קשה–קל״ בגרף ההתקדמות." : "כל השאלות יגיעו מהרמה הזו, כל עוד יש כאלה שעוד לא ראיתם.") + "</p>";
   h += '<h2 class="sec">שיעורים</h2>' + lessonRows("cal");
   return h;
 };
@@ -5496,7 +5745,8 @@ VIEWS.think = function () {
 };
 VIEWS.prog = function () {
   var all = ST.log.filter(function (e) { return e.s !== "think"; }), o = calc(all);
-  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + achCard() + weekCard();
+  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + achCard() + weekCard() +
+    '<div class="rows" style="margin-bottom:14px">' + row("learn", "", "target", "מה האפליקציה למדה עליכם", "רמה לפי נושא, הדגש באימון, תחומי עניין ואורך אימון. אפשר לתקן ולאפס", "") + "</div>";
   h += '<div class="card"><h3>גרף הכיול שלכם</h3><p class="cap">כל נקודה היא רמת ביטחון שבחרתם. נקודה מתחת לקו האלכסוני: צדקתם פחות ממה שהצהרתם. הקו האנכי סביב כל נקודה הוא טווח אי־הוודאות שלה: עם מעט תשובות הוא ארוך, כי מזל לבד יכול להזיז את הנקודה. נקודה חלולה: פחות מ-10 תשובות. הקישו על נקודה לפרטים.</p>' +
     (o.np >= 3 ? '<div class="chart">' + calChartSVG(o) + '</div><button class="link" type="button" data-a="tbl">להציג כטבלה</button><div data-tbl hidden><table class="tbl"><thead><tr><th>ביטחון</th><th>תשובות</th><th>צדקתם</th><th>טווח סביר</th></tr></thead><tbody>' +
       o.bins.map(function (b) { return "<tr><td>" + b.lab + "</td><td>" + b.n + "</td><td>" + (b.n ? pct(b.acc) : "—") + "</td><td>" + (b.n ? "<bdi>" + pct(b.lo) + "–" + pct(b.hi) + "</bdi>" : "—") + "</td></tr>"; }).join("") + "</tbody></table></div>"
@@ -5643,6 +5893,7 @@ function openSettings() {
   openSheet('<h3>הגדרות</h3><h4 class="fh" style="margin-top:4px">מראה</h4><div class="seg" role="radiogroup" aria-label="מראה">' +
     [["dark", "כהה", "moon"], ["light", "בהיר", "sun"], ["auto", "לפי המכשיר", "auto"]].map(function (x) { return '<button type="button" role="radio" data-thm="' + x[0] + '" aria-checked="' + (th === x[0]) + '">' + ic(x[2]) + "<span>" + x[1] + "</span></button>"; }).join("") + "</div>" +
     '<button class="toggle" type="button" role="switch" aria-checked="' + (!!ST.set.haptic) + '" data-hap><span><b style="display:block;font-weight:600">רטט במשוב</b><span style="color:var(--mute);font-size:14px">רטט קצר בתשובה נכונה ושגויה, במכשירים שתומכים</span></span><span class="sw"></span></button>' +
+    '<div class="setsec"><h4 class="fh">התאמה אישית</h4><p>האפליקציה לומדת מהתשובות שלכם ומתאימה את עצמה. אפשר לראות מה היא למדה, לתקן ולאפס.</p><button class="btn soft wide" type="button" data-learn>מה האפליקציה למדה עליכם</button></div>' +
     '<div class="setsec"><h4 class="fh">שמירת ההתקדמות</h4><p data-dgstat></p><button class="btn soft wide" type="button" data-dgopen>גיבוי ושחזור</button></div>' +
     '<div class="setsec"><h4 class="fh">דיווחים על טעויות בשאלות</h4><p>' + (reps.length ? "שמרתם " + plural(reps.length, "דיווח אחד", "דיווחים") + (unsent.length ? ", ו-" + plural(unsent.length, "אחד", "") + (unsent.length > 1 ? " מהם" : "") + " עוד לא נשלח." : ", וכולם נשלחו.") : "עוד לא דיווחתם על טעויות. בכל שאלת ידע יש קישור ״יש טעות בשאלה?״ מתחת למשוב.") + "</p>" +
     (unsent.length ? '<button class="btn soft wide" type="button" data-repall>' + ic("flag") + "לפתוח את הדיווחים שלא נשלחו ב-GitHub</button>" : "") +
@@ -5686,6 +5937,7 @@ function sheetClick(e) {
   var t = e.target;
   var tp = t.closest("[data-tp]"); if (tp && planClick(tp)) return;
   if (reportClick(t)) return;
+  if (t.closest("[data-learn]")) { ACT.learn(); return; }
   var thb = t.closest("[data-thm]"); if (thb) { themeSet(thb.dataset.thm); return; }
   if (t.closest("[data-repall]")) { var us = ST.reports.filter(function (r) { return !r.sent; }); try { window.open(issueURL(us), "_blank", "noopener"); } catch (x) { } us.forEach(function (r) { r.sent = 1; }); save(); AFTER = openSettings; closeSheet(); return; }
   if (t.closest("[data-unflag]")) { ST.flags = { r: [], b: [] }; save(); AFTER = openSettings; closeSheet(); return; }
@@ -5725,7 +5977,7 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.07e";
+var APP_VERSION = "2026.12.08a";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
@@ -5799,7 +6051,9 @@ var ACT = {
   quick: function () { startRun(buildQuick()); },
   ach: function (id) { openAch(id); },
   plan: function () { openPage("plan"); },
-  diff: function (v) { ST.set.diff = v; save(); haptic("tap"); render(); }
+  diff: function (v) { ST.set.diff = v; save(); haptic("tap"); render(); },
+  learn: function () { if (STACK.indexOf("scrim") >= 0) { AFTER = function () { openPage("learn"); }; closeSheet(); } else openPage("learn"); },
+  lrn: function (v, el) { learnAct(v, el); }
 };
 
 function boot() {
@@ -5810,13 +6064,13 @@ function boot() {
     var tab = e.target.closest("[data-tab]"); if (tab) { if (STACK.length) return; setTab(tab.dataset.tab); return; }
     var g = e.target.closest(".chart [data-tip]"); if (g) { showTip(g); return; } else hideTips();
     var a = e.target.closest("[data-a]");
-    if (a && !a.closest(".layer") && !a.closest(".scrim") && ACT[a.dataset.a]) ACT[a.dataset.a](a.dataset.v, a);
+    if (a && a.isConnected && !a.closest(".layer") && !a.closest(".scrim") && ACT[a.dataset.a]) ACT[a.dataset.a](a.dataset.v, a);
   });
   document.addEventListener("focusin", function (e) { var g = e.target.closest && e.target.closest(".chart [data-tip]"); if (g) showTip(g); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && STACK.length) history.back(); });
   $("#readBody").addEventListener("click", lessonClick);
   $("#pageBody").addEventListener("click", pageClick);
-  $("#playBody").addEventListener("click", function (e) { var r = e.target.closest("[data-rep]"); if (r) openReport(r.dataset.rep); });
+  $("#playBody").addEventListener("click", function (e) { var s = e.target.closest("a.srcl[data-sc]"); if (s) learnSrc(s.dataset.sc); var r = e.target.closest("[data-rep]"); if (r) openReport(r.dataset.rep); });
   $("#readBody").addEventListener("scroll", readProgress, { passive: true });
   $("#sheet").addEventListener("click", sheetClick);
   $("#scrim").addEventListener("click", function (e) { if (e.target.id === "scrim") closeSheet(); });

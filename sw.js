@@ -1,4 +1,4 @@
-const VERSION = "mg-2026-12-07e";
+const VERSION = "mg-2026-12-08a";
 const FILES = ["./", "./index.html", "./app.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
