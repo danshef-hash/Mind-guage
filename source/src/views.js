@@ -336,7 +336,8 @@ function openSettings() {
     "<p>אחרי כל שאלת ידע יש קישור ״לבדיקה בוויקיפדיה״, שפותח חיפוש של הנושא. ויקיפדיה היא נקודת התחלה טובה לבדיקה, ולא מקור סופי. אם מצאתם סתירה, דווחו עליה.</p>" +
     '<details class="more"><summary>פרטיות</summary><p class="cap">מידע כללי בלבד, ולא ייעוץ משפטי.</p><p>האפליקציה לא אוספת ולא שולחת שום נתון: אין חשבון, אין שרת, אין עוגיות מעקב ואין כלי מדידה. כל התשובות, התחזיות וההגדרות נשמרות רק בדפדפן במכשיר הזה, ונמחקות אם מוחקים את נתוני האתר או בוחרים ״איפוס״. קבצי האפליקציה נטענים מ-GitHub Pages, שרואה בקשות רשת רגילות כמו כל אתר, לפי המדיניות של GitHub (עשויה להשתנות). דיווח על טעות יוצא מהמכשיר רק אם בוחרים לפתוח אותו ב-GitHub, ושם הוא ציבורי.</p></details>' +
     '<details class="more"><summary>מקורות לחלק הכיול</summary><ul class="srcs">' + SOURCES.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></details>" +
-    '<p style="font-size:13px;color:var(--dim)">גרסה ' + APP_VERSION + "</p></div>" +
+    '<details class="more"><summary>זכויות יוצרים</summary><p><bdi dir="ltr">© ' + COPYRIGHT_YEAR + " " + COPYRIGHT_OWNER + "</bdi>. " + COPYRIGHT_HE + "</p></details>" +
+    '<p style="font-size:13px;color:var(--dim)">גרסה ' + APP_VERSION + '<br><bdi dir="ltr">© ' + COPYRIGHT_YEAR + " " + COPYRIGHT_OWNER + "</bdi>. כל הזכויות שמורות.</p></div>" +
     '<button class="btn wide soft" type="button" data-sx>סגירה</button>');
   if (window.DG) DG.fill();
 }

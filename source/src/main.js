@@ -1,5 +1,8 @@
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08h";
+var APP_VERSION = "2026.12.08i";
+var COPYRIGHT_OWNER = "Dandan (danshef-hash)", COPYRIGHT_YEAR = "2026";
+var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
+  "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
