@@ -5,7 +5,7 @@ import base64, json, os, re, shutil, asyncio, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
 DIST = os.path.join(ROOT, "dist")
-VERSION = "mg-2026-12-08j"
+VERSION = "mg-2026-12-08k"
 JS_ORDER = ["dataguard.js", "data_cal.js", "data_think.js", "data_mem.js", "data_more.js", "data_mem2.js", "data_bank2.js", "data_bank3.js", "data_bank4.js", "data_bank5.js", "data_diff.js", "data_src.js", "data_fixes.js", "data_acc.js", "data_ixbase.js", "lessons_a.js", "lessons_b.js", "lessons_c.js",
             "ids.js", "core.js", "store.js", "learn.js", "gen.js", "game.js", "figs.js", "steps.js", "mem.js", "extra.js", "bench.js", "views.js", "main.js"]
 
@@ -32,7 +32,7 @@ NAV = [("today", "היום"), ("cal", "כיול"), ("mem", "זיכרון"), ("th
 def build_html():
     css = font_face("rubik-hebrew-wght-normal.woff2", HEB_RANGE) + font_face("rubik-latin-wght-normal.woff2", LAT_RANGE) + read("style.css")
     js = "\n".join(read(n) for n in JS_ORDER)
-    js = "/*! Mind Gauge. Copyright (c) 2026 Daniel Shfer. All rights reserved. See LICENSE. */\n" + '(function(){"use strict";\n' + js + "\n})();"
+    js = "/*! Mind Gauge. Copyright (c) 2026 Daniel Shefer. All rights reserved. See LICENSE. */\n" + '(function(){"use strict";\n' + js + "\n})();"
     icon_js = re.search(r"var IC = \{(.*?)\n\};", read("core.js"), re.S).group(1)
     icons = dict(re.findall(r"(\w+): '(.*?)'", icon_js))
 
@@ -42,11 +42,11 @@ def build_html():
 
     nav = "".join(f'<button type="button" data-tab="{k}">{ic(k)}<span>{t}</span></button>' for k, t in NAV)
     return f"""<!DOCTYPE html>
-<!-- Mind Gauge. Copyright (c) 2026 Daniel Shfer. All rights reserved. No part may be copied, modified or distributed without prior written permission. See LICENSE. -->
+<!-- Mind Gauge. Copyright (c) 2026 Daniel Shefer. All rights reserved. No part may be copied, modified or distributed without prior written permission. See LICENSE. -->
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="copyright" content="© 2026 Daniel Shfer. All rights reserved.">
+<meta name="copyright" content="© 2026 Daniel Shefer. All rights reserved.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mind Gauge</title>
 <meta name="description" content="אימון יומי לכיול ביטחון, זיכרון לטווח קצר וארוך, וחשיבה הסתברותית. עובד גם בלי אינטרנט.">
@@ -88,7 +88,7 @@ def build_html():
 """
 
 
-SW = """/* Mind Gauge. Copyright (c) 2026 Daniel Shfer. All rights reserved. */
+SW = """/* Mind Gauge. Copyright (c) 2026 Daniel Shefer. All rights reserved. */
 const VERSION = "%s";
 const FILES = ["./", "./index.html", "./app.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 self.addEventListener("install", e => {

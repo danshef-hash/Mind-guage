@@ -1,5 +1,5 @@
-/* Mind Gauge. Copyright (c) 2026 Daniel Shfer. All rights reserved. */
-const VERSION = "mg-2026-12-08j";
+/* Mind Gauge. Copyright (c) 2026 Daniel Shefer. All rights reserved. */
+const VERSION = "mg-2026-12-08k";
 const FILES = ["./", "./index.html", "./app.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
