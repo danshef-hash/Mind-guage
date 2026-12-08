@@ -169,6 +169,98 @@ for (var r3 = 0; r3 < 400; r3++) tx.nThink("trap", 6).forEach(function (s) { all
 check("thinking: famous riddles come up less often than their share of the bank", famIn / bankN <= famBase * .8, Math.round(famIn / bankN * 100) + "% vs " + Math.round(famBase * 100) + "%");
 check("thinking: about 3 in 10 trap questions are generated (20%-40%)", genN / allN >= .2 && genN / allN <= .4, Math.round(genN / allN * 100) + "%");
 
+/* ---------- permanent question references (ids.js) and content fixes ---------- */
+var ix = { console: console, Math: Math, Date: Date, JSON: JSON };
+ix.lessonById = function (id) { return ix.LESSONS.filter(function (l) { return l.id === id; })[0]; };
+ix.calPts = function (e) { return e.ok ? 7 : -7; }; ix.dayNum = function () { return 100; };
+vm.createContext(ix);
+vm.runInContext(dataFiles.map(function (f) { return fs.readFileSync(path.join(SRC, f), "utf8"); }).join("\n") + "\n" + fs.readFileSync(path.join(SRC, "ids.js"), "utf8") +
+  "\n;this.LESSONS = LESSONS; this.I = { contentIx: contentIx, ixRemap: ixRemap, ixFixes: ixFixes, ixPrepare: ixPrepare, fpOf: fpOf, ixFixesAllDone: ixFixesAllDone, BIN: BIN, RANGE: RANGE, THINK: THINK, IX_BASE: IX_BASE, CONTENT_FIXES: CONTENT_FIXES, ITEM_ALIAS: ITEM_ALIAS };", ix);
+var I = ix.I, CUR = I.contentIx(), BANKS = ["r", "b", "th", "f", "st", "by"];
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+BANKS.forEach(function (b) { check("fingerprints are unique in bank " + b, dups(CUR[b]).length === 0, dups(CUR[b]).slice(0, 3).join(",")); });
+Object.keys(CUR.l).forEach(function (id) { check("fingerprints are unique in lesson " + id, dups(CUR.l[id]).length === 0); });
+BANKS.forEach(function (b) { check("v3.5 base order is complete for bank " + b, typeof I.IX_BASE[b] === "string" && I.IX_BASE[b].split(",").length <= CUR[b].length); });
+
+/* the lock: every question in the last accepted snapshot must still be found (by text, or through ITEM_ALIAS).
+   After a deliberate removal or rewording, run: node tests/test_data.js --accept-ids */
+var LOCK = path.join(__dirname, "content_ids.json"), aliasOf = {};
+Object.keys(I.ITEM_ALIAS).forEach(function (b) { aliasOf[b] = {}; I.ITEM_ALIAS[b].forEach(function (p) { aliasOf[b][I.fpOf(p[0])] = I.fpOf(p[1]); }); });
+function resolves(b, fp, list) { for (var k = 0; k < 8 && fp; k++) { if (list.indexOf(fp) >= 0) return true; fp = aliasOf[b] && aliasOf[b][fp]; } return false; }
+if (process.argv.indexOf("--accept-ids") >= 0) { fs.writeFileSync(LOCK, JSON.stringify(CUR.packed) + "\n"); console.log("content_ids.json updated"); }
+var lock = JSON.parse(fs.readFileSync(LOCK, "utf8"));
+BANKS.forEach(function (b) {
+  var gone = String(lock[b] || "").split(",").filter(function (fp) { return fp && !resolves(b, fp, CUR[b]); });
+  check("no question left bank " + b + " without notice (see content_ids.json)", !gone.length, gone.length + " missing");
+});
+Object.keys(lock.l || {}).forEach(function (id) {
+  var gone = String(lock.l[id] || "").split(",").filter(function (fp) { return fp && !resolves("l", fp, CUR.l[id] || []); });
+  check("no block left lesson " + id + " without notice (see content_ids.json)", !gone.length, gone.length + " missing");
+});
+
+/* remapping: a state saved against an older order follows its questions */
+function st0() { return { v: 1, log: [], seen: {}, srs: {}, flags: { r: [], b: [] }, reports: [] }; }
+var S = st0(); S.ix = clone(CUR.packed); S.seen.r = [1, 2]; S.srs["r:5"] = { d: 1 };
+var rp = I.ixRemap(S);
+check("remap: a state saved with the current order is left as it is", rp.moved === 0 && rp.lost === 0 && S.seen.r.join() === "1,2" && S.srs["r:5"]);
+S = st0(); S.seen.b = [3, 4]; S.srs["b:9"] = { d: 1 }; S.log.push({ k: "p", s: "il", i: 12, ok: 1, p: .8 });
+rp = I.ixRemap(S);
+check("remap: a v3.5 state (no fingerprints) keeps its positions", rp.moved === 0 && rp.lost === 0 && S.seen.b.join() === "3,4" && S.srs["b:9"] && S.log[0].i === 12 && S.ix && S.ix.v === 1);
+/* an older order: one question that no longer exists sat at position 5 of RANGE, so later ones were one further */
+var oldR = CUR.r.slice(); oldR.splice(5, 0, "gone00");
+var oldB = CUR.b.slice(); var hb = oldB.splice(0, 1)[0]; oldB.push(hb);   /* BIN: the first question used to be last */
+var oldIx = clone(CUR.packed); oldIx.r = oldR.join(","); oldIx.b = oldB.join(",");
+var c1 = CUR.l.c1.slice(); c1.unshift("tip000"); oldIx.l.c1 = c1.join(",");   /* lesson c1 used to start with an extra block */
+var t2 = CUR.th.slice(); t2.splice(0, 0, "th0000"); oldIx.th = t2.join(",");
+S = st0(); S.ix = oldIx;
+S.seen.r = [3, 5, 6, 400]; S.srs["r:6"] = { d: 1 }; S.srs["r:5"] = { d: 2 }; S.flags.r = [400]; S.reports = [{ b: "r", i: 400 }, { b: "r", i: 5 }];
+S.seen.b = [oldB.length - 1, 0]; S.srs["b:" + (oldB.length - 1)] = { d: 3 };
+S.srs["l:c1:3"] = { d: 4 }; S.srs["l:c1:0"] = { d: 5 };
+S.log = [{ k: "r", s: "il", i: 6, ok: 1, w: .2 }, { k: "p", s: "sci", i: oldB.length - 1, ok: 0, p: .9 }, { k: "t", s: "prob", i: 4, ok: 1 }, { k: "t", s: "prob", g: 1, ok: 1 },
+  { k: "r", s: "fermi", ok: 1, w: .3 }, { k: "r", s: "il", i: 5, ok: 0, w: .1 }];
+rp = I.ixRemap(S);
+check("remap: seen lists follow their questions", S.seen.r.join() === "3,5,399" && S.seen.b.join() === "0,1", S.seen.r.join() + " / " + S.seen.b.join());
+check("remap: spaced-repetition cards follow their questions", S.srs["r:5"] && S.srs["r:5"].d === 1 && !S.srs["r:6"] && S.srs["b:0"] && S.srs["b:0"].d === 3, Object.keys(S.srs).join(","));
+check("remap: a card of a question that no longer exists is dropped", Object.keys(S.srs).filter(function (k) { return k[0] === "r"; }).length === 1);
+check("remap: lesson cards follow their block", S.srs["l:c1:2"] && S.srs["l:c1:2"].d === 4 && !S.srs["l:c1:3"] && !S.srs["l:c1:0"], Object.keys(S.srs).join(","));
+check("remap: flags and reports follow, a report on a removed question is dropped", S.flags.r.join() === "399" && S.reports.length === 1 && S.reports[0].i === 399);
+check("remap: logged answers follow their questions", S.log[0].i === 5 && S.log[1].i === 0 && S.log[2].i === 3 && S.log[3].i == null && S.log[4].i == null);
+check("remap: an answer to a removed question stays, without a position", S.log.length === 6 && S.log[5].i == null && S.log[5].ok === 0);
+check("remap: the state gets the current fingerprints", S.ix.r === CUR.packed.r && S.ix.b === CUR.packed.b && rp.lost >= 3);
+/* a reworded question (ITEM_ALIAS) keeps its history */
+var heartNew = "body|רוב הלב נמצא משמאל לקו האמצע של הגוף.", heartOld = "body|הלב נמצא בצד שמאל של בית החזה.";
+var hi = CUR.b.indexOf(I.fpOf(heartNew)), ob = CUR.b.slice(); ob[hi] = I.fpOf(heartOld); ob.splice(2, 0, "new000");
+S = st0(); S.ix = clone(CUR.packed); S.ix.b = ob.join(","); S.srs["b:" + (hi + 1)] = { d: 7 };
+I.ixRemap(S);
+check("remap: a reworded question (ITEM_ALIAS) keeps its cards", hi >= 0 && S.srs["b:" + hi] && S.srs["b:" + hi].d === 7, "heart at " + hi);
+
+/* content fixes */
+var fr = CUR.b.indexOf(I.fpOf("world|המהפכה הצרפתית פרצה לפני מלחמת העצמאות של ארצות הברית."));
+check("fix targets exist in the content", fr >= 0 && hi >= 0 && I.BIN[fr][2] === false && I.BIN[hi][2] === true);
+S = st0(); S.ix = clone(CUR.packed);
+S.log = [{ k: "p", s: "world", i: fr, p: .9, ok: 0, cp: -9 }, { k: "p", s: "world", i: fr, p: .8, ok: 1, cp: 3 }, { k: "p", s: "body", i: hi, p: .7, ok: 0 }, { k: "p", s: "body", i: hi, p: .6, ok: 1 }, { k: "p", s: "il", i: 1, p: .9, ok: 0 }];
+S.srs["b:" + fr] = { d: 1 }; S.srs["b:" + hi] = { d: 1 };
+var fx = I.ixFixes(S);
+check("fix: answers to the wrong statement are regraded", S.log[0].ok === 1 && S.log[1].ok === 0 && S.log[0].cp === 7 && S.log[1].cp === -7 && fx.flip === 2);
+check("fix: answers to the ambiguous statement stop counting", S.log.length === 3 && !S.log.some(function (e) { return e.i === hi && e.s === "body"; }) && fx.void === 2);
+check("fix: the review card of a regraded statement follows the new grades", !!S.srs["b:" + fr] && !S.srs["b:" + hi]);
+var again = I.ixFixes(S);
+check("fix: each fix runs once per state", again.n === 0 && S.log[0].ok === 1 && S.log.length === 3);
+S = st0(); S.ix = clone(CUR.packed); S.log = [{ k: "p", s: "world", i: fr, p: .7, ok: 0 }]; S.srs["b:" + fr] = { d: 1 }; I.ixFixes(S);
+check("fix: a card made by a wrong grade is removed", S.log[0].ok === 1 && !S.srs["b:" + fr]);
+S = st0(); S.ix = clone(CUR.packed); S.fixes = I.ixFixesAllDone(); S.log = [{ k: "p", s: "world", i: fr, p: .9, ok: 1 }];
+check("fix: a state made by this version is not changed", I.ixFixes(S).n === 0 && S.log[0].ok === 1);
+check("fix ids are unique", dups(I.CONTENT_FIXES.map(function (f) { return f.id; })).length === 0);
+
+/* a statement's explanation must not contradict its answer */
+var contra = [];
+D.BIN.forEach(function (b, i) {
+  var n = String(b[3] || "").trim();
+  if (b[2] && /^(להפך|לא נכון|זה לא נכון|מיתוס|זה מיתוס|זו אגדה|טעות נפוצה)/.test(n)) contra.push("B" + i);
+  if (!b[2] && /^(נכון[.,:! ]|כן[.,:! ]|אכן|זה נכון)/.test(n)) contra.push("B" + i);
+});
+check("statements: no explanation contradicts its answer", !contra.length, contra.slice(0, 5).join(","));
+
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");
 console.log("thinking longest " + Math.round(tl * 100) + "%, lessons " + Math.round(ll * 100) + "%, stories " + Math.round(sl * 100) + "%, scale middle " + Math.round(mid * 100) + "%, true shown " + Math.round(tr / tot * 100) + "%");
 console.log("generated longest " + Math.round(gLong / gUniq * 100) + "%, famous shown " + Math.round(famIn / bankN * 100) + "% (bank " + Math.round(famBase * 100) + "%), generated " + Math.round(genN / allN * 100) + "%, level effect " + dLow.toFixed(2) + " → " + dHigh.toFixed(2));

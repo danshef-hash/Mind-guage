@@ -92,6 +92,137 @@ async def drive(pg, maxit=300):
     return False
 
 
+def bin_index(text):
+    """Position of a true/false statement in the built content, read with node from the source data files."""
+    js = ("var fs=require('fs'),vm=require('vm'),p=require('path'),S=%r;" % os.path.join(ROOT, "src")) + r"""
+    var order=fs.readFileSync(p.join(S,'..','build.py'),'utf8').match(/JS_ORDER = \[([\s\S]*?)\]/)[1].match(/"([^"]+)"/g).map(function(x){return x.slice(1,-1)}).filter(function(f){return /^data_|^lessons_/.test(f)});
+    var c={console:console};c.lessonById=function(id){return c.LESSONS.filter(function(l){return l.id===id})[0]};vm.createContext(c);
+    vm.runInContext(order.map(function(f){return fs.readFileSync(p.join(S,f),'utf8')}).join('\n')+';this.LESSONS=LESSONS;this.B=BIN;',c);
+    process.stdout.write(String(c.B.map(function(b){return b[1]}).indexOf(process.argv[1])));"""
+    return int(subprocess.check_output(["node", "-e", js, text]).decode())
+
+
+IDB_READ = """async () => new Promise(res => {
+  const r = indexedDB.open('mind-gauge');
+  r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('kv')) { db.close(); return res(null); }
+    const g = db.transaction('kv').objectStore('kv').get('state');
+    g.onsuccess = () => { const v = g.result; db.close(); if (!v) return res(null); const S = JSON.parse(v.st);
+      res({ sid: v.sid, lsFail: v.lsFail, n: S.log.length, last: S.log.length ? S.log[S.log.length - 1].t : null, created: S.created }); };
+    g.onerror = () => { db.close(); res(null); }; };
+  r.onerror = () => res(null); })"""
+LS_READ = "() => { const v = localStorage.getItem('mg1'); try { const S = JSON.parse(v); return { n: S.log.length, last: S.log.length ? S.log[S.log.length - 1].t : null, sid: S.sid, ix: !!S.ix, created: S.created }; } catch (e) { return null; } }"
+
+
+async def storage_checks(b, URL):
+    """Upgrading from v3.5, the second copy in IndexedDB, the full answer history, failed saves, and backup files."""
+    ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, accept_downloads=True)
+    pg = await ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    async def ls(): return await pg.evaluate(LS_READ)
+    async def idb(): return await pg.evaluate(IDB_READ)
+    async def settle(ms=1800): await pg.wait_for_timeout(ms)
+
+    # --- upgrade from a v3.5 state, with answers to the two corrected statements
+    fr = bin_index("המהפכה הצרפתית פרצה לפני מלחמת העצמאות של ארצות הברית.")
+    ht = bin_index("רוב הלב נמצא משמאל לקו האמצע של הגוף.")
+    check("corrected statements found in the content", fr >= 0 and ht >= 0, f"{fr} {ht}")
+    st = seed(); now = int(time.time() * 1000); n0 = len(st["log"])
+    st["log"] += [{"k": "p", "s": "world", "p": .9, "ok": 0, "i": fr, "t": now - 5000, "cp": -9},
+                  {"k": "p", "s": "body", "p": .8, "ok": 0, "i": ht, "t": now - 4000},
+                  {"k": "p", "s": "body", "p": .6, "ok": 1, "i": ht, "t": now - 3000}]
+    st["srs"]["b:%d" % fr] = {"d": 0, "s": 1, "n": 0, "l": 0}; st["srs"]["b:%d" % ht] = {"d": 0, "s": 1, "n": 0, "l": 0}
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+    await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", st); await pg.reload(); await pg.wait_for_timeout(700)
+    toast = await pg.locator("#toast").inner_text()
+    await settle()
+    S = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+    mine = [e for e in S["log"] if e.get("i") == fr and e.get("s") == "world"]
+    check("upgrade: the state gets fingerprints", bool(S.get("ix")) and S["ix"].get("v") == 1 and bool(S.get("fixes")))
+    check("upgrade: the answer to the wrong statement is regraded", len(mine) == 1 and mine[0]["ok"] == 1)
+    check("upgrade: answers to the ambiguous statement no longer count", not [e for e in S["log"] if e.get("i") == ht and e.get("s") == "body"])
+    check("upgrade: review cards made by those grades are removed", "b:%d" % fr not in S["srs"] and "b:%d" % ht not in S["srs"])
+    check("upgrade: the rest of the progress is kept", len(S["log"]) == n0 + 1 and "r:3" in S["srs"] and S.get("xp", 0) >= 300)
+    check("upgrade: the user is told about the content fix", "תיקון בתוכן" in toast, toast[:60])
+    await pg.reload(); await settle(1200)
+    S = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+    check("upgrade: a fix runs only once", [e["ok"] for e in S["log"] if e.get("i") == fr and e.get("s") == "world"] == [1])
+
+    # --- the second copy
+    a, c = await ls(), await idb()
+    check("second copy: written to IndexedDB, in step with the main copy", c is not None and a is not None and c["sid"] == a["sid"] and c["n"] == a["n"], f"{a} {c}")
+
+    # --- more answers than the main copy keeps
+    big = seed(); base = big["log"][:]; t0 = int(time.time() * 1000) - 5300 * 60000
+    big["log"] = [dict(base[i % len(base)], t=t0 + i * 60000) for i in range(5300)]
+    await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", big); await pg.reload(); await settle()
+    a, c = await ls(), await idb()
+    check("full history: the main copy keeps the last 5,000 answers, the second copy all of them", a["n"] == 5000 and c["n"] == 5300, f"{a['n']} / {c['n']}")
+    await pg.reload(); await settle(); await pg.reload(); await settle()
+    a, c = await ls(), await idb()
+    check("full history: older answers survive reloads", a["n"] == 5000 and c["n"] == 5300 and a["last"] == c["last"], f"{a['n']} / {c['n']}")
+
+    # --- localStorage writes fail: a warning, the second copy keeps the newer state, and the next start uses it
+    await pg.goto(URL); await pg.wait_for_timeout(600)
+    await pg.evaluate("""() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) {
+        if (k === 'mg1') throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); }; }""")
+    await pg.click('[data-tab="cal"]'); await pg.wait_for_timeout(250)
+    await pg.locator('[data-a="prac"][data-v="bin"]').first.click(); await pg.wait_for_timeout(600)
+    check("failed save: the run still completes", await drive(pg))
+    warn = await pg.locator("#savewarn").count() and await pg.locator("#savewarn").is_visible()
+    check("failed save: a warning stays on screen", bool(warn))
+    await settle(600)
+    a, c = await ls(), await idb()
+    check("failed save: the second copy has the newer answers and knows the main copy is behind", c["n"] > 5300 and c["lsFail"] == a["sid"], f"{a['n']} / {c['n']} {c['lsFail']}")
+    newest, total = c["last"], c["n"]
+    await pg.reload(); await pg.wait_for_timeout(700)
+    toast = await pg.locator("#toast").inner_text(); await settle()
+    a, c = await ls(), await idb()
+    check("failed save: the next start uses the newer copy", a["last"] == newest and c["n"] == total and c["lsFail"] is None, f"{a['last']} vs {newest}")
+    check("failed save: the user is told", "שוחזרה" in toast, toast[:60])
+    check("failed save: the warning is gone once saving works", not await pg.locator("#savewarn").count())
+
+    # --- the main copy is damaged: the second copy is used, and the damaged text is kept aside
+    await pg.evaluate("() => localStorage.setItem('mg1', '{broken')"); await pg.reload(); await settle()
+    a, c = await ls(), await idb()
+    bad = await pg.evaluate("() => Object.keys(localStorage).filter(k => k.startsWith('mg1-bad-')).length")
+    check("damaged copy: progress comes back from the second copy", a is not None and a["last"] == newest and c["n"] == total, str(a))
+    check("damaged copy: the damaged text is kept aside", bad == 1)
+
+    # --- backup file: carries every answer; restoring only this app leaves the others alone
+    await pg.evaluate("() => DG.open()"); await pg.wait_for_timeout(300)
+    async with pg.expect_download() as dl:
+        await pg.click('[data-dg="dl"]')
+    fp = await (await dl.value).path(); bk = json.load(open(fp, encoding="utf8"))
+    full = json.loads(bk.get("extra", {}).get("mg1", "null") or "null")
+    check("backup file: carries every answer, beyond what the main copy keeps", full is not None and len(full["log"]) == total and len(json.loads(bk["keys"]["mg1"])["log"]) == 5000)
+    await pg.evaluate("() => DG.close()")
+    # reset, then restore only Mind Gauge from the file
+    await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(300)
+    await pg.locator('[data-a="reset"]').first.click(); await pg.wait_for_timeout(300)
+    await pg.click("#sheet [data-rconf]"); await settle()
+    await pg.reload(); await settle()
+    a, c = await ls(), await idb()
+    check("reset: the second copy does not bring old answers back", a["n"] == 0 and c["n"] == 0, f"{a['n']} / {c['n']}")
+    await pg.evaluate("() => localStorage.setItem('promptlang:test', 'OLD')")
+    bk["keys"]["promptlang:test"] = "NEW"
+    mod = os.path.join(os.path.dirname(fp), "backup-mod.json"); json.dump(bk, open(mod, "w", encoding="utf8"))
+    await pg.evaluate("() => DG.open()"); await pg.wait_for_timeout(300)
+    await pg.set_input_files('[data-dg="file"]', mod); await pg.wait_for_timeout(500)
+    has_app = await pg.locator('[data-dg="restore-app"]').count()
+    check("restore: offers to restore only Mind Gauge", has_app == 1)
+    if has_app:
+        await pg.click('[data-dg="restore-app"]'); await pg.wait_for_timeout(150)
+        async with pg.expect_navigation():
+            await pg.click('[data-dg="restore-app"]')
+        await settle(2200)
+        a, c = await ls(), await idb()
+        other = await pg.evaluate("() => localStorage.getItem('promptlang:test')")
+        check("restore: another app's data is left as it was", other == "OLD", str(other))
+        check("restore: every answer comes back, including those beyond the main copy", a["n"] == 5000 and c["n"] == total and a["last"] == newest, f"{a['n']} / {c['n']}")
+    check("storage checks: no page errors", not errs, "; ".join(errs[:3]))
+    await ctx.close()
+
+
 async def main():
     port = socket.socket(); port.bind(("127.0.0.1", 0)); PORT = port.getsockname()[1]; port.close()
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -174,6 +305,7 @@ async def main():
             finally:
                 await ctx.set_offline(False)
             check("no page errors", not errs, "; ".join(errs[:3]))
+            await storage_checks(b, URL)
             await b.close()
     finally:
         srv.terminate()

@@ -1,5 +1,5 @@
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08f";
+var APP_VERSION = "2026.12.08g";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
@@ -78,6 +78,15 @@ var ACT = {
   lrn: function (v, el) { learnAct(v, el); }
 };
 
+/* tell the user, once, when a content fix changed their past answers */
+function bootNotes() {
+  var fx = BOOT_REP && BOOT_REP.fx; if (!fx || !fx.n) return;
+  var t = [];
+  if (fx.flip) t.push("בטענה אחת התשובה שהופיעה באפליקציה הייתה שגויה. היא תוקנה, והתשובות הקודמות שלכם עליה נבדקו מחדש.");
+  if (fx.void) t.push("טענה אחת שהייתה דו־משמעית נוסחה מחדש, והתשובות הקודמות עליה כבר לא נספרות בכיול.");
+  queueToast("edit", "תיקון בתוכן", t.join(" "));
+}
+
 function boot() {
   load(); gameInit(); applyTheme();
   if (window.matchMedia) { var mq = window.matchMedia("(prefers-color-scheme: light)"); var onMq = function () { if (ST.set.theme === "auto") { applyTheme(); render(); } }; if (mq.addEventListener) mq.addEventListener("change", onMq); else if (mq.addListener) mq.addListener(onMq); }
@@ -99,6 +108,7 @@ function boot() {
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", function () { history.back(); }); });
   watchMath($("#playBody")); watchMath($("#readBody")); watchMath($("#pageBody"));
   render();
+  save(); storeBoot(); bootNotes();
   if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () { }); });
 }
 boot();

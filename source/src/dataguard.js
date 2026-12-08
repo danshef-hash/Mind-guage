@@ -1,5 +1,8 @@
 /* DataGuard: persistent storage + backup/restore for all apps on danshef-hash.github.io.
-   Same file in every app. Opens from any element with data-dgopen; fills [data-dgstat] with a status line. */
+   Same file in every app. Opens from any element with data-dgopen; fills [data-dgstat] with a status line.
+   Optional: an app can set window.DG_APP = { name, owns(key), extra(), restore(file, scope) } to put more of its data in
+   the backup file (extra: kept under "extra", restored by restore before the reload) and to let a restore cover only
+   its own keys. Files without "extra" restore as before, and every copy of this file can read files made by any other. */
 (function () {
   if (window.DG) return;
   var LBK = "dg:lastBackup", PRE = "dg:prerestore", FMT = "danshef-apps-backup";
@@ -38,8 +41,12 @@
     return Math.max(1, Math.round(n * 2 / 1024));
   }
   function stamp() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function APP() { var a = window.DG_APP; return a && typeof a.owns === "function" ? a : null; }
   function backupText() {
-    return JSON.stringify({ app: FMT, v: 1, created: new Date().toISOString(), origin: location.origin, from: document.title, keys: snapshot() });
+    var o = { app: FMT, v: 1, created: new Date().toISOString(), origin: location.origin, from: document.title, keys: snapshot() }, a = APP(), x = null;
+    if (a && typeof a.extra === "function") { try { x = a.extra(); } catch (e) { x = null; } }
+    if (x) o.extra = x;
+    return JSON.stringify(o);
   }
   function markBackup() { set(LBK, String(Date.now())); render(); fillAll(); }
   function download() {
@@ -83,11 +90,25 @@
     r.onerror = function () { msg("לא הצלחתי לקרוא את הקובץ.", "warn"); };
     r.readAsText(file);
   }
-  function doRestore() {
+  /* which keys of the file a restore writes: all of them, or (scope "app") only the keys of the app that is open */
+  function scopeKeys(keys, scope) {
+    var a = APP(); if (scope !== "app" || !a) return keys;
+    var o = {}; for (var k in keys) if (Object.prototype.hasOwnProperty.call(keys, k) && a.owns(k)) o[k] = keys[k];
+    return o;
+  }
+  function appSplit(keys) {
+    var a = APP(), mine = 0, other = 0; if (!a) return { mine: 0, other: 0 };
+    for (var k in keys) if (Object.prototype.hasOwnProperty.call(keys, k) && k !== LBK) { if (a.owns(k)) mine++; else other++; }
+    return { mine: mine, other: other };
+  }
+  function doRestore(scope) {
     if (!PENDING) return;
     set(PRE, JSON.stringify({ created: new Date().toISOString(), keys: snapshot() }));
-    if (!applyKeys(PENDING.keys)) return msg("חלק מהנתונים לא נכתבו, כנראה כי אין מספיק מקום פנוי.", "warn");
-    lockAndReload();
+    if (!applyKeys(scopeKeys(PENDING.keys, scope))) return msg("חלק מהנתונים לא נכתבו, כנראה כי אין מספיק מקום פנוי.", "warn");
+    var a = APP(), p = null, done = false, go = function () { if (!done) { done = true; lockAndReload(); } };
+    if (a && typeof a.restore === "function" && appSplit(PENDING.keys).mine) { try { p = a.restore(PENDING, scope); } catch (e) { p = null; } }
+    Promise.resolve(p).then(go, go);
+    setTimeout(go, 4000);
   }
   function undoRestore() {
     var p = null; try { p = JSON.parse(get(PRE) || "null"); } catch (e) { }
@@ -156,8 +177,15 @@
     h += "<h3>שחזור מקובץ</h3>";
     if (PENDING) {
       var n = 0; for (var k in PENDING.keys) n++;
-      h += "<p>נבחר גיבוי מ-<b><bdi dir=\"ltr\">" + esc(fmtDate(PENDING.created)) + "</bdi></b>, עם " + n + " פריטים. השחזור יחליף את ההתקדמות הנוכחית בזו שבקובץ, באפליקציות שיש להן נתונים בגיבוי. לפני כן תישמר העתקה של המצב הנוכחי, כדי שאפשר יהיה לבטל.</p>";
-      h += '<button class="dg-b pri" type="button" data-dg="restore">שחזור מהקובץ הזה</button><button class="dg-b" type="button" data-dg="cancel">ביטול</button>';
+      var sp = appSplit(PENDING.keys), an = APP() ? esc(APP().name || "האפליקציה הזו") : "";
+      h += "<p>נבחר גיבוי מ-<b><bdi dir=\"ltr\">" + esc(fmtDate(PENDING.created)) + "</bdi></b>, עם " + n + " פריטים. השחזור יחליף את ההתקדמות הנוכחית בזו שבקובץ. לפני כן תישמר העתקה של המצב הנוכחי, כדי שאפשר יהיה לבטל.</p>";
+      if (sp.mine && sp.other) {
+        h += "<p>בקובץ יש נתונים גם של אפליקציות אחרות. אפשר לשחזר רק את <b><bdi>" + an + "</bdi></b> ולהשאיר את האחרות כמו שהן עכשיו, או לשחזר את כולן.</p>";
+        h += '<button class="dg-b pri" type="button" data-dg="restore-app">שחזור של <bdi>' + an + '</bdi> בלבד</button><button class="dg-b" type="button" data-dg="restore">שחזור של כל האפליקציות שבקובץ</button><button class="dg-b" type="button" data-dg="cancel">ביטול</button>';
+      } else {
+        h += "<p>השחזור יחול על האפליקציות שיש להן נתונים בקובץ.</p>";
+        h += '<button class="dg-b pri" type="button" data-dg="restore">שחזור מהקובץ הזה</button><button class="dg-b" type="button" data-dg="cancel">ביטול</button>';
+      }
     } else {
       h += '<p>בוחרים קובץ גיבוי שנשמר קודם. לפני השחזור תופיע בקשת אישור.</p><button class="dg-b" type="button" data-dg="pick">בחירת קובץ גיבוי</button>';
     }
@@ -202,7 +230,8 @@
     else if (a === "share") shareFile();
     else if (a === "pick") { MSG = ""; var f = OV.querySelector('[data-dg="file"]'); if (f) { f.value = ""; f.click(); } }
     else if (a === "cancel") { PENDING = null; MSG = ""; render(); }
-    else if (a === "restore") { if (arm(b, "restore", "לחצו שוב כדי לאשר את השחזור")) doRestore(); }
+    else if (a === "restore") { if (arm(b, "restore", "לחצו שוב כדי לאשר את השחזור")) doRestore("all"); }
+    else if (a === "restore-app") { if (arm(b, "restore-app", "לחצו שוב כדי לאשר את השחזור")) doRestore("app"); }
     else if (a === "undo") { if (arm(b, "undo", "לחצו שוב כדי לבטל את השחזור")) undoRestore(); }
     else if (a === "ask") { requestPersist().then(function (p) { msg(p ? "האחסון הקבוע אושר." : "הדפדפן עדיין לא אישר. הוא בודק שוב בכל בקשה, אז שווה לנסות שוב אחרי שימוש נוסף.", p ? "ok" : "warn"); fillAll(); }); }
   }

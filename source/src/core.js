@@ -65,22 +65,79 @@ function invNorm(p) {
 }
 
 /* ============ state ============ */
-var KEY = "mg1", ST;
+/* KEY in localStorage holds the working copy, with the last LS_CAP answers. The full history and a second copy are in
+   IndexedDB (store.js). Every save gets a new save id (sid), so the two copies can be compared at boot. */
+var KEY = "mg1", ST, LS_CAP = 5000;
+/* LS_VALID: localStorage held a valid state at boot. BOOT_SID: the save id it held. LS_GOOD: the last save id written
+   there. LS_FAILED: the latest write there failed. BOOT_REP: what ids.js changed at load. */
+var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
   return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {},
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
+    ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
 }
-function load() {
-  var raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { }
-  try { ST = JSON.parse(raw || "null"); } catch (e) { ST = null; }
-  if ((!ST || ST.v !== 1) && raw) { try { localStorage.setItem(KEY + "-bad-" + Date.now(), raw); } catch (e) { } }
-  if (!ST || ST.v !== 1) ST = fresh();
-  var f = fresh(); for (var k in f) if (!(k in ST)) ST[k] = f[k];
-  for (var s in f.set) if (!(s in ST.set)) ST.set[s] = f.set[s];
+/* fill fields that older versions did not have. ix and fixes are left out on purpose: a state without them predates
+   them, and ids.js reads that as "saved by v3.5 or earlier" */
+function normState(S) {
+  var f = fresh();
+  for (var k in f) if (!(k in S) && k !== "ix" && k !== "fixes") S[k] = f[k];
+  if (!S.set || typeof S.set !== "object") S.set = {};
+  for (var s in f.set) if (!(s in S.set)) S.set[s] = f.set[s];
+  if (!Array.isArray(S.log)) S.log = [];
+  return S;
 }
-var saveT = null;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { } }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsKeys() { var o = []; try { for (var i = 0; i < localStorage.length; i++) o.push(localStorage.key(i)); } catch (e) { } return o; }
+/* keep a damaged copy for inspection, at most the two newest */
+function keepBad(raw) {
+  try { localStorage.setItem(KEY + "-bad-" + Date.now(), raw); } catch (e) { }
+  lsKeys().filter(function (k) { return k && k.indexOf(KEY + "-bad-") === 0; }).sort().slice(0, -2).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
+}
+/* make room after a failed write: drop the copies this app keeps only for safety */
+function lsFree() {
+  var gone = 0;
+  lsKeys().forEach(function (k) { if (k && (k.indexOf(KEY + "-bad-") === 0 || k === KEY + "-pre-remap")) { try { localStorage.removeItem(k); gone++; } catch (e) { } } });
+  return gone > 0;
+}
+function lsWrite(k, v) {
+  try { localStorage.setItem(k, v); return true; } catch (e) { }
+  if (lsFree()) { try { localStorage.setItem(k, v); return true; } catch (e2) { } }
+  return false;
+}
+function adoptState(S) {
+  normState(S);
+  var rep = ixPrepare(S);
+  ST = S;
+  return rep;
+}
+function load() {
+  var raw = lsGet(KEY), S = null;
+  try { S = JSON.parse(raw || "null"); } catch (e) { S = null; }
+  LS_VALID = !!(S && typeof S === "object" && S.v === 1);
+  if (!LS_VALID && raw) keepBad(raw);
+  if (!LS_VALID) S = fresh();
+  BOOT_SID = LS_GOOD = LS_VALID ? (S.sid || null) : null;
+  BOOT_REP = adoptState(S);
+  /* answers that had to move to other positions: keep the state as it was, once, in case something went wrong */
+  if (raw && LS_VALID && (BOOT_REP.ix.moved || BOOT_REP.ix.lost)) lsWrite(KEY + "-pre-remap", raw);
+  BOOT_LOGN = ST.log.length;
+}
+/* the localStorage copy: everything, with only the last LS_CAP answers */
+function lsJSON(S) {
+  if (S.log.length <= LS_CAP) return JSON.stringify(S);
+  var o = {}; for (var k in S) o[k] = S[k];
+  o.log = S.log.slice(-LS_CAP);
+  return JSON.stringify(o);
+}
+function save() {
+  ST.sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  var ok = false;
+  try { ok = lsWrite(KEY, lsJSON(ST)); } catch (e) { ok = false; }
+  if (ok) { LS_GOOD = ST.sid; if (LS_FAILED) { LS_FAILED = false; saveWarn(); } }
+  else if (!LS_FAILED) { LS_FAILED = true; saveWarn(); }
+  mirrorSoon(!ok);
+}
 function touchDay() { var k = dayNum(); ST.days[k] = (ST.days[k] || 0) + 1; }
 var LAST_CP = null;
 function logAns(e) {
@@ -89,7 +146,6 @@ function logAns(e) {
   if (e.k === "p" || e.k === "r" || e.k === "s") { cp = calPts(e); e.cp = cp; if (RUN) RUN.cp = (RUN.cp || 0) + cp; }
   LAST_CP = cp;
   ST.log.push(e);
-  if (ST.log.length > 5000) ST.log.splice(0, ST.log.length - 5000);
   award(xpOf(e));
   touchDay(); save();
   return cp;

@@ -383,7 +383,7 @@ function sheetClick(e) {
     ST.set.loci = v.every(function (x) { return x; }) ? v : null; save(); AFTER = LOCI_AFTER; closeSheet(); return;
   }
   if (t.closest("[data-rconf]")) { ST = fresh(); gameInit(); save(); applyTheme(); AFTER = function () { render(); }; closeSheet(); return; }
-  if (t.closest("[data-iconf]")) { if (IMPORTED) { ST = IMPORTED; IMPORTED = null; var f2 = fresh(); for (var k in f2) if (!(k in ST)) ST[k] = f2[k]; for (var sk in f2.set) if (!(sk in ST.set)) ST.set[sk] = f2.set[sk]; gameInit(); save(); applyTheme(); } AFTER = function () { render(); }; closeSheet(); }
+  if (t.closest("[data-iconf]")) { if (IMPORTED) { adoptState(IMPORTED); IMPORTED = null; gameInit(); save(); applyTheme(); } AFTER = function () { render(); }; closeSheet(); }
 }
 var IMPORTED = null;
 function doExport() {
