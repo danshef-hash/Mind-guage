@@ -1,0 +1,34 @@
+# Runs on every push: checks the content, rebuilds the app from source/, makes sure the published
+# files match that build, and plays through the app in a headless browser (including offline).
+name: tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Content and logic checks
+        run: node source/tests/test_data.js
+      - name: Build from source
+        run: python source/build.py --no-icons
+      - name: Published files match the source
+        run: |
+          for f in index.html sw.js app.webmanifest manifest.webmanifest README.md; do
+            cmp "source/dist/$f" "$f" || { echo "::error::$f at the root is not the build of source/. Rebuild and copy."; exit 1; }
+          done
+      - name: Install browser
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Browser checks
+        run: python source/tests/test_browser.py source/dist

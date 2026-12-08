@@ -1,0 +1,392 @@
+/* ============ practice catalog & daily plan ============ */
+function catOK(arr) { var c = catsOn(); return function (i) { return c.indexOf(arr[i][0]) >= 0; }; }
+function nThink(t, n) { return pickFrom("th", THINK.length, n, function (i) { return THINK[i].t === t; }).map(function (i) { return { type: "think", i: i }; }); }
+var PR = {
+  range: { t: "טווחים של 90%", d: "גבול תחתון ועליון, כך שתהיו בטוחים ב-90%", ic: "range", sec: "cal", b: function () { return pickBank("r", 8).map(function (i) { return { type: "rng", i: i }; }); } },
+  levels: { t: "טווחים ברמות שונות", d: "טווחים של 50%, 80% ו-90%: כל רמה דורשת רוחב אחר", ic: "levels", sec: "cal", b: function () { var lv = shuffle([.5, .5, .5, .8, .8, .8, .9, .9, .9]); return pickBank("r", 9).map(function (i, k) { return { type: "rng", i: i, c: lv[k] }; }); } },
+  spies: { t: "חלוקת הסתברות", d: "מחלקים 100% בין חמישה מקטעים של תשובות אפשריות", ic: "spies", sec: "cal", b: function () { return pickBank("r", 6).map(function (i) { return { type: "spies", i: i }; }); } },
+  bin: { t: "נכון או לא, עם ביטחון", d: "טענה, תשובה, ואחוז ביטחון מ-50 עד 99", ic: "bin", sec: "cal", b: function () { return pickBank("b", 10).map(function (i) { return { type: "bin", i: i }; }); } },
+  per: { t: "תפיסה", d: "נקודות, קווים וזוויות: כיול בלי שום ידע", ic: "per", sec: "cal", b: function () { return shuffle(["dots", "lines", "angle", "lines", "dots", "angle"]).map(function (t) { return { type: t }; }); } },
+  time: { t: "תחושת זמן", d: "כמה זמן עבר? טווח של 90%", ic: "time", sec: "cal", b: function () { return [1, 2, 3, 4].map(function () { return { type: "time" }; }); } },
+  selfpred: { t: "ניבוי עצמי", d: "נבאו בכמה מתוך 5 טענות תצדקו", ic: "target", sec: "cal", b: function () { var s = [{ type: "selfpred" }]; pickBank("b", 5).forEach(function (i) { s.push({ type: "bin", i: i, sp: 1 }); }); s.push({ type: "selfres" }); return s; } },
+  srs: { t: "חזרה מרווחת", d: "עובדות שהפתיעו אתכם ומושגים מהשיעורים", ic: "srs", sec: "ltm", b: function () { return srsDue().slice(0, 20).map(function (id) { return { type: "srs", id: id }; }); } },
+  story: { t: "סיפור ופרטים", d: "קוראים סיפור קצר, ועונים אחרי הפסקה", ic: "story", sec: "ltm", b: function () { var s = pickFrom("st", STORIES.length, 1)[0]; return [{ type: "storyRead", s: s }, { type: "storyQ", s: s }]; } },
+  words: { t: "רשימת מילים", d: "9 עד 21 מילים לפי ההצלחה שלכם, עם ניבוי של כמה תזכרו", ic: "words", sec: "ltm", b: function () { return [{ type: "words" }]; } },
+  digits: { t: "טווח ספרות", d: "קדימה ובסדר הפוך, באורך שגדל", ic: "digits", sec: "stm", b: function () { return [{ type: "digits" }]; } },
+  chunk: { t: "מספרים ארוכים בגושים", d: "לזכור יותר ספרות בעזרת קיבוץ", ic: "chunk", sec: "stm", b: function () { return [{ type: "chunk" }]; } },
+  grid: { t: "רצף מיקומים", d: "משבצות נדלקות, ואתם חוזרים על הסדר", ic: "grid", sec: "stm", b: function () { return [{ type: "grid" }]; } },
+  palace: { t: "ארמון זיכרון", d: "10 פריטים לאורך מסלול בבית", ic: "palace", sec: "tech", b: function () { return [{ type: "palace" }]; } },
+  pegs: { t: "שיטת היתדות", d: "תמונה קבועה לכל מספר מ-1 עד 10", ic: "pegs", sec: "tech", b: function () { return [{ type: "pegs" }]; } },
+  names: { t: "אנשים ופרטים", d: "שם, מקצוע ועיר של חמישה אנשים", ic: "names", sec: "tech", b: function () { return [{ type: "names" }]; } },
+  prob: { t: "הסתברות", d: "שיעור בסיס, צירוף, תוחלת ו״לפחות פעם אחת״", ic: "prob", sec: "think", b: function () { return nThink("prob", 6); } },
+  trap: { t: "מלכודות אינטואיציה", d: "שאלות שהתשובה המהירה בהן שגויה, עם ביטחון", ic: "trap", sec: "think", b: function () { return nThink("trap", 6); } },
+  bias: { t: "זיהוי הטיות", d: "מצבים מהחיים: איזו הטיה פועלת כאן?", ic: "bias", sec: "think", b: function () { return nThink("bias", 6); } },
+  cause: { t: "סיבה ומקרה", d: "מתאם, גורם שלישי, רגרסיה וניסויים", ic: "cause", sec: "think", b: function () { return nThink("cause", 6); } },
+  bayes: { t: "עדכון אמונה", d: "שיעור בסיס ועוד ראיה חדשה: מה הסיכוי עכשיו?", ic: "bayes", sec: "think", b: function () { return [1, 2, 3, 4, 5].map(function () { return { type: "bayes" }; }); } },
+  fermi: { t: "הערכות פרמי", d: "טווח מהבטן, פירוק לחלקים, וטווח שני", ic: "fermi", sec: "think", b: function () { return pickFrom("f", FERMI.length, 3).map(function (i) { return { type: "fermi", i: i }; }); } }
+};
+function startPractice(key) {
+  var P = PR[key]; if (!P) return;
+  var steps = P.b();
+  if (!steps.length) { toastSheet("אין כרטיסים לחזרה היום", "כרטיסים נוספים כשעובדה מפתיעה אתכם בתרגול הכיול, וכשעונים על שאלות בשיעורים. הם חוזרים במרווחים הולכים וגדלים."); return; }
+  function again() { return { title: P.t, steps: P.b(), kind: "practice", again: again }; }
+  startRun({ title: P.t, steps: steps, kind: "practice", again: key === "srs" ? null : again });
+}
+var DRILLS = ["words", "digits", "story", "grid", "names", "pegs", "palace", "chunk"];
+var DRILL_NAMES = { words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "גושים" };
+function todayDrill() { return DRILLS[dayNum() % DRILLS.length]; }
+function pairsReady() { return ST.pending && Date.now() - ST.pending.t >= 6 * 3600000; }
+function buildDaily() {
+  var steps = [], d = dayNum(), drill = todayDrill(), story = null;
+  if (pairsReady()) steps.push({ type: "pairsRecall" });
+  if (drill === "story") { story = pickFrom("st", STORIES.length, 1)[0]; steps.push({ type: "storyRead", s: story, later: true }); }
+  /* the recipe follows what the app learned (learn.js): focus on the biggest calibration gap, and the session length */
+  var plan = dailyPlan(), r = pickBank("r", plan.nr), b = pickBank("b", plan.nb);
+  var RS = r.map(function (ri, k) {
+    var c = plan.lv[k];
+    if (c != null) return c === .9 ? { type: "rng", i: ri } : { type: "rng", i: ri, c: c };
+    return d % 3 === 2 ? { type: "spies", i: ri } : d % 3 === 1 ? { type: "rng", i: ri, c: pick([.5, .8]) } : { type: "rng", i: ri };
+  }), BS = b.map(function (bi) { return { type: "bin", i: bi }; }), K = [];
+  while (RS.length || BS.length) { if (RS.length) K.push(RS.shift()); if (BS.length) K.push(BS.shift()); }
+  K.splice(Math.min(2, K.length), 0, { type: pick(["dots", "lines", "angle", "time"]) });
+  K.forEach(function (s) { steps.push(s); });
+  if (drill !== "story") steps.push(drill === "digits" ? { type: "digits", mode: d % 2 ? "b" : "f" } : { type: drill });
+  var th = [];
+  if (d % 3 === 0) th.push({ type: "fermi", i: pickFrom("f", FERMI.length, 1)[0] });
+  else if (d % 3 === 1) th.push({ type: "bayes" });
+  else th.push(nThink(pickThinkType(["prob", "bias", "cause"]), 1)[0]);
+  th.push(nThink("trap", 1)[0]);
+  if (plan.think > 2) th.push(nThink(pickThinkType(["prob", "bias", "cause"]), 1)[0]);
+  th.slice(0, plan.think).forEach(function (s) { steps.push(s); });
+  if (story != null) steps.push({ type: "storyQ", s: story });
+  srsDue().slice(0, plan.srs).forEach(function (id) { steps.push({ type: "srs", id: id }); });
+  if (!ST.pending || steps[0].type === "pairsRecall") steps.push({ type: "pairsLearn" });
+  return { title: "אימון יומי", steps: steps, kind: "daily" };
+}
+
+/* ============ tabs ============ */
+var TAB = "today", VIEWS = {};
+function setTab(t) { TAB = t; render(); window.scrollTo(0, 0); }
+function render() {
+  $("#view").innerHTML = VIEWS[TAB]();
+  $$(".nav button").forEach(function (b) { if (b.dataset.tab === TAB) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  var n = $(".needle"); if (n) requestAnimationFrame(function () { requestAnimationFrame(function () { n.style.transform = "rotate(" + n.dataset.deg + "deg)"; }); });
+}
+function dateLine() { var d = new Date(); return HEB_DAYS_L[d.getDay()] + ", " + d.getDate() + " " + HEB_MONTHS[d.getMonth()]; }
+function topBar() { return '<header class="top">' + MARK + '<div><h1>Mind Gauge</h1><div class="sub">' + dateLine() + '</div></div><span class="sp"></span><button class="icon-btn" type="button" data-a="settings" aria-label="הגדרות">' + ic("gear") + "</button></header>"; }
+function signed(v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)); }
+function figsRow(o) {
+  return '<div class="figs"><div><b>' + (o.n90 ? pct(o.rate) : "—") + '</b><span>פגיעה בטווחי 90%</span></div><div><b>' + (o.np ? "<bdi>" + pct(o.meanP) + "</bdi>" : "—") + '</b><span>ביטחון ממוצע</span></div><div><b>' + (o.np ? pct(o.acc) : "—") + "</b><span>דיוק בפועל</span></div></div>";
+}
+function row(a, v, icon, title, desc, meta, extra) {
+  return '<button class="row" type="button" data-a="' + a + '" data-v="' + (v || "") + '"><span class="ic">' + ic(icon) + '</span><span class="tx"><b>' + title + "</b>" + (desc ? "<span>" + desc + "</span>" : "") + "</span>" + (meta ? '<span class="meta">' + meta + "</span>" : "") + (extra || ic("chev", "chev")) + "</button>";
+}
+function lessonRows(sec) {
+  return '<div class="rows">' + LESSONS.filter(function (l) { return l.sec === sec; }).map(function (l) {
+    var done = ST.lessons[l.id];
+    return row("lesson", l.id, "lesson", esc(l.t), esc(l.s) + " (" + l.m + " דק׳)", "", done ? ic("check", "tick") : '<span class="ring" aria-label="עוד לא נקרא"></span>');
+  }).join("") + "</div>";
+}
+function nextLesson() { for (var i = 0; i < LESSONS.length; i++) if (!ST.lessons[LESSONS[i].id]) return LESSONS[i]; return null; }
+
+VIEWS.today = function () {
+  var o = calc(ST.log), vd = verdict(o.oc), enough = o.n >= 10, oc = enough ? o.oc : null;
+  var h = topBar() + levelStrip();
+  h += '<section class="hero" aria-label="מד הביטחון">' + gaugeSVG(oc) + '<div class="read">' +
+    (oc != null ? '<div class="big ltr">' + signed(oc) + '</div><div class="lbl">' + (Math.abs(oc) <= 5 ? "נקודות מהכיול המושלם" : oc > 0 ? "נקודות ביטחון יתר" : "נקודות ביטחון חסר") + '</div><span class="verdict ' + vd.c + '">' + vd.t + "</span>"
+      : '<div class="big" style="font-size:26px">המד מתכייל</div><div class="lbl">' + (o.n ? "עוד " + (10 - o.n) + " תשובות והמחוג יראה איפה אתם" : "אחרי 10 תשובות המחוג יראה אם יש לכם ביטחון יתר או חסר") + "</div>") +
+    "</div>" + figsRow(o) + "</section>";
+  var doneToday = ST.daily[dayNum()], due = srsDue().length, drill = todayDrill();
+  var plan = dailyPlan();
+  var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], ["per", "תפיסה"], [drill === "story" ? "story" : PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
+  if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
+  if (due) parts.push(["srs", Math.min(due, plan.srs) + " כרטיסי חזרה"]);
+  h += '<section class="plate"><h3>האימון היומי</h3><p>כ-' + plan.min + ' דקות. כיול, זיכרון וחשיבה, מעורבבים, כי שזירה עובדת טוב יותר מתרגול חסום.</p>' +
+    (plan.B.focus ? '<p class="focus-line">' + ic("target") + "<span><b>בדגש היום:</b> " + focusText(plan.B) + "</span></p>" : "") +
+    (doneToday ? '<div class="done-note">' + ic("check") + "האימון של היום הושלם</div>" : "") +
+    '<div class="parts">' + parts.map(function (p) { return "<span>" + ic(p[0]) + p[1] + "</span>"; }).join("") + "</div>" +
+    '<button class="btn wide" type="button" data-a="daily">' + ic("play") + (doneToday ? "עוד אימון" : "להתחיל") + "</button>" +
+    '<button class="btn ghost wide quickbtn" type="button" data-a="quick">' + ic("quick") + "אימון מהיר: 4 שאלות, כ-3 דקות</button></section>";
+  var sk = streak(), t = dayNum(), days = "";
+  for (var i = 6; i >= 0; i--) { var dn = t - i, dd = new Date(dn * 86400000); days += '<i class="' + (ST.days[dn] ? "on" : "") + (i === 0 && !ST.days[dn] ? " now" : "") + '">' + HEB_DAYS[dd.getUTCDay()] + "</i>"; }
+  h += '<div class="streak"><div><b>' + sk + "</b><small>" + (sk === 1 ? "יום ברצף" : "ימים ברצף") + '</small></div><div class="d" style="direction:ltr">' + days + "</div></div>";
+  h += '<h2 class="sec">להמשיך</h2><div class="rows">';
+  var pd = predsDue().length; if (pd) h += row("journal", "", "journal", "תחזיות שמחכות להכרעה", "הגיע הזמן לבדוק מה קרה בפועל", "", '<span class="badge">' + pd + "</span>");
+  if (!ST.lessons.c1) h += row("lesson", "c1", "lesson", "מתחילים כאן: מה זה כיול?", "למה זה לא מבחן ידע, ולמה זה חשוב", "");
+  h += row("prac", "srs", "srs", "חזרה מרווחת", due ? "כרטיסים שמחכים לשליפה היום" : "אין כרטיסים לחזרה היום", "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev"));
+  var nl = nextLesson(); if (nl && nl.id !== "c1") h += row("lesson", nl.id, "lesson", "השיעור הבא: " + esc(nl.t), esc(SECS[nl.sec]) + ", " + nl.m + " דקות", "");
+  h += row("tab", "prog", "prog", "התקדמות ותובנות", "גרף הכיול, נושאים ומגמות", "");
+  h += "</div>";
+  return h;
+};
+VIEWS.cal = function () {
+  var o = calc(ST.log.filter(function (e) { return e.s !== "think"; })), cats = catsOn();
+  var h = topBar() + '<h2 class="page-h">כיול</h2><p class="page-p">לדעת כמה אתם יודעים. התרגולים כאן בודקים את ההתאמה בין הביטחון שלכם לבין המציאות, לא את כמות הידע. גם ״אין לי מושג״ יכול להיות תשובה מכוילת.</p>';
+  h += '<div class="hero" style="padding:4px 14px 14px">' + figsRow(o).replace('class="figs"', 'class="figs" style="border-top:0"') + "</div>";
+  h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["range", "bin", "levels", "spies", "per", "time", "selfpred"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") + "</div>";
+  var openP = (ST.preds || []).filter(function (p) { return p.res == null; }).length, openT = (ST.plans || []).filter(function (p) { return p.act == null; }).length;
+  h += '<h2 class="sec">מהחיים ועם חברים</h2><div class="rows">' + row("journal", "", "journal", "יומן התחזיות שלי", "תחזיות על החיים, לפי תחום, עם אחוז. כשמכריעים, הן נכנסות לגרף הכיול", openP ? openP + " פתוחות" : "") +
+    row("plan", "", "time", "הערכות זמן למשימות", "טווח של 80% לפני שמתחילים, והזמן האמיתי בסוף", openT ? openT + " פתוחות" : "") +
+    row("duel", "", "duel", "דו־קרב כיול לשניים", "שני שחקנים, טלפון אחד, חמש שאלות טווח", "") + "</div>";
+  h += '<h2 class="sec">נושאים לשאלות הידע</h2><div class="chips" role="group" aria-label="נושאים">' + Object.keys(CATS).map(function (k) { return '<button class="chip" type="button" data-a="cat" data-v="' + k + '" aria-pressed="' + (cats.indexOf(k) >= 0) + '">' + esc(CATS[k]) + "</button>"; }).join("") +
+    '</div><p class="note">' + RANGE.length + " שאלות טווח ו-" + BIN.length + " טענות במאגר. שאלה לא חוזרת עד שעברתם על כל המאגר בנושאים שבחרתם. שאלות התפיסה והזמן לא תלויות בנושא.</p>";
+  var dm = ST.set.diff || "auto", lvB = (ST.adapt && ST.adapt.b) || 2;
+  h += '<h2 class="sec">רמת הקושי</h2><div class="chips" role="radiogroup" aria-label="רמת הקושי">' + [["auto", "מותאם אישית"], ["mix", "מעורב"], ["easy", "קל"], ["hard", "קשה"]].map(function (x) { return '<button class="chip" type="button" role="radio" data-a="diff" data-v="' + x[0] + '" aria-checked="' + (dm === x[0]) + '" aria-pressed="' + (dm === x[0]) + '">' + x[1] + "</button>"; }).join("") +
+    '</div><p class="note">' + (dm === "auto" ? "בכל נושא בנפרד, ובטווחים וגם בטענות, הקושי זז לפי התשובות שלכם, כדי שתצדקו בערך ב-70% מהמקרים. כך יש מקום לכל רמות הביטחון. את הרמה בכל נושא אפשר לראות ולתקן ב<button class=\"link inl\" type=\"button\" data-a=\"learn\">מה האפליקציה למדה עליכם</button>." : dm === "mix" ? "שליש קלות, שליש בינוניות ושליש קשות. זה המצב הטוב ביותר כדי לראות את אפקט ״קשה–קל״ בגרף ההתקדמות." : "כל השאלות יגיעו מהרמה הזו, כל עוד יש כאלה שעוד לא ראיתם.") + "</p>";
+  h += '<h2 class="sec">שיעורים</h2>' + lessonRows("cal");
+  return h;
+};
+VIEWS.mem = function () {
+  var due = srsDue().length, f = memRec("dsf"), b = memRec("dsb"), g = memRec("grid"), c = memRec("chunk");
+  var h = topBar() + '<h2 class="page-h">זיכרון</h2><p class="page-p">שיפור כללי של קידוד ושליפה, בשיטות שנבדקו במחקר. בלי הבטחות לקסמים: מה שמשתפר הוא האסטרטגיה, והיא עוברת איתכם לכל מקום.</p>';
+  h += '<h2 class="sec">לטווח ארוך</h2><div class="rows">' + row("prac", "srs", "srs", PR.srs.t, PR.srs.d, "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev")) + row("prac", "story", "story", PR.story.t, PR.story.d, "") + row("prac", "words", "words", PR.words.t, PR.words.d, "") + "</div>";
+  h += '<p class="note">' + (ST.pending ? (pairsReady() ? "זוגות המילים מהאימון הקודם מחכים לשליפה באימון היומי." : "זוגות המילים שלכם יחכו לשליפה באימון היומי הבא, אחרי 6 שעות לפחות.") : "בסוף כל אימון יומי תקבלו זוגות מילים לשלוף באימון הבא.") + "</p>";
+  h += '<h2 class="sec">זיכרון עבודה</h2><div class="rows">' + row("prac", "digits", "digits", PR.digits.t, PR.digits.d, f.best || b.best ? "שיא " + (f.best || "—") + " / " + (b.best || "—") : "") + row("prac", "chunk", "chunk", PR.chunk.t, PR.chunk.d, c.best ? "שיא " + c.best : "") + row("prac", "grid", "grid", PR.grid.t, PR.grid.d, g.best ? "שיא " + g.best : "") + "</div>";
+  h += '<h2 class="sec">טכניקות</h2><div class="rows">' + ["palace", "pegs", "names"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") + "</div>";
+  h += '<h2 class="sec">שיעורים: זיכרון לטווח ארוך</h2>' + lessonRows("ltm") + '<h2 class="sec">שיעורים: זיכרון לטווח קצר וטכניקות</h2>' + lessonRows("stm");
+  return h;
+};
+VIEWS.think = function () {
+  var h = topBar() + '<h2 class="page-h">חשיבה</h2><p class="page-p">הסתברות, מלכודות של האינטואיציה, הטיות, וסיבה מול מקרה. בכל שאלה יש רמז לפני התשובה והסבר אחריה.</p>';
+  h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["trap", "prob", "bayes", "bias", "cause", "fermi"].map(function (k) { var r = ST.think[k]; return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, r && r.n ? pct(r.ok / r.n) : ""); }).join("") + "</div>";
+  h += '<h2 class="sec">שיעורים</h2>' + lessonRows("think");
+  return h;
+};
+VIEWS.prog = function () {
+  var all = ST.log.filter(function (e) { return e.s !== "think"; }), o = calc(all);
+  var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + achCard() + weekCard() +
+    '<div class="rows" style="margin-bottom:14px">' + row("learn", "", "target", "מה האפליקציה למדה עליכם", "רמה לפי נושא, הדגש באימון, תחומי עניין ואורך אימון. אפשר לתקן ולאפס", "") + "</div>";
+  h += '<div class="card"><h3>גרף הכיול שלכם</h3><p class="cap">כל נקודה היא רמת ביטחון שבחרתם. נקודה מתחת לקו האלכסוני: צדקתם פחות ממה שהצהרתם. הקו האנכי סביב כל נקודה הוא טווח אי־הוודאות שלה: עם מעט תשובות הוא ארוך, כי מזל לבד יכול להזיז את הנקודה. נקודה חלולה: פחות מ-10 תשובות. הקישו על נקודה לפרטים.</p>' +
+    (o.np >= 3 ? '<div class="chart">' + calChartSVG(o) + '</div><button class="link" type="button" data-a="tbl">להציג כטבלה</button><div data-tbl hidden><table class="tbl"><thead><tr><th>ביטחון</th><th>תשובות</th><th>צדקתם</th><th>טווח סביר</th></tr></thead><tbody>' +
+      o.bins.map(function (b) { return "<tr><td>" + b.lab + "</td><td>" + b.n + "</td><td>" + (b.n ? pct(b.acc) : "—") + "</td><td>" + (b.n ? "<bdi>" + pct(b.lo) + "–" + pct(b.hi) + "</bdi>" : "—") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+      : '<div class="empty">ענו על כמה שאלות ״נכון או לא״ והגרף יופיע כאן.</div>') + "</div>";
+  h += discCard(o) + diffCard() + levelsCard(o) + spiesCard();
+  h += '<div class="card"><h3>המספרים</h3><p class="cap">ביטחון יתר כולל: ההפרש בין הביטחון שהצהרתם לבין מה שקרה, בנקודות אחוז. היעד: קרוב ל-0.</p><div class="kv">' +
+    "<div><b class='ltr'>" + (o.oc != null ? signed(o.oc) : "—") + "</b><span>ביטחון יתר כולל</span></div>" +
+    "<div><b>" + (o.n90 ? pct(o.rate) : "—") + "</b><span>פגיעה בטווחי 90% (" + o.n90 + ")</span></div>" +
+    "<div><b class='ltr'>" + (o.np ? o.brier.toFixed(3) : "—") + "</b><span>ציון Brier (נמוך = טוב)</span></div>" +
+    "<div><b class='ltr'>" + (o.np ? signed(o.skill * 100) + "%" : "—") + "</b><span>מדד מיומנות מול ״תמיד 50%״</span></div></div></div>";
+  var rows = Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }).concat([["per", "תפיסה"], ["time", "תחושת זמן"], ["fermi", "הערכות פרמי"], ["own", "תחזיות אישיות"], ["plan", "הערכות זמן למשימות"]]).map(function (c) {
+    var x = calc(ST.log.filter(function (e) { return e.s === c[0]; }));
+    var tip = "<b>" + c[1] + "</b>" + (x.nr ? "טווחים: " + pct(x.rateAll) + " בפנים (" + x.nr + "), יעד " + pct(x.target) : "") + (x.nr && x.np ? "<br>" : "") + (x.np ? "ביטחון " + pct(x.meanP) + ", דיוק " + pct(x.acc) + " (" + x.np + ")" : "");
+    return { lab: c[1], v: x.n >= 4 ? x.oc : null, tip: tip };
+  });
+  h += '<div class="card"><h3>לפי נושא</h3><p class="cap">ימינה מהקו: ביטחון יתר. שמאלה: ביטחון חסר. מופיע אחרי 4 תשובות לפחות בנושא.</p><div class="chart">' + divBarsSVG(rows) + "</div></div>";
+  var ses = ST.sessions.slice(-20);
+  h += '<div class="card"><h3>מגמה לאורך האימונים</h3><p class="cap">מד הביטחון בכל אימון. הרצועה הירקרקה היא אזור הכיול (±5).</p>' +
+    (ses.length >= 2 ? '<div class="chart">' + trendSVG(ses.map(function (s) { var d = new Date(s.t); return { v: s.oc, d: d.getDate() + "." + (d.getMonth() + 1) }; })) + "</div>" : '<div class="empty">המגמה תופיע אחרי שני אימונים לפחות.</div>') + "</div>";
+  h += '<div class="card"><h3>תובנות</h3><ul class="ins">' + insights(6).map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ul></div>";
+  var f = memRec("dsf"), b = memRec("dsb"), g = memRec("grid"), c = memRec("chunk");
+  function avgOf(key) { var a = memList(key).slice(-10); return a.length ? pct(sum(a.map(function (x) { return x.g; })) / sum(a.map(function (x) { return x.n || 12; }))) : "—"; }
+  var mw = ST.meta.filter(function (m) { return m.k === "words"; }).slice(-10);
+  function wordsKV(mw) {
+    if (!mw.length) return "<div><b>—</b><span>מילים שנזכרתם</span></div>";
+    var ns = mw.map(function (m) { return m.n || 12; }), same = ns.every(function (n) { return n === ns[0]; }), avp = trimz(mean(mw.map(function (m) { return m.p; })).toFixed(1));
+    if (same) return "<div><b>" + trimz(mean(mw.map(function (m) { return m.g; })).toFixed(1)) + "</b><span>מילים שנזכרתם (מתוך " + ns[0] + "), ניבאתם " + avp + "</span></div>";
+    return "<div><b>" + pct(sum(mw.map(function (m) { return m.g; })) / sum(ns)) + "</b><span>מהמילים שנזכרתם (רשימות של " + Math.min.apply(null, ns) + " עד " + Math.max.apply(null, ns) + ")</span></div>";
+  }
+  h += '<div class="card"><h3>זיכרון</h3><p class="cap">שיאים, וממוצע של עשרת התרגולים האחרונים.</p><div class="kv">' +
+    "<div><b>" + (f.best || "—") + "</b><span>טווח ספרות קדימה</span></div><div><b>" + (b.best || "—") + "</b><span>טווח ספרות בסדר הפוך</span></div>" +
+    "<div><b>" + (c.best || "—") + "</b><span>ספרות במספר ארוך</span></div><div><b>" + (g.best || "—") + "</b><span>רצף מיקומים</span></div>" +
+    wordsKV(mw) +
+    "<div><b>" + avgOf("pairs") + "</b><span>זוגות שנשמרו לאימון הבא</span></div>" +
+    "<div><b>" + avgOf("story") + "</b><span>פרטים מסיפורים</span></div><div><b>" + avgOf("names") + "</b><span>אנשים ופרטים</span></div>" +
+    "<div><b>" + avgOf("palace") + "</b><span>ארמון זיכרון</span></div><div><b>" + avgOf("pegs") + "</b><span>יתדות</span></div></div></div>";
+  var th = Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return { lab: TTYPES[k], v: r && r.n ? r.ok / r.n : null, tip: "<b>" + TTYPES[k] + "</b>" + (r && r.n ? r.ok + " נכונות מתוך " + r.n : "") }; });
+  var tr = ST.log.filter(function (e) { return e.k === "p" && e.s === "think"; }), dz = tr.filter(function (e) { return !e.ok && e.p >= .85; }).length;
+  var fe = ST.fermi;
+  h += '<div class="card"><h3>חשיבה</h3><p class="cap">אחוז התשובות הנכונות לפי סוג שאלה.</p><div class="chart">' + hbarsSVG(th) + '</div><div class="kv" style="margin-top:12px">' +
+    "<div><b>" + dz + "</b><span>״אזור מסוכן״: בטוחים מאוד וטעיתם, במלכודות</span></div>" +
+    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>";
+  var t = dayNum(), start = t - 55 - ((new Date(t * 86400000).getUTCDay() + 1) % 7), cols = "";
+  for (var w = 0; w < 8; w++) { cols += '<div class="col">'; for (var d = 0; d < 7; d++) { var dn = start + w * 7 + d, n = ST.days[dn] || 0, lv = dn > t ? "fut" : n === 0 ? "" : n < 6 ? "l1" : n < 15 ? "l2" : n < 30 ? "l3" : "l4"; cols += '<i class="' + lv + '" title="' + dayKey(dn) + ": " + n + '"></i>'; } cols += "</div>"; }
+  h += '<div class="card"><h3>הרגלים</h3><p class="cap">שמונה השבועות האחרונים. כל משבצת היא יום. ככל שהמשבצת בהירה יותר, תרגלתם יותר.</p><div class="heat">' + cols + '</div><div class="legend-s">פחות <i style="background:var(--well)"></i><i style="background:var(--heat1)"></i><i style="background:var(--heat2)"></i><i style="background:var(--brass-d)"></i><i style="background:var(--brass)"></i> יותר</div></div>';
+  h += '<div class="card"><h3>הנתונים שלכם</h3><p class="cap">הכול נשמר בדפדפן במכשיר הזה בלבד, בלי שרת ובלי חשבון. אפשר לייצא גיבוי ולייבא אותו במכשיר אחר.</p><div class="btn-row"><button class="btn soft" type="button" data-a="export">' + ic("down") + 'ייצוא</button><button class="btn soft" type="button" data-a="import">' + ic("up") + 'ייבוא</button></div><div class="btn-row"><button class="btn ghost danger" type="button" data-a="reset">' + ic("trash") + "איפוס כל הנתונים</button></div></div>";
+  return h;
+};
+
+function discCard(o) {
+  if (o.np < 20 || o.slope == null) return '<div class="card"><h3>כיול מול הבחנה</h3><p class="cap">שתי מיומנויות שונות. <b>כיול</b>: האם הביטחון תואם את המציאות. <b>הבחנה</b>: האם הביטחון גבוה יותר כשאתם צודקים מאשר כשאתם טועים. מי שעונה תמיד 50% יכול להיות מכויל בלי שום הבחנה.</p><div class="empty">יופיע אחרי 20 תשובות של ״נכון או לא״, עם לפחות טעות אחת.</div></div>';
+  var sl = Math.round(o.slope * 100);
+  return '<div class="card"><h3>כיול מול הבחנה</h3><p class="cap">שתי מיומנויות שונות. <b>כיול</b>: האם הביטחון תואם את המציאות. <b>הבחנה</b>: האם הביטחון גבוה יותר כשאתם צודקים מאשר כשאתם טועים. מי שעונה תמיד 50% יכול להיות מכויל בלי שום הבחנה.</p><div class="kv">' +
+    "<div><b class='ltr'>" + signed(sl) + "</b><span>פער ההבחנה, בנקודות אחוז (״השיפוע של ייטס״). גבוה = טוב</span></div>" +
+    "<div><b class='ltr'>" + o.brier.toFixed(3) + "</b><span>ציון Brier הכולל. נמוך = טוב</span></div>" +
+    "<div><b>" + pct(o.pRight) + "</b><span>ביטחון ממוצע כשצדקתם (" + o.nRight + ")</span></div>" +
+    "<div><b>" + pct(o.pWrong) + "</b><span>ביטחון ממוצע כשטעיתם (" + o.nWrong + ")</span></div>" +
+    "<div><b class='ltr'>" + o.rel.toFixed(3) + "</b><span>רכיב הכיול בציון Brier. נמוך = טוב</span></div>" +
+    "<div><b class='ltr'>" + o.res.toFixed(3) + "</b><span>רכיב ההבחנה (רזולוציה) בציון Brier. גבוה = טוב</span></div></div>" +
+    '<p class="note">פירוק מרפי: ציון Brier שווה בקירוב לרכיב הכיול, פחות רכיב ההבחנה, ועוד אי־הוודאות של השאלות עצמן (<bdi>' + o.unc.toFixed(3) + "</bdi>). " +
+    (sl < 4 ? "כרגע הביטחון שלכם כמעט לא משתנה בין תשובות נכונות לשגויות. זה המקום לשפר: לשאול ״מה בדיוק אני יודע כאן?״ לפני שבוחרים אחוז." : sl < 10 ? "יש הבחנה, אבל היא עדיין קטנה. נסו להשתמש בכל הסקאלה: 50% כשבאמת אין לכם מושג, ו-90% ומעלה רק כשאתם באמת יודעים." : "יש לכם הבחנה טובה: הביטחון שלכם עולה כשאתם באמת יודעים.") + "</p></div>";
+}
+function diffCard() {
+  var d = diffStats(ST.log), any = [1, 2, 3].some(function (k) { return d.b[k].n >= 5; });
+  var cap = '<p class="cap">אפקט ״קשה–קל״: אצל רוב האנשים, בשאלות קשות הביטחון גבוה מהדיוק, ובשאלות קלות הוא דווקא נמוך ממנו. לכל טענה במאגר נקבעה רמת קושי מראש.</p>';
+  if (!any) return '<div class="card"><h3>לפי רמת קושי</h3>' + cap + '<div class="empty">יופיע אחרי 5 טענות לפחות באחת הרמות.</div></div>';
+  var rows = [1, 2, 3].map(function (k) { var x = d.b[k]; return { lab: DIFF_LAB[k], n: x.n >= 5 ? x.n : 0, conf: x.meanP, acc: x.acc }; });
+  var rr = [1, 2, 3].map(function (k) { var x = d.r[k]; return "<div><b>" + (x.n >= 3 ? pct(x.rate) : "—") + "</b><span>פגיעה בטווחים בשאלות " + DIFF_LAB[k] + (x.n >= 3 ? " (" + x.n + "), יעד " + pct(x.target) : "") + "</span></div>"; }).join("");
+  return '<div class="card"><h3>לפי רמת קושי</h3>' + cap + '<div class="chart">' + dumbbellSVG(rows) + '</div><div class="lgd"><span><i class="dot fill"></i>ביטחון ממוצע</span><span><i class="dot hollow"></i>דיוק בפועל</span><span><i class="ln over"></i>ביטחון יתר</span><span><i class="ln under"></i>ביטחון חסר</span></div><div class="kv" style="margin-top:12px">' + rr + "</div></div>";
+}
+function levelsCard(o) {
+  var L = o.lv || {}, rows = [50, 80, 90].map(function (c) { var x = L[c] || { n: 0 }; return { c: c, n: x.n, rate: x.rate, lo: x.ci ? x.ci[0] : 0, hi: x.ci ? x.ci[1] : 1 }; });
+  var any = rows.some(function (r) { return r.n && r.c !== 90; });
+  return '<div class="card"><h3>טווחים לפי רמת ביטחון</h3><p class="cap">בכל רמה, התשובה אמורה ליפול בתוך הטווח בדיוק באחוז של הרמה. הקו הירקרק הוא היעד, הנקודה היא הפגיעה שלכם, והקו הדק סביבה הוא טווח אי־הוודאות.</p>' +
+    '<div class="chart">' + levelsSVG(rows) + "</div>" + (any ? "" : '<p class="note">את טווחי ה-50% וה-80% מתרגלים ב״טווחים ברמות שונות״ בלשונית כיול, ולפעמים גם באימון היומי.</p>') + "</div>";
+}
+function spiesCard() {
+  var S = ST.log.filter(function (e) { return e.k === "s" && e.ps; });
+  var cap = '<p class="cap">בחלוקת הסתברות אתם נותנים אחוז לכל מקטע. כאן בודקים אם האחוזים האלה מכוילים: כשנתתם למקטע בערך 30%, האם התשובה הייתה בו בערך ב-30% מהפעמים?</p>';
+  if (S.length < 3) return '<div class="card"><h3>חלוקת הסתברות</h3>' + cap + '<div class="empty">יופיע אחרי 3 שאלות של ״חלוקת הסתברות״.</div></div>';
+  var B = [[0, .125, "0–10%"], [.125, .325, "15–30%"], [.325, .575, "35–55%"], [.575, 1.01, "60% ומעלה"]].map(function (b) {
+    var ps = [], hit = 0; S.forEach(function (e) { e.ps.forEach(function (p, k) { if (p >= b[0] && p < b[1]) { ps.push(p); if (k === e.j) hit++; } }); });
+    return { lab: b[2], n: ps.length, p: ps.length ? mean(ps) : null, f: ps.length ? hit / ps.length : null };
+  });
+  var pj = mean(S.map(function (e) { return e.ps[e.j]; })), topOk = mean(S.map(function (e) { var m = Math.max.apply(null, e.ps); return e.ps[e.j] === m ? 1 : 0; })), topP = mean(S.map(function (e) { return Math.max.apply(null, e.ps); }));
+  return '<div class="card"><h3>חלוקת הסתברות</h3>' + cap + '<div class="kv"><div><b>' + pct(pj) + '</b><span>ממוצע האחוז שנתתם למקטע הנכון (' + S.length + ")</span></div><div><b><bdi>" + pct(topOk) + "</bdi></b><span>המקטע שקיבל הכי הרבה היה הנכון. נתתם לו בממוצע <bdi>" + pct(topP) + "</bdi></span></div></div>" +
+    '<table class="tbl" style="margin-top:12px"><thead><tr><th>אחוז שנתתם למקטע</th><th>כמה פעמים</th><th>התשובה הייתה בו</th></tr></thead><tbody>' + B.map(function (b) { return "<tr><td><bdi>" + b.lab + "</bdi></td><td>" + b.n + "</td><td>" + (b.n ? pct(b.f) + " (ממוצע שנתתם: " + pct(b.p) + ")" : "—") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+}
+
+/* ============ lesson reader ============ */
+var CUR_LESSON = null;
+function lessonDone() { if (!ST.lessons[CUR_LESSON.id]) { ST.lessons[CUR_LESSON.id] = Date.now(); award(40); setTimeout(checkAch, 500); } }
+function openLesson(id) {
+  var L = lessonById(id); if (!L) return; CUR_LESSON = L;
+  var sec = LESSONS.filter(function (x) { return x.sec === L.sec; }), idx = sec.indexOf(L), nxt = sec[idx + 1];
+  var h = '<div class="ls-top"><small>' + esc(SECS[L.sec]) + ", שיעור " + (idx + 1) + " מתוך " + sec.length + "</small><h1>" + esc(L.t) + "</h1><p>" + esc(L.s) + ". כ-" + L.m + " דקות קריאה.</p></div>";
+  L.b.forEach(function (b, i) {
+    var t = b[0];
+    if (t === "p") h += '<p class="ls-p">' + b[1] + "</p>";
+    else if (t === "h") h += '<h2 class="ls-h">' + b[1] + "</h2>";
+    else if (t === "ex") h += '<div class="ls-ex"><h4>' + b[1] + "</h4>" + b[2] + "</div>";
+    else if (t === "vs") h += '<div class="ls-vs"><div><h4>' + b[1][0] + "</h4>" + b[1][1] + "</div><div><h4>" + b[2][0] + "</h4>" + b[2][1] + "</div></div>";
+    else if (t === "sci") h += '<div class="ls-sci"><div class="lab">' + ic("flask") + "מה המחקר אומר</div>" + b[1] + "</div>";
+    else if (t === "tip") h += '<div class="ls-tip"><div class="lab">' + ic("think") + "בפועל</div>" + b[1] + "</div>";
+    else if (t === "fig") h += '<figure class="ls-fig">' + FIGS[b[1]]() + "</figure>";
+    else if (t === "key") h += '<div class="ls-key"><h4>בקצרה</h4><ul>' + b[1].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>";
+    else if (t === "go") h += '<button class="btn soft wide" type="button" data-go="' + b[1] + '" style="margin:0 0 14px">' + ic(PR[b[1]] ? PR[b[1]].ic : b[1] === "journal" ? "journal" : b[1] === "plan" ? "time" : "play") + esc(b[2]) + "</button>";
+    else if (t === "q") {
+      var ord = shuffle(b[2].map(function (_, k) { return k; }));
+      h += '<div class="ls-q" data-q="' + i + '"><div class="lab">בדקו את עצמכם</div><div class="qq">' + esc(b[1]) + '</div><div class="opts">' +
+        ord.map(function (oi, k) { return '<button class="opt" type="button" data-qo="' + oi + '"><span class="k">' + "אבגד"[k] + "</span><span>" + esc(b[2][oi]) + "</span></button>"; }).join("") +
+        '</div><button class="link hint-btn" type="button" data-qh>' + ic("think") + ' רמז</button><div data-qhb></div><div data-qf></div></div>';
+    }
+  });
+  h += '<div class="ls-end"><button class="btn wide" type="button" data-ldone>' + ic("check") + (ST.lessons[L.id] ? "קראתי, לחזור" : "סיימתי את השיעור") + "</button>" +
+    (nxt ? '<button class="btn ghost wide" type="button" data-lnext="' + nxt.id + '">לשיעור הבא: ' + esc(nxt.t) + "</button>" : "") + "</div>";
+  $("#readTtl").textContent = L.t;
+  var body = $("#readBody"); body.innerHTML = '<div class="in">' + h + "</div>"; body.scrollTop = 0;
+  if (!$("#reader").classList.contains("open")) openLayer("reader");
+  readProgress();
+}
+function readProgress() { var b = $("#readBody"), m = b.scrollHeight - b.clientHeight; $("#readBar").style.width = (m > 0 ? Math.min(100, b.scrollTop / m * 100) : 100) + "%"; }
+function lessonClick(e) {
+  var t = e.target;
+  var qh = t.closest("[data-qh]"); if (qh) { var box = qh.closest("[data-q]"), b = CUR_LESSON.b[+box.dataset.q]; box.querySelector("[data-qhb]").innerHTML = '<div class="hintbox">' + esc(b[4]) + "</div>"; qh.remove(); return; }
+  var qo = t.closest("[data-qo]");
+  if (qo) {
+    var bx = qo.closest("[data-q]"), qi = +bx.dataset.q, q = CUR_LESSON.b[qi], opts = bx.querySelector(".opts"); if (opts.classList.contains("locked")) return;
+    opts.classList.add("locked"); var c = +qo.dataset.qo, ok = c === q[3]; haptic(ok ? "good" : "bad");
+    opts.querySelectorAll("[data-qo]").forEach(function (x) { var oi = +x.dataset.qo; if (oi === q[3]) x.classList.add("right"); else if (oi === c) x.classList.add("wrong"); });
+    var h2 = bx.querySelector("[data-qh]"); if (h2) h2.remove();
+    srsAdd("l:" + CUR_LESSON.id + ":" + qi); award(3); touchDay(); save();
+    bx.querySelector("[data-qf]").innerHTML = fbHTML(ok, ok ? "נכון" : "לא בדיוק", "", esc(q[5]));
+    return;
+  }
+  var go = t.closest("[data-go]"); if (go) { var k = go.dataset.go; AFTER = function () { if (k === "journal" || k === "plan") openPage(k); else startPractice(k); }; history.back(); return; }
+  if (t.closest("[data-ldone]")) { lessonDone(); touchDay(); save(); history.back(); return; }
+  var ln = t.closest("[data-lnext]"); if (ln) { lessonDone(); save(); openLesson(ln.dataset.lnext); }
+}
+
+/* ============ sheets ============ */
+function openSheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html; openLayer("scrim"); }
+function closeSheet() { history.back(); }
+function toastSheet(title, text) { openSheet("<h3>" + title + "</h3><p>" + text + '</p><button class="btn wide" type="button" data-sx>הבנתי</button>'); }
+function askExit() {
+  openSheet('<h3>לצאת מהאימון?</h3><p>התשובות שכבר נתתם נשמרו, והן כבר נכנסו לגרף הכיול.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>להמשיך</button><button class="btn" type="button" data-exit>לצאת</button></div>');
+}
+function openSettings() {
+  var th = ST.set.theme || "dark", reps = ST.reports || [], unsent = reps.filter(function (r) { return !r.sent; }), fl = (ST.flags.r || []).length + (ST.flags.b || []).length;
+  openSheet('<h3>הגדרות</h3><h4 class="fh" style="margin-top:4px">מראה</h4><div class="seg" role="radiogroup" aria-label="מראה">' +
+    [["dark", "כהה", "moon"], ["light", "בהיר", "sun"], ["auto", "לפי המכשיר", "auto"]].map(function (x) { return '<button type="button" role="radio" data-thm="' + x[0] + '" aria-checked="' + (th === x[0]) + '">' + ic(x[2]) + "<span>" + x[1] + "</span></button>"; }).join("") + "</div>" +
+    '<button class="toggle" type="button" role="switch" aria-checked="' + (!!ST.set.haptic) + '" data-hap><span><b style="display:block;font-weight:600">רטט במשוב</b><span style="color:var(--mute);font-size:14px">רטט קצר בתשובה נכונה ושגויה, במכשירים שתומכים</span></span><span class="sw"></span></button>' +
+    '<div class="setsec"><h4 class="fh">התאמה אישית</h4><p>האפליקציה לומדת מהתשובות שלכם ומתאימה את עצמה. אפשר לראות מה היא למדה, לתקן ולאפס.</p><button class="btn soft wide" type="button" data-learn>מה האפליקציה למדה עליכם</button></div>' +
+    '<div class="setsec"><h4 class="fh">שמירת ההתקדמות</h4><p data-dgstat></p><button class="btn soft wide" type="button" data-dgopen>גיבוי ושחזור</button></div>' +
+    '<div class="setsec"><h4 class="fh">דיווחים על טעויות בשאלות</h4><p>' + (reps.length ? "שמרתם " + plural(reps.length, "דיווח אחד", "דיווחים") + (unsent.length ? ", ו-" + plural(unsent.length, "אחד", "") + (unsent.length > 1 ? " מהם" : "") + " עוד לא נשלח." : ", וכולם נשלחו.") : "עוד לא דיווחתם על טעויות. בכל שאלת ידע יש קישור ״יש טעות בשאלה?״ מתחת למשוב.") + "</p>" +
+    (unsent.length ? '<button class="btn soft wide" type="button" data-repall>' + ic("flag") + "לפתוח את הדיווחים שלא נשלחו ב-GitHub</button>" : "") +
+    (fl ? '<button class="btn ghost wide" type="button" data-unflag>להחזיר לתרגול ' + plural(fl, "שאלה אחת שהוצאה", "שאלות שהוצאו") + "</button>" : "") + "</div>" +
+    '<div class="setsec"><h3 style="font-size:17px">על האפליקציה</h3><p><bdi>Mind Gauge</bdi> מאמנת שלוש יכולות: <b>כיול</b> (לדעת כמה אתם יודעים), <b>זיכרון</b> (קידוד ושליפה, בשיטות שנבדקו במחקר) ו<b>חשיבה</b> (הסתברות, הטיות וסיבתיות). ההסברים מבוססים על מחקרים מוכרים, ובכל מקום שבו המחקר מוגבל או שנוי במחלוקת, זה כתוב במפורש.</p>' +
+    "<p>האפליקציה עובדת גם בלי אינטרנט. עובדות שמשתנות עם הזמן (כמו אוכלוסייה, שיעורי מס או מספר חברות בארגון) מסומנות בשנה שבה נכונו, ומופיע לידן ״עשוי להשתנות״.</p>" +
+    "<p>אחרי כל שאלת ידע יש קישור ״לבדיקה בוויקיפדיה״, שפותח חיפוש של הנושא. ויקיפדיה היא נקודת התחלה טובה לבדיקה, ולא מקור סופי. אם מצאתם סתירה, דווחו עליה.</p>" +
+    '<details class="more"><summary>פרטיות</summary><p class="cap">מידע כללי בלבד, ולא ייעוץ משפטי.</p><p>האפליקציה לא אוספת ולא שולחת שום נתון: אין חשבון, אין שרת, אין עוגיות מעקב ואין כלי מדידה. כל התשובות, התחזיות וההגדרות נשמרות רק בדפדפן במכשיר הזה, ונמחקות אם מוחקים את נתוני האתר או בוחרים ״איפוס״. קבצי האפליקציה נטענים מ-GitHub Pages, שרואה בקשות רשת רגילות כמו כל אתר, לפי המדיניות של GitHub (עשויה להשתנות). דיווח על טעות יוצא מהמכשיר רק אם בוחרים לפתוח אותו ב-GitHub, ושם הוא ציבורי.</p></details>' +
+    '<details class="more"><summary>מקורות לחלק הכיול</summary><ul class="srcs">' + SOURCES.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></details>" +
+    '<p style="font-size:13px;color:var(--dim)">גרסה ' + APP_VERSION + "</p></div>" +
+    '<button class="btn wide soft" type="button" data-sx>סגירה</button>');
+  if (window.DG) DG.fill();
+}
+var SOURCES = [
+  "Lichtenstein, Fischhoff & Phillips (1982). Calibration of probabilities: The state of the art to 1980. סקירה מוקדמת של מחקרי כיול.",
+  "Lichtenstein & Fischhoff (1977). Do those who know more also know more about how much they know? אפקט ״קשה–קל״.",
+  "Alpert & Raiffa (1982); Soll & Klayman (2004). טווחים של 90% מכילים את התשובה הרבה פחות מ-90% מהמקרים.",
+  "Moore & Healy (2008). The trouble with overconfidence. סוגי ביטחון היתר, ובהם ״ביטחון יתר בדיוק״.",
+  "Haran, Moore & Morewedge (2010). A simple remedy for overprecision in judgment. שיטת SPIES.",
+  "Budescu & Du (2007). טווחים של 90% יצאו צרים מדי, של 70% מכוילים ושל 50% רחבים מדי.",
+  "Brier (1950); Murphy (1973). ציון Brier והפירוק שלו לכיול ולהבחנה.",
+  "Yates (1990). Judgment and Decision Making. ״השיפוע״ כמדד הבחנה.",
+  "Gneiting & Raftery (2007). כללי ניקוד נאותים, וציון הטווחים (Interval score).",
+  "Greenberg (2018). Calibration scoring rules for practical prediction training.",
+  "Babadimas, Boras, Rendoulis, Welsh & Begg (2019). העברה מוגבלת של אימון כיול כללי לתחום מקצועי.",
+  "Gruetzemacher, Lee & Paradice (2024). Calibration training for improving probabilistic judgments using an interactive app."
+];
+function themeSet(v) {
+  ST.set.theme = v; save(); applyTheme();
+  $$("#sheet [data-thm]").forEach(function (b) { b.setAttribute("aria-checked", b.dataset.thm === v ? "true" : "false"); });
+  render(); haptic("tap");
+}
+function openLociSheet(after) {
+  var L = loci();
+  openSheet('<h3>המסלול שלי</h3><p>10 תחנות בבית שלכם, בסדר שבו הייתם הולכים. מסלול מוכר עובד הרבה יותר טוב.</p><div class="loci-edit">' + L.map(function (x, i) { return '<label><span style="width:20px">' + (i + 1) + '</span><input type="text" maxlength="30" value="' + esc(x) + '" data-li="' + i + '"></label>'; }).join("") +
+    '</div><div class="btn-row"><button class="btn soft" type="button" data-lreset>ברירת מחדל</button><button class="btn" type="button" data-lsave>שמירה</button></div>');
+  $("#sheet").dataset.after = "1"; LOCI_AFTER = after;
+}
+var LOCI_AFTER = null;
+function sheetClick(e) {
+  var t = e.target;
+  var tp = t.closest("[data-tp]"); if (tp && planClick(tp)) return;
+  if (reportClick(t)) return;
+  if (t.closest("[data-learn]")) { ACT.learn(); return; }
+  var thb = t.closest("[data-thm]"); if (thb) { themeSet(thb.dataset.thm); return; }
+  if (t.closest("[data-repall]")) { var us = ST.reports.filter(function (r) { return !r.sent; }); try { window.open(issueURL(us), "_blank", "noopener"); } catch (x) { } us.forEach(function (r) { r.sent = 1; }); save(); AFTER = openSettings; closeSheet(); return; }
+  if (t.closest("[data-unflag]")) { ST.flags = { r: [], b: [] }; save(); AFTER = openSettings; closeSheet(); return; }
+  if (predSheetClick(t)) return;
+  if (t.closest("[data-sx]")) { closeSheet(); return; }
+  if (t.closest("[data-exit]")) { AFTER = function () { FORCE = true; history.back(); }; closeSheet(); return; }
+  if (t.closest("[data-hap]")) { ST.set.haptic = ST.set.haptic ? 0 : 1; save(); t.closest("[data-hap]").setAttribute("aria-checked", !!ST.set.haptic); haptic("good"); return; }
+  if (t.closest("[data-lreset]")) { ST.set.loci = null; save(); var f = LOCI_AFTER; AFTER = f; closeSheet(); return; }
+  if (t.closest("[data-lsave]")) {
+    var v = $$("[data-li]").map(function (x) { return x.value.trim(); });
+    ST.set.loci = v.every(function (x) { return x; }) ? v : null; save(); AFTER = LOCI_AFTER; closeSheet(); return;
+  }
+  if (t.closest("[data-rconf]")) { ST = fresh(); gameInit(); save(); applyTheme(); AFTER = function () { render(); }; closeSheet(); return; }
+  if (t.closest("[data-iconf]")) { if (IMPORTED) { ST = IMPORTED; IMPORTED = null; var f2 = fresh(); for (var k in f2) if (!(k in ST)) ST[k] = f2[k]; for (var sk in f2.set) if (!(sk in ST.set)) ST.set[sk] = f2.set[sk]; gameInit(); save(); applyTheme(); } AFTER = function () { render(); }; closeSheet(); }
+}
+var IMPORTED = null;
+function doExport() {
+  try {
+    var blob = new Blob([JSON.stringify(ST)], { type: "application/json" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "mind-gauge-backup-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  } catch (e) { toastSheet("הייצוא לא הצליח", "הדפדפן לא אפשר להוריד את הקובץ. נסו שוב מדפדפן Chrome."); }
+}
+function doImport() {
+  var inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json";
+  inp.onchange = function () {
+    var f = inp.files[0]; if (!f) return; var r = new FileReader();
+    r.onload = function () {
+      try { var d = JSON.parse(r.result); if (!d || d.v !== 1 || !Array.isArray(d.log)) throw 0; IMPORTED = d;
+        openSheet("<h3>לייבא את הגיבוי?</h3><p>בגיבוי יש " + d.log.length + ' תשובות. הנתונים הנוכחיים במכשיר יוחלפו בנתוני הגיבוי.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn" type="button" data-iconf>לייבא</button></div>');
+      } catch (e) { toastSheet("הקובץ לא נקרא", "זה לא נראה כמו קובץ גיבוי של <bdi>Mind Gauge</bdi>. בחרו קובץ שנוצר בכפתור ״ייצוא״."); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
