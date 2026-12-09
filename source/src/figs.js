@@ -1,4 +1,4 @@
-/* ============ SVG figures: gauge, lesson figures, avatars, progress charts ============ */
+/* ============ SVG figures: gauge, lesson figures, progress charts ============ */
 var C = { grid: "var(--fg-grid)", axis: "var(--fg-axis)", txt: "var(--fg-txt)", dim: "var(--fg-dim)", ink: "var(--fg-ink)", surf: "var(--fg-surf)", surf2: "var(--fg-surf2)",
   brass: "var(--fg-brass)", brassL: "var(--fg-brassL)", teal: "var(--fg-teal)", tealB: "var(--fg-tealB)", coral: "var(--fg-coral)", over: "var(--fg-over)", under: "var(--fg-under)",
   diag: "var(--fg-diag)", tick2: "var(--fg-tick2)", well: "var(--fg-well)", err: "var(--fg-err)" };
@@ -96,38 +96,6 @@ var FIGS = {
   }
 };
 
-/* ---------- avatars (abstract, generated) ---------- */
-var SKIN = ["#f1c9a5", "#e0ac83", "#c98e62", "#a86f48", "#7d5236"], HAIR = ["#2a1d17", "#5b3a24", "#a5672f", "#d9b16b", "#8a8f99", "#1f1f2b"],
-  SHIRT = ["#4b8ee0", "#2fa59b", "#c4913a", "#9a6fd6", "#d9803f", "#5f7fa8"], BG = ["var(--av0)", "var(--av1)", "var(--av2)", "var(--av3)"];
-function faceSVG(p, cls) {
-  var sk = SKIN[p.sk], hr = HAIR[p.hr], sh = SHIRT[p.sh], s = '<svg class="' + (cls || "") + '" viewBox="0 0 150 150" aria-hidden="true">';
-  s += '<circle cx="75" cy="75" r="74" fill="' + BG[p.bg] + '"/>';
-  s += '<clipPath id="fc' + p.id + '"><circle cx="75" cy="75" r="74"/></clipPath><g clip-path="url(#fc' + p.id + ')">';
-  s += '<path d="M22 150c4-30 26-44 53-44s49 14 53 44z" fill="' + sh + '"/>';
-  if (p.f && p.st === 1) s += '<path d="M38 70c0-30 16-46 37-46s37 16 37 46v44H38z" fill="' + hr + '"/>';
-  s += '<rect x="66" y="92" width="18" height="18" rx="6" fill="' + sk + '"/>';
-  s += '<ellipse cx="75" cy="68" rx="30" ry="34" fill="' + sk + '"/>';
-  var st = p.st;
-  if (st === 0) s += '<path d="M44 62c0-22 14-34 31-34s31 12 31 34c-6-9-14-14-31-14s-25 5-31 14z" fill="' + hr + '"/>';
-  else if (st === 1) s += '<path d="M44 66c0-24 13-37 31-37s31 13 31 37c-4-10-14-19-31-19s-27 9-31 19z" fill="' + hr + '"/>';
-  else if (st === 2) { for (var i = 0; i < 7; i++) s += '<circle cx="' + (49 + i * 8.7) + '" cy="' + (40 + Math.abs(3 - i) * 3) + '" r="9" fill="' + hr + '"/>'; }
-  else if (st === 3) s += '<circle cx="75" cy="27" r="11" fill="' + hr + '"/><path d="M45 60c0-20 13-31 30-31s30 11 30 31c-7-8-15-12-30-12s-23 4-30 12z" fill="' + hr + '"/>';
-  else s += '<path d="M47 54c3-15 14-23 28-23s25 8 28 23c-8-5-17-7-28-7s-20 2-28 7z" fill="' + hr + '" opacity=".9"/>';
-  if (p.bd) s += '<path d="M47 74c2 20 13 31 28 31s26-11 28-31c-5 7-14 10-28 10s-23-3-28-10z" fill="' + hr + '"/>';
-  s += '<circle cx="64" cy="70" r="3.3" fill="#1d1406"/><circle cx="86" cy="70" r="3.3" fill="#1d1406"/>';
-  s += '<path d="M66 86c5 4 13 4 18 0" fill="none" stroke="#5a3322" stroke-width="2.6" stroke-linecap="round"/>';
-  if (p.gl) s += '<g fill="none" stroke="#1d1406" stroke-width="2.4"><circle cx="64" cy="70" r="9"/><circle cx="86" cy="70" r="9"/><path d="M73 70h4"/></g>';
-  return s + "</g></svg>";
-}
-function makePerson(id, used) {
-  var f = Math.random() < .5, names = f ? NAMES_F : NAMES_M, nm;
-  do { nm = pick(names); } while (used.names.indexOf(nm) >= 0);
-  used.names.push(nm);
-  var j; do { j = rnd(0, JOBS.length - 1); } while (used.jobs.indexOf(j) >= 0); used.jobs.push(j);
-  var c; do { c = rnd(0, CITIES.length - 1); } while (used.cities.indexOf(c) >= 0); used.cities.push(c);
-  var st = f ? pick([1, 1, 2, 3]) : pick([0, 0, 2, 4]);
-  return { id: id, f: f, name: nm, job: JOBS[j][f ? 1 : 0], city: CITIES[c], sk: rnd(0, 4), hr: rnd(0, 5), sh: (id * 2 + rnd(0, 1)) % 6, bg: id % 4, st: st, gl: Math.random() < .3, bd: !f && Math.random() < .3 };
-}
 
 /* ---------- progress charts ---------- */
 function calChartSVG(o) {

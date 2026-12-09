@@ -337,7 +337,7 @@ PROG_LABELS = ["רמה", "הישגים", "XP לרמה הבאה", "השבוע ש�
                "בחירה מרובה עם ביטחון", "המספרים", "ביטחון יתר כולל", "פגיעה בטווחי 90%", "ציון Brier (נמוך = טוב)", "מדד מיומנות מול",
                "לפי נושא", "ישראל", "תפיסה", "תחושת זמן", "הערכות פרמי", "תחזיות לאחור", "תחזיות אישיות", "הערכות זמן למשימות",
                "מגמה לאורך האימונים", "תובנות", "זיכרון", "טווח ספרות קדימה", "טווח ספרות בסדר הפוך", "ספרות במספר ארוך", "רצף מיקומים",
-               "מילים שנזכרתם", "זוגות שנשמרו לאימון הבא", "פרטים מסיפורים", "אנשים ופרטים", "ארמון זיכרון", "יתדות", "חשיבה",
+               "מילים שנזכרתם", "זוגות שנשמרו לאימון הבא", "פרטים מסיפורים", "שמות ופרטים של אנשים, אחרי שבוע", "ארמון זיכרון", "יתדות", "חשיבה",
                "אזור מסוכן", "פרמי: פגיעה לפני הפירוק ואחריו", "הרגלים", "הנתונים שלכם", "ייצוא", "ייבוא", "איפוס כל הנתונים"]
 
 CONTRAST = r"""(sels) => {
@@ -539,7 +539,7 @@ async def main():
                 edges.add(await pg.locator("#playBody .ruler").inner_text())
             check("range scale is not always the same", len(edges) > 1)
 
-            for tab, v in (("cal", "range"), ("cal", "bin"), ("mem", "story"), ("mem", "names"), ("think", "fermi"), ("mem", "words")):
+            for tab, v in (("cal", "range"), ("cal", "bin"), ("mem", "story"), ("think", "fermi"), ("mem", "words")):
                 await prac(tab, v)
                 check(f"practice run completes: {v}", await drive(pg))
             st = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
@@ -602,6 +602,84 @@ async def main():
             st = json.loads(await pg.evaluate("localStorage.getItem('mg1')")); R1 = (st.get("chal", {}).get("res") or [{}])[-1]
             check("daily challenge left halfway: closed at the next start, answers given counted, the rest unanswered", st["chal"].get("cur") is None and 1 <= R1.get("a", 0) < 7 and R1.get("m", "").endswith("-"), str(R1))
             check("today: a partial challenge says where it stopped", await pg.locator(".chal-plate .note", has_text="הופסק").count() == 1)
+
+            # remembering people: someone met now, a forgotten detail, retrieval from a cue as in life, deleting
+            async def mg(): return json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+            async def tap(sel, ms=220): await pg.locator("#pageBody " + sel).first.click(); await pg.wait_for_timeout(ms)
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="mem"]'); await pg.wait_for_timeout(250)
+            check("memory tab: the old drawn people drill is gone, 'לזכור אנשים' is there", await pg.locator('[data-a="prac"][data-v="names"]').count() == 0 and await pg.locator('[data-a="people"]').count() == 1)
+            await pg.locator('[data-a="people"]').first.click(); await pg.wait_for_timeout(500)
+            check("people: opens with the routine and both paths", (await pg.locator("#pageTtl").inner_text()) == "לזכור אנשים" and await pg.locator("#pageBody .ls-tip").count() == 1 and await pg.locator('#pageBody [data-pe="new"]').count() == 1 and await pg.locator('#pageBody [data-pe="known"]').count() == 1)
+            await tap('[data-pe="new"]'); await tap('[data-pe="save"]')
+            check("people: saving without a name says what is missing, and saves nothing", await pg.locator("#pageBody .note", has_text="חסר שם").count() == 1 and not (await mg()).get("people", {}).get("list"))
+            await pg.fill("#pf_n", "נועה"); await tap('[data-pe="ctx"][data-v="work"]')
+            qs = [k for k in ("q1", "q2", "ft", "ln", "hk") if await pg.locator(f"#pf_{k}").count()]
+            check("people: the name stays after choosing a chip, and the first people get three short questions", await pg.input_value("#pf_n") == "נועה" and len(qs) == 3 and "ln" in qs, str(qs))
+            for k in qs: await pg.fill(f"#pf_{k}", {"q1": "נועה קירל", "q2": "תנועה", "ft": "משקפיים אדומות", "ln": "מורה למתמטיקה"}[k])
+            await pg.fill("#pf_cx", "ישיבת צוות"); await tap('[data-pe="said"]'); await tap('[data-pe="save"]', 400)
+            check("people: saved, with what happens tomorrow, and the person is on the list", await pg.locator("#pageBody .done-note", has_text="מחר").count() == 1 and await pg.locator('#pageBody [data-pe="open"]', has_text="נועה").count() == 1)
+            st = await mg(); PL = st.get("people", {}).get("list", []); N0 = PL[0] if PL else {}; F0 = (N0.get("facts") or [{}])[0]
+            check("people: saved with one name card, its link, and the moment check", len(PL) == 1 and F0.get("k") == "name" and F0.get("v") == "נועה" and "נועה קירל" in F0.get("hk", "") and N0.get("rt") == {"s": 1, "k": 0} and f"pp:{N0.get('id')}:{F0.get('id')}" in st.get("srs", {}), str(N0)[:200])
+            await tap('[data-pe="open"]', 300); await tap('[data-pe="known"]')
+            check("people: 'another detail' opens the forgotten-detail form for that person", await pg.locator('#pageBody [data-pe="pick"][aria-pressed="true"]', has_text="נועה").count() == 1 and await pg.locator("#pf_n").count() == 0)
+            await tap('[data-pe="kind"][data-v="job"]'); await pg.fill("#pf_v", "מורה למתמטיקה"); await pg.fill("#pf_hk", "כמו המורה שלי מהתיכון"); await tap('[data-pe="save"]', 400)
+            check("people: the detail is saved and the person's page shows both", await pg.locator("#pageBody .pred").count() == 2 and await pg.locator("#pageBody .done-note").count() == 1)
+            await tap('[data-pe="back"]'); await tap('[data-pe="known"]')
+            await pg.fill("#pf_n", "יוסי"); await tap('[data-pe="ctx"][data-v="neigh"]'); await tap('[data-pe="kind"][data-v="other"]')
+            await pg.fill("#pf_lab", "שם הכלב"); await pg.fill("#pf_v", "רקס"); await tap('[data-pe="save"]', 400)
+            check("people: someone not on the list can come with a forgotten detail", await pg.locator('#pageBody [data-pe="open"]').count() == 2)
+            st = await mg(); PP = [k for k in st["srs"] if k.startswith("pp:")]
+            check("people: each detail is its own card in the spaced repetition", len(PP) == 3, str(PP))
+            # the cards come up: only these, and due now
+            await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('mg1')); for (const k of Object.keys(s.srs)) { if (k.startsWith('pp:')) s.srs[k].d = 1; else delete s.srs[k]; } localStorage.setItem('mg1', JSON.stringify(s)); }""")
+            await prac("mem", "srs")
+            check("people: the cards open as 'לזכור אנשים' in the spaced repetition", await pg.locator("#playBody", has_text="לזכור אנשים").count() == 1)
+            cue_ok = miss_ok = ask_ok = False
+            for _ in range(30):
+                if await pg.locator("#playBody .sum-hero").count(): break
+                if await vis(pg, "[data-show]"):
+                    qt = await pg.locator("#playBody .qtext").inner_text()
+                    if await pg.locator("#playBody .pastx").count():
+                        cue = await pg.locator("#playBody .pastx").inner_text()
+                        cue_ok = "ישיבת צוות" in cue and "משקפיים אדומות" in cue and "נועה" not in cue + qt
+                        await pg.locator("#playBody [data-show]").click(); await pg.wait_for_timeout(250)
+                        shown = "נועה" in await pg.locator("#playBody .ans").inner_text() and "נועה קירל" in await pg.locator("#playBody .fb").inner_text()
+                        await pg.locator('#playBody [data-g="0"]').click(); await pg.wait_for_timeout(250)
+                        miss_ok = shown and await pg.locator("#playBody #pf_nhk").count() == 1
+                        if miss_ok: await pg.fill("#pf_nhk", "נועה כמו תנועה: לא מפסיקה לזוז")
+                    else:
+                        ask_ok = ask_ok or qt in ("מה העבודה של נועה?", "מה שם הכלב של יוסי?")
+                        await pg.locator("#playBody [data-show]").click(); await pg.wait_for_timeout(250)
+                        await pg.locator('#playBody [data-g="2"]').click(); await pg.wait_for_timeout(250)
+                    continue
+                el = await vis(pg, "[data-next]")
+                if el: await el.click(); await pg.wait_for_timeout(350); continue
+                await pg.wait_for_timeout(300)
+            check("people: a name is asked from the cue (where you met, what stood out), never showing the name", cue_ok)
+            check("people: a detail is asked from the name", ask_ok)
+            check("people: a miss shows the answer and the link, and offers a stronger link", miss_ok)
+            check("practice run completes: people cards", await pg.locator("#playBody .sum-hero").count() == 1)
+            st = await mg(); N0 = [p for p in st["people"]["list"] if p["n"] == "נועה"][0]; F0 = [f for f in N0["facts"] if f["k"] == "name"][0]
+            check("people: the retrieval is recorded with its grade, and the new link replaces the old", len(F0.get("h", [])) == 1 and F0["h"][0][1] == 0 and F0.get("hk") == "נועה כמו תנועה: לא מפסיקה לזוז", str(F0)[:200])
+            check("people: the graded cards moved on in the schedule", all(st["srs"][k]["d"] > 1 for k in st["srs"] if k.startswith("pp:")))
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="mem"]'); await pg.wait_for_timeout(250)
+            await pg.locator('[data-a="people"]').first.click(); await pg.wait_for_timeout(400)
+            await pg.locator('#pageBody [data-pe="open"]', has_text="נועה").click(); await pg.wait_for_timeout(300)
+            check("people: the person's page shows the retrieval history", await pg.locator("#pageBody .pred .chal-marks i.r").count() == 1)
+            await tap('[data-pe="delp"]', 400)
+            await pg.locator("[data-ppldel]").click(); await pg.wait_for_timeout(500)
+            st = await mg()
+            check("people: deleting a person removes them and their cards", await pg.locator('#pageBody [data-pe="open"]').count() == 1 and [p["n"] for p in st["people"]["list"]] == ["יוסי"] and not any(k.startswith("pp:" + N0["id"]) for k in st["srs"]))
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="mem"]'); await pg.wait_for_timeout(250)
+            await pg.locator('[data-a="lesson"][data-v="m9"]').click(); await pg.wait_for_timeout(500)
+            gp = pg.locator('[data-go="people"]')
+            check("people: the lesson 'לזכור אנשים בחיים' opens with a button to the tool", await gp.count() == 1)
+            if await gp.count():
+                await gp.first.click(); await pg.wait_for_timeout(600)
+                check("people: the lesson button opens the tool", (await pg.locator("#pageTtl").inner_text()) == "לזכור אנשים" and await pg.locator('#pageBody [data-pe="new"]').count() == 1)
 
             await pg.goto(URL); await pg.wait_for_timeout(500)
             await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)

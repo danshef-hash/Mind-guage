@@ -1,5 +1,5 @@
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.09a";
+var APP_VERSION = "2026.12.09b";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";
@@ -81,6 +81,7 @@ var ACT = {
   lrn: function (v, el) { learnAct(v, el); },
   bench: function () { startBench(); },
   chal: function () { startChal(); },
+  people: function () { openPeople(); },
   chalshare: function () { chalShare(); }
 };
 

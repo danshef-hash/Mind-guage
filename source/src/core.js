@@ -72,7 +72,7 @@ var KEY = "mg1", ST, LS_CAP = 5000;
    there. LS_FAILED: the latest write there failed. BOOT_REP: what ids.js changed at load. */
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
-  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null },
+  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] },
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
@@ -357,6 +357,7 @@ function srsValid(id) {
   var p = id.split(":");
   if (p[0] === "r") return !!RANGE[+p[1]];
   if (p[0] === "b") return !!BIN[+p[1]];
+  if (p[0] === "pp") return !!pplFact(p[1], p[2]);
   if (p[0] === "l") { var L = lessonById(p[1]); return !!(L && L.b[+p[2]] && L.b[+p[2]][0] === "q"); }
   return false;
 }

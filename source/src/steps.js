@@ -691,9 +691,10 @@ STEPS.fermi = function (st, el, done) {
 /* ============ spaced review ============ */
 STEPS.srs = function (st, el, done) {
   var id = st.id, p = id.split(":"), kind = p[0];
-  var lab = kind === "l" ? "מתוך השיעור ״" + esc(lessonById(p[1]).t) + "״" : "עובדה שהפתיעה אתכם בתרגול הכיול";
+  var lab = kind === "l" ? "מתוך השיעור ״" + esc(lessonById(p[1]).t) + "״" : kind === "pp" ? "לזכור אנשים" : "עובדה שהפתיעה אתכם בתרגול הכיול";
   var head = kicker("srs", "חזרה מרווחת") + '<p class="inst" style="margin-top:-4px">' + lab + "</p>";
   function grade(g, extra) { srsGrade(id, g); done({ k: "srs", ok: g === 2, g: g }); }
+  if (kind === "pp") { pplRecall(st, el, head, pplFind(p[1]), pplFact(p[1], p[2]), grade); return; }
   if (kind === "r") {
     var it = RANGE[+p[1]];
     el.innerHTML = head + '<p class="qtext sm">' + esc(it[1]) + '</p><p class="inst">נסו להיזכר בתשובה, ורק אז הציגו אותה.</p><div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + "להציג תשובה</button></div></div>";

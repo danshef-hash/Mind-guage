@@ -227,33 +227,6 @@ STEPS.words = function (st, el, done) {
   }
 };
 
-/* ---------- names & details ---------- */
-STEPS.names = function (st, el, done) {
-  var used = { names: [], jobs: [], cities: [] }, P = [0, 1, 2, 3, 4].map(function (i) { return makePerson(i + rnd(0, 999) * 5, used); }), head = kicker("names", "אנשים ופרטים"), i = 0;
-  el.innerHTML = head + '<p class="qtext sm">תכירו חמישה אנשים. לכל אחד יש שם, מקצוע ועיר. אחר כך יגיעו שאלות.</p><p class="inst">טיפ: חברו כל שם לאדם מוכר או לתמונה, ודמיינו את האדם עושה את המקצוע שלו בעיר שלו.</p>' + contBtn("להתחיל");
-  bindNext(el, card);
-  function card() {
-    if (i >= P.length) { distractor(el, 15, quiz); return; }
-    var p = P[i];
-    el.innerHTML = head + '<div class="dotsrow" style="margin-bottom:6px">' + P.map(function (_, k) { return '<i class="' + (k <= i ? "on" : "") + '"></i>'; }).join("") + '</div><div class="person">' + faceSVG(p) + "<b>" + esc(p.name) + "</b><span>" + esc(p.job) + "</span><span>" + (p.f ? "גרה ב" : "גר ב") + esc(p.city) + "</span></div>" + contBtn(i < P.length - 1 ? "הבא" : "סיימתי");
-    var t = later(function () { i++; card(); }, 7000);
-    bindNext(el, function () { clearTimeout(t); i++; card(); });
-  }
-  function quiz() {
-    var names = P.map(function (p) { return p.name; }), jobs = P.map(function (p) { return p.job; }), cities = P.map(function (p) { return p.city; });
-    var order = shuffle(P), qs = [];
-    order.slice(0, 3).forEach(function (p) { var o = optsWith(p.name, names, 4); qs.push({ pre: faceSVG(p, "mini-face"), q: "מה השם?", opts: o.opts, a: 0 }); });
-    order.slice(3, 5).forEach(function (p) { var o = optsWith(p.job, jobs, 4); qs.push({ q: "מה המקצוע של " + esc(p.name) + "?", opts: o.opts, a: 0 }); });
-    var pc = order[0], oc = optsWith(pc.city, cities, 4); qs.push({ pre: faceSVG(pc, "mini-face"), q: "באיזו עיר " + (pc.f ? "היא גרה" : "הוא גר") + "?", opts: oc.opts, a: 0 });
-    var pj = order[1], oj = optsWith(pj.job, jobs, 4); qs.push({ pre: faceSVG(pj, "mini-face"), q: "מה המקצוע?", opts: oj.opts, a: 0 });
-    mcqSeq(el, qs, head, function (sc) {
-      pushCap(memList("names"), { g: sc, n: qs.length, t: Date.now() }); touchDay(); save();
-      el.innerHTML = head + resultHTML(sc + "<small style='font-size:22px;color:var(--mute)'> / " + qs.length + "</small>", "תשובות נכונות", '<p class="note">קשה במיוחד לזכור שם, כי אין לו קשר למראה. מה שעוזר: לשים לב ברגע ההיכרות, לחזור על השם, לקשר אותו לתמונה, ולשלוף אותו שוב אחרי כמה דקות.</p>') + contBtn();
-      bindNext(el, function () { done({ k: "m", label: "אנשים ופרטים", val: sc + " מתוך " + qs.length }); });
-    });
-  }
-};
-
 /* ---------- story (read now, questions later) ---------- */
 STEPS.storyRead = function (st, el, done) {
   var S = STORIES[st.s], head = kicker("story", "סיפור קצר");

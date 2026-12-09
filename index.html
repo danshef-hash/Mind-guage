@@ -156,6 +156,8 @@ h2.sec{font-size:15px;font-weight:600;color:var(--mute);margin:30px 2px 10px}
 .streak small{display:block;color:var(--mute);font-size:12.5px}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips+.flabel{margin-top:14px}
+.ppl-name{font-size:26px;font-weight:800;margin:4px 2px 6px;color:var(--text)}
 .chip{min-height:48px;min-width:48px;justify-content:center;padding:0 14px;border-radius:99px;border:1px solid var(--rule2);color:var(--mute);font-size:14.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed="true"]{background:rgba(231,183,95,.14);border-color:var(--brass);color:var(--brass2)}
 
@@ -289,11 +291,6 @@ h2.sec{font-size:15px;font-weight:600;color:var(--mute);margin:30px 2px 10px}
 .parity{text-align:center}
 .parity .n{font-size:72px;font-weight:800;margin:24px 0;direction:ltr}
 .parity .tf button.ok{border-color:var(--teal)} .parity .tf button.no{border-color:var(--coral)}
-.person{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 0 4px}
-.person svg{width:150px;height:150px}
-.person b{font-size:28px;font-weight:800;margin-top:10px}
-.person span{font-size:17px;color:var(--mute);margin-top:2px}
-.mini-face{width:76px;height:76px;margin:0 auto 6px;display:block}
 .story{font-size:18px;line-height:1.85;background:var(--panel);border:1px solid var(--rule2);border-radius:18px;padding:18px}
 .story h3{margin:0 0 8px;font-size:19px}
 .pair{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--rule2);font-size:21px;font-weight:700;margin-bottom:9px}
@@ -381,7 +378,6 @@ h2.sec{font-size:15px;font-weight:600;color:var(--mute);margin:30px 2px 10px}
 .card .cap{margin:0 0 10px;color:var(--mute);font-size:14px;line-height:1.5}
 .chart{position:relative}
 .chart svg{display:block;width:100%;height:auto;overflow:visible;direction:ltr}
-.ls-fig svg,svg.gauge,.stage svg,.person svg,.mini-face{direction:ltr}
 .chart text{font-family:inherit}
 .tip{position:absolute;z-index:5;pointer-events:none;background:var(--tip-bg);border:1px solid var(--rule2);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45;
   box-shadow:var(--shadow);max-width:220px;transform:translate(-50%,-110%);white-space:nowrap}
@@ -665,7 +661,11 @@ details.grp .gh{display:block;font-size:14px;color:var(--mute);margin-top:3px;li
 .chal-bars span.neg b{background:var(--coral)}
 .chal-bars small{font-size:10.5px;color:var(--mute)}
 .chal-bars span.now small{color:var(--text);font-weight:700}
-</style>
+
+/* remembering people */
+.gr3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gr3 .btn{padding:0 6px;font-size:15px;min-height:52px}
+.ftext+.flabel{margin-top:14px}</style>
 </head>
 <body>
 <div id="app"><main id="view" aria-live="polite"></main></div>
@@ -1336,10 +1336,6 @@ var FERMI = [
 /* Memory bank */
 var NOUNS = ["תפוח","מטריה","פיל","גיטרה","כרית","מפתח","ספינה","עגבנייה","נמר","שעון","מזלג","בלון","צפרדע","טלסקופ","אננס","כובע","פסנתר","נחש","מגדלור","עוגה","סולם","דבורה","מצלמה","קקטוס","כינור","תרנגול","מגף","פטיש","ינשוף","מברשת","ענן","דולפין","מזוודה","אבטיח","נר","זברה","אופניים","כתר","צב","מספריים","ג׳ירפה","מנורה","תוף","לימון","מטאטא","פינגווין","רכבת","עכביש","כריך","מסוק","תות","עפיפון","שמיכה","דג","סוס","צנצנת","חלון","צלחת","גזר","מראה","קרנף","טרקטור","קומקום","ארנב","משאית","בננה","מעיל","כדור","ספסל","תמנון","כיסא","שוקולד","חתול","צוללת","מסמר","לוויתן","בצל","נעל","אגס","טווס","סל","רמקול","צמיד","גשר","פרפר","סיר","עט","שולחן","קוף","ארגז","חלזון","דלת","מטוס","תנור","זית","גמל","כפית","דובי","רימון","נשר","מצפן","טבעת","תרמיל","שרשרת","אריה","מקרר","ברווז","שזיף","פעמון","חבל","חציל","עז","בקבוק","גלגל","אוהל","סנאי","מגבת","יהלום","קנגורו","כפפה","אוטובוס","פנס","מגהץ","סירה","קרחון","הר","מפל","אגרטל","תיבת דואר","כוורת","שעון מעורר","מדחום","מטבע","קשת","שריון","עוגייה","פיצה","תרנגולת","זרקור","מזרקה"];
 
-var NAMES_M = ["אורי","איתי","נועם","עומר","יונתן","דניאל","אריאל","עידו","רועי","גיל","תומר","אלון","שגיא","מתן","בועז","יואב","עמית","אסף","ניר","אביב","צחי","אלעד","אהרון","משה","סהר"];
-var NAMES_F = ["נועה","מאיה","תמר","שירה","יעל","רוני","הילה","ליאת","מיכל","דנה","אורית","ענבל","גלית","רחל","שני","אפרת","סיון","לילך","הדס","אביגיל","קרן","שרון","רותם","מירב","עדי"];
-var JOBS = [["וטרינר","וטרינרית"],["אדריכל","אדריכלית"],["טבח","טבחית"],["נהג אוטובוס","נהגת אוטובוס"],["רוקח","רוקחת"],["צלם","צלמת"],["ספרן","ספרנית"],["כבאי","כבאית"],["נגר","נגרית"],["טייס","טייסת"],["עורך דין","עורכת דין"],["חשמלאי","חשמלאית"],["מדען","מדענית"],["דייג","דייגת"],["מאמן כושר","מאמנת כושר"],["מתכנת","מתכנתת"],["רופא שיניים","רופאת שיניים"],["עיתונאי","עיתונאית"],["מעצב גרפי","מעצבת גרפית"],["קונדיטור","קונדיטורית"],["מציל","מצילה"],["דוור","דוורית"],["שען","שענית"],["אסטרונום","אסטרונומית"],["פסל","פסלת"],["כורם","כורמת"]];
-var CITIES = ["חיפה","אילת","טבריה","באר שבע","נהריה","צפת","אשדוד","רחובות","כרמיאל","מצפה רמון","עכו","קריית שמונה","הרצליה","דימונה","ערד","זכרון יעקב","נתניה","בית שאן","אשקלון","ירושלים","קצרין","יבנה","מודיעין","עפולה"];
 
 /* Stories: t title, x text, q: [question, [options], answerIndex] (options shuffled at runtime) */
 var STORIES = [
@@ -1618,10 +1614,6 @@ q:[["איזה מספר קיבל אבנר?",["47","74","27","41"],0],["באיזו
 /* More concrete, easy-to-picture nouns for word lists and pairs (duplicates are filtered below) */
 NOUNS.push("חמור","פרה","כבשה","אייל","צבי","דוב","זאב","שועל","קיפוד","עטלף","לטאה","תנין","היפופוטם","גורילה","פנדה","קואלה","בונה","לוטרה","כריש","מדוזה","כוכב ים","סרטן","סוסון ים","תוכי","יונה","עורב","חסידה","פלמינגו","שחף","סנונית","נמלה","חיפושית","חרגול","עקרב","זיקית","לאמה","יען","ברבור","אוגר","דורבן","עכבר","תרנגול הודו","פרת משה רבנו","גבינה","ביצה","חלה","פיתה","בייגלה","סופגנייה","גלידה","ארטיק","סוכרייה","מסטיק","פופקורן","תירס","מלפפון","פלפל","תפוח אדמה","דלעת","קישוא","חסה","כרוב","ברוקולי","שום","פטרייה","אבוקדו","מנגו","קיווי","אפרסק","דובדבן","אשכול ענבים","תאנה","קוקוס","המבורגר","נקניקייה","פנקייק","קרואסון","וופל","צנצנת דבש","אגוז","בוטן","פלאפל","ספגטי","מחבת","קערה","ספל","קנקן","מסננת","מערוך","מצקת","מלחייה","טוסטר","מיקסר","מיקרוגל","מכונת כביסה","אמבטיה","כיור","ברז","מברשת שיניים","סבון","ספוג","דלי","מגב","שואב אבק","מאוורר","ארון","מיטה","ספה","כורסה","שידה","מדף","וילון","שטיח","מסגרת","פמוט","עציץ","שלט רחוק","טלוויזיה","טלפון","מחשב נייד","מקלדת","אוזניות","סוללה","מנעול","מחברת","ספר","עיפרון","מחק","סרגל","מחדד","מהדק","מעטפה","בול","גלויה","מפה","גלובוס","גיר","ארנק","משקפיים","משקפת","כפכף","סנדל","גרב","חולצה","שמלה","עניבה","צעיף","חגורה","קסדה","מסכה","פיג׳מה","סינר","כפתור","רוכסן","מחט","סיכה","מסרק","בקבוק בושם","שפתון","מברג","מקדחה","מסור","צבת","מריצה","מגרפה","חבית","קרון","אופנוע","קורקינט","סקייטבורד","מונית","אמבולנס","רכבל","כדור פורח","מצנח","רקטה","לוויין","עגלה","קאנו","רפסודה","מעבורת","גלשן","מזחלת","משוט","עוגן","הגה","ורד","חמנייה","צבעוני","עלה","בלוט","אצטרובל","צדף","אלמוג","סלע","מערה","הר געש","אי","ירח","שמש","כוכב שביט","מטאור","פתית שלג","איש שלג","טיפה","גל","דקל","ברוש","קוץ","נוצה","קן","חליל","חצוצרה","סקסופון","מפוחית","נבל","מיקרופון","אקורדיון","צ׳לו","מחבט","שער כדורגל","חכה","מדליה","גביע","משרוקית","חץ","בומרנג","יו־יו","סביבון","קובייה","לוח שחמט","פאזל","בובה","רובוט","מריונטה","חרב","מגן","תותח","טירה","שרביט","מגדל","פירמידה","טחנת רוח","באר","צריף","גורד שחקים","רמזור","תמרור","נדנדה","מגלשה","קרוסלה","גלגל ענק","מגנט","זכוכית מגדלת","מיקרוסקופ","מבחנה","נורה","שעון חול","מנוף","מעלית","דחליל","מגילה","שק","מזרן","ערסל","עריסה","מוצץ","מגפון","שופר","חנוכייה","מצנפת","כדור שלג","לפיד","מפתח ברגים","קופסת צבעים","מכחול","כן ציור","פסל","מזלף","בריכה","מקפצה","גולה","קלף","שטר");
 
-NAMES_M.push("איתמר","אמיר","ארז","גיא","דוד","הלל","ישי","כפיר","מאור","נדב","נתנאל","עמרי","יאיר","אלי","יוסי","דורון","רן","אדם","אוהד","ברק","מיכאל","רפאל","שלמה","שמעון","תמיר","יגאל","דביר","הראל","גלעד","אליה","אברהם","חיים","עזרא","קובי","נחום");
-NAMES_F.push("אסתר","בתיה","גילה","הגר","אורנה","זהבה","חנה","טליה","יפעת","לאה","מלכה","נורית","עינב","פנינה","ציפורה","רבקה","שושנה","תהילה","אילנה","אסנת","ברכה","דליה","הודיה","חגית","טובה","יהודית","כנרת","מרים","נעמה","סיגל","עלמה","צופית","רינה","שלומית","אביטל");
-JOBS.push(["מתרגם","מתרגמת"],["שחקן תיאטרון","שחקנית תיאטרון"],["זמר","זמרת"],["רקדן","רקדנית"],["ספר","ספרית"],["חקלאי","חקלאית"],["מהנדס","מהנדסת"],["פיזיותרפיסט","פיזיותרפיסטית"],["שוטר","שוטרת"],["מלצר","מלצרית"],["נהג מונית","נהגת מונית"],["מכונאי","מכונאית"],["אינסטלטור","אינסטלטורית"],["רואה חשבון","רואת חשבון"],["פסיכולוג","פסיכולוגית"],["סופר","סופרת"],["במאי","במאית"],["צייר","ציירת"],["ארכיאולוג","ארכיאולוגית"],["גיאולוג","גיאולוגית"],["מטאורולוג","מטאורולוגית"],["פרמדיק","פרמדיקית"],["מדריך טיולים","מדריכת טיולים"],["תופר","תופרת"],["סנדלר","סנדלרית"],["צורף","צורפת"],["דייל","דיילת"],["כוורן","כוורנית"],["מאלף כלבים","מאלפת כלבים"],["ליצן","ליצנית"],["קוסם","קוסמת"],["שדרן רדיו","שדרנית רדיו"],["מנתח","מנתחת"],["תזונאי","תזונאית"],["מנעולן","מנעולנית"]);
-CITIES.push("תל אביב","פתח תקווה","ראשון לציון","חולון","בת ים","רמת גן","גבעתיים","הוד השרון","כפר סבא","רעננה","רמלה","לוד","נס ציונה","קריית גת","קריית מלאכי","שדרות","נתיבות","אופקים","ירוחם","יקנעם","נצרת","נוף הגליל","מעלות־תרשיחא","קריית ביאליק","קריית אתא","טירת כרמל","חדרה","אור עקיבא","קיסריה","פרדס חנה־כרכור","בית שמש","מעלה אדומים","ראש העין","קריית אונו","מגדל העמק","ראש פינה","מטולה","יטבתה");
 
 /* More base-rate scenarios. Same template fields as data_more.js */
 BAYES.push(
@@ -4429,6 +4421,33 @@ LESSONS.push(
 ]}
 );
 
+/* December 2026: remembering real people (goes with the "לזכור אנשים" tool) */
+LESSONS.push(
+{id:"m9",sec:"stm",t:"לזכור אנשים בחיים",s:"למה שמות נשכחים, ואיך שגרה קצרה הופכת להרגל",m:5,b:[
+["p","בשיעור על יתדות, סיפורים ושמות ראיתם צעדים לזכירת שמות. השיעור הזה עוסק בשאלה אחרת: איך עושים את זה באמת, באמצע שיחה, בלי אפליקציה ביד, ואיך זה הופך להרגל."],
+["h","למה דווקא שמות?"],
+["p","דמיינו שני אנשים. על הראשון אומרים לכם שהוא <b>נגר</b>, ועל השני שקוראים לו <b>נגר</b>. את המקצוע זוכרים טוב בהרבה, למרות שזו אותה מילה. מקצוע מתחבר לכל מה שאתם כבר יודעים: עץ, כלים, רהיטים. לשם אין חיבורים כאלה, והוא נשאר ״תלוי באוויר״."],
+["sci","התופעה נקראת ״פרדוקס בייקר–בייקר״, על שם הדוגמה האנגלית המקורית, ותוארה לראשונה ב-1987 (מקוויני ועמיתיו). היא מסבירה גם את התחושה ״אני מכיר את הפנים, אבל השם לא עולה״: זיהוי הפנים עובד, והקישור לשם הוא החלק החלש."],
+["h","מה עובד באמת"],
+["p","<b>1. לתת לשם משמעות.</b> מישהו מוכר עם אותו שם, מה השם מזכיר (נועה, תנועה), או חיבור למשהו שלמדתם על האדם. קשר שאתם ממציאים בעצמכם נזכר טוב יותר מקשר שמקבלים מוכן."],
+["p","<b>2. לשלוף, לא לקרוא.</b> לנסות להיזכר אחרי כמה דקות, שוב בסוף היום, ושוב אחרי כמה ימים. כל ניסיון שליפה מחזק את הזיכרון יותר מעוד הסתכלות על השם."],
+["p","<b>3. לנצל את הרגע ששכחתם.</b> כששם לא עולה, ואחר כך מגלים אותו, זה רגע טוב ללמידה: ניסיון שנכשל, ואחריו התשובה, נזכר טוב יותר מקריאה רגילה. זה הזמן לבנות קשר חדש."],
+["sci","שליפה מרווחת היא מהממצאים היציבים ביותר בחקר הזיכרון. הממצא על ניסיון שנכשל נמצא בעיקר במעבדה, עם זוגות מילים, ולכן לא ברור כמה בדיוק הוא תורם בשמות של אנשים. ההמלצה המעשית לא תלויה בזה: לתעד מיד, ולשלוף בהמשך."],
+["h","מה עובד פחות"],
+["p","טכניקות מורכבות, כמו לדמיין תמונה מצחיקה שמחברת את השם לפרט בפנים, משפרות זיכרון שמות במעבדה. אבל באמצע שיחה אמיתית רוב האנשים לא עושים אותן: הן דורשות הרבה קשב, בדיוק כשהקשב נמצא בשיחה. לכן כדאי להתחיל בשגרה קצרה, שאפשר לעשות תוך כדי דיבור."],
+["sci","גם אימון על פנים מצוירות או שמות בדויים משפר בעיקר את התרגיל עצמו. לכן הכלי באפליקציה עובד על אנשים אמיתיים מהחיים שלכם, ומודד את מה שחשוב: אם נזכרתם אחרי שבוע, ואם השגרה קרתה כבר בשיחה."],
+["h","מכלי להרגל"],
+["p","הרגל נבנה כשיש מצב ברור ותגובה קבועה. לכן כדאי להחליט מראש על משפט אחד: <b>״כשאני שומע שם חדש, אני אומר אותו בקול ומחבר אותו למשהו אחד.״</b>"],
+["sci","תוכניות בתבנית ״כש... אז...״ (implementation intentions) נחקרו הרבה, בעיקר על ידי פטר גולוויצר, ונמצא שהן משפרות ביצוע של כוונות בתחומים רבים. אין עליהן מחקר ייעודי בזיכרון שמות, ולכן זו המלצה סבירה, לא הוכחה."],
+["tip","הכלי ״לזכור אנשים״ שואל בהתחלה שלוש שאלות, ואחר כך פחות. כשהשגרה קורית אצלכם כבר בשיחה, הוא כמעט רק רושם. זה הסימן שהמוח עושה את זה לבד."],
+["go","people","לפתוח את ״לזכור אנשים״"],
+["q","למה קל יותר לזכור שמישהו נגר מאשר שקוראים לו נגר?",["כי למקצוע יש חיבורים, ולשם אין","כי שמות משפחה נשמעים פחות בשיחה רגילה","כי מקצועות חוזרים יותר פעמים בשיחה","כי המוח מוחק שמות אחרי כמה דקות"],0,"חשבו מה עולה בראש כשאומרים ״נגר״ כמקצוע.","למקצוע יש רשת של חיבורים: עץ, כלים, רהיטים. לשם לבד אין, ולכן צריך לבנות לו חיבור בעצמכם."],
+["q","שכחתם שם של מכרה, ואחרי רגע מישהו הזכיר לכם אותו. מה הכי כדאי לעשות?",["לבנות קשר עכשיו, ולשלוף שוב בהמשך","לא לעשות כלום, כי עכשיו כבר שמעתם אותו","לחזור על השם עשר פעמים ברצף, עד שהוא נדבק","לרשום אותו בטלפון ולא להסתכל עליו יותר"],0,"מה מחזק זיכרון יותר: עוד קריאה, או ניסיון שליפה מאוחר יותר?","הרגע אחרי שכחה הוא הזדמנות: קשר חדש עכשיו, ושליפה מרווחת אחר כך. חזרה ברצף נותנת תחושה שאתם יודעים, אבל נשכחת מהר."],
+["q","מה הסימן הכי טוב לכך שהשגרה עברה אליכם?",["שהשגרה קורית כבר בשיחה, בלי תזכורת","שיש הרבה אנשים ברשימה בכלי","שאתם זוכרים את כל השמות מיד אחרי ההיכרות","שהכלי מראה מספר גבוה של שמות ופרטים"],0,"מה המטרה: שהכלי יזכור, או שאתם תעשו את זה לבד?","המטרה היא שהמוח יעשה את זה לבד ברגע ההיכרות. זיכרון מיד אחרי ההיכרות קל יחסית; מה שחשוב הוא מה קורה בשיחה, ומה נשאר אחרי שבוע."],
+["key",["לשם אין משמעות משלו, ולכן צריך לתת לו משמעות: קשר שאתם ממציאים.","שליפה מרווחת חזקה יותר מקריאה חוזרת.","הרגע ששכחתם הוא הזדמנות לקשר חדש.","שגרה קצרה שאפשר לעשות בשיחה עדיפה על טכניקה מסובכת.","המטרה: שהשגרה תקרה לבד, כבר בשיחה."]]
+]}
+);
+
 /* ============ permanent question references ============
    Saved progress points at questions by their position in each bank: the "seen" lists, spaced-repetition cards
    ("r:12", "b:40", "l:c1:7"), error reports and flags, and the "i" of logged answers. Positions can move when content
@@ -4645,7 +4664,7 @@ var KEY = "mg1", ST, LS_CAP = 5000;
    there. LS_FAILED: the latest write there failed. BOOT_REP: what ids.js changed at load. */
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
-  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null },
+  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] },
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
@@ -4930,6 +4949,7 @@ function srsValid(id) {
   var p = id.split(":");
   if (p[0] === "r") return !!RANGE[+p[1]];
   if (p[0] === "b") return !!BIN[+p[1]];
+  if (p[0] === "pp") return !!pplFact(p[1], p[2]);
   if (p[0] === "l") { var L = lessonById(p[1]); return !!(L && L.b[+p[2]] && L.b[+p[2]][0] === "q"); }
   return false;
 }
@@ -5903,6 +5923,8 @@ var ACH = [
   { id: "st7", ic: "time", t: "שבוע שלם", d: "תרגול 7 ימים ברצף", ok: function (g) { return g.streak >= 7; } },
   { id: "ch1", ic: "chal", t: "האתגר הראשון", d: "סיום אתגר יומי אחד", ok: function () { return chalState().res.length >= 1; } },
   { id: "ch7", ic: "chal", t: "שבוע של אתגרים", d: "אתגר יומי 7 ימים ברצף", ok: function () { return chalStreak() >= 7; } },
+  { id: "ppl1", ic: "names", t: "לזכור אנשים", d: "הוספתם אדם ראשון לרשימה", ok: function () { return pplState().list.length >= 1; } },
+  { id: "ppl5", ic: "names", t: "השגרה עוברת אליכם", d: "השגרה קרתה בזמן השיחה 5 פעמים", ok: function () { return pplMoment().k >= 5; } },
   { id: "st30", ic: "time", t: "חודש של כיול", d: "תרגול 30 ימים ברצף", ok: function (g) { return g.streak >= 30; } },
   { id: "r50", ic: "range", t: "מודד טווחים", d: "50 שאלות טווח", ok: function (g) { return g.R >= 50; } },
   { id: "r250", ic: "range", t: "מומחה טווחים", d: "250 שאלות טווח", ok: function (g) { return g.R >= 250; } },
@@ -6024,7 +6046,7 @@ function weekCard() {
     "<div><b>" + longestStreak() + "</b><span>הרצף הארוך ביותר שלכם</span></div></div></div>";
 }
 
-/* ============ SVG figures: gauge, lesson figures, avatars, progress charts ============ */
+/* ============ SVG figures: gauge, lesson figures, progress charts ============ */
 var C = { grid: "var(--fg-grid)", axis: "var(--fg-axis)", txt: "var(--fg-txt)", dim: "var(--fg-dim)", ink: "var(--fg-ink)", surf: "var(--fg-surf)", surf2: "var(--fg-surf2)",
   brass: "var(--fg-brass)", brassL: "var(--fg-brassL)", teal: "var(--fg-teal)", tealB: "var(--fg-tealB)", coral: "var(--fg-coral)", over: "var(--fg-over)", under: "var(--fg-under)",
   diag: "var(--fg-diag)", tick2: "var(--fg-tick2)", well: "var(--fg-well)", err: "var(--fg-err)" };
@@ -6122,38 +6144,6 @@ var FIGS = {
   }
 };
 
-/* ---------- avatars (abstract, generated) ---------- */
-var SKIN = ["#f1c9a5", "#e0ac83", "#c98e62", "#a86f48", "#7d5236"], HAIR = ["#2a1d17", "#5b3a24", "#a5672f", "#d9b16b", "#8a8f99", "#1f1f2b"],
-  SHIRT = ["#4b8ee0", "#2fa59b", "#c4913a", "#9a6fd6", "#d9803f", "#5f7fa8"], BG = ["var(--av0)", "var(--av1)", "var(--av2)", "var(--av3)"];
-function faceSVG(p, cls) {
-  var sk = SKIN[p.sk], hr = HAIR[p.hr], sh = SHIRT[p.sh], s = '<svg class="' + (cls || "") + '" viewBox="0 0 150 150" aria-hidden="true">';
-  s += '<circle cx="75" cy="75" r="74" fill="' + BG[p.bg] + '"/>';
-  s += '<clipPath id="fc' + p.id + '"><circle cx="75" cy="75" r="74"/></clipPath><g clip-path="url(#fc' + p.id + ')">';
-  s += '<path d="M22 150c4-30 26-44 53-44s49 14 53 44z" fill="' + sh + '"/>';
-  if (p.f && p.st === 1) s += '<path d="M38 70c0-30 16-46 37-46s37 16 37 46v44H38z" fill="' + hr + '"/>';
-  s += '<rect x="66" y="92" width="18" height="18" rx="6" fill="' + sk + '"/>';
-  s += '<ellipse cx="75" cy="68" rx="30" ry="34" fill="' + sk + '"/>';
-  var st = p.st;
-  if (st === 0) s += '<path d="M44 62c0-22 14-34 31-34s31 12 31 34c-6-9-14-14-31-14s-25 5-31 14z" fill="' + hr + '"/>';
-  else if (st === 1) s += '<path d="M44 66c0-24 13-37 31-37s31 13 31 37c-4-10-14-19-31-19s-27 9-31 19z" fill="' + hr + '"/>';
-  else if (st === 2) { for (var i = 0; i < 7; i++) s += '<circle cx="' + (49 + i * 8.7) + '" cy="' + (40 + Math.abs(3 - i) * 3) + '" r="9" fill="' + hr + '"/>'; }
-  else if (st === 3) s += '<circle cx="75" cy="27" r="11" fill="' + hr + '"/><path d="M45 60c0-20 13-31 30-31s30 11 30 31c-7-8-15-12-30-12s-23 4-30 12z" fill="' + hr + '"/>';
-  else s += '<path d="M47 54c3-15 14-23 28-23s25 8 28 23c-8-5-17-7-28-7s-20 2-28 7z" fill="' + hr + '" opacity=".9"/>';
-  if (p.bd) s += '<path d="M47 74c2 20 13 31 28 31s26-11 28-31c-5 7-14 10-28 10s-23-3-28-10z" fill="' + hr + '"/>';
-  s += '<circle cx="64" cy="70" r="3.3" fill="#1d1406"/><circle cx="86" cy="70" r="3.3" fill="#1d1406"/>';
-  s += '<path d="M66 86c5 4 13 4 18 0" fill="none" stroke="#5a3322" stroke-width="2.6" stroke-linecap="round"/>';
-  if (p.gl) s += '<g fill="none" stroke="#1d1406" stroke-width="2.4"><circle cx="64" cy="70" r="9"/><circle cx="86" cy="70" r="9"/><path d="M73 70h4"/></g>';
-  return s + "</g></svg>";
-}
-function makePerson(id, used) {
-  var f = Math.random() < .5, names = f ? NAMES_F : NAMES_M, nm;
-  do { nm = pick(names); } while (used.names.indexOf(nm) >= 0);
-  used.names.push(nm);
-  var j; do { j = rnd(0, JOBS.length - 1); } while (used.jobs.indexOf(j) >= 0); used.jobs.push(j);
-  var c; do { c = rnd(0, CITIES.length - 1); } while (used.cities.indexOf(c) >= 0); used.cities.push(c);
-  var st = f ? pick([1, 1, 2, 3]) : pick([0, 0, 2, 4]);
-  return { id: id, f: f, name: nm, job: JOBS[j][f ? 1 : 0], city: CITIES[c], sk: rnd(0, 4), hr: rnd(0, 5), sh: (id * 2 + rnd(0, 1)) % 6, bg: id % 4, st: st, gl: Math.random() < .3, bd: !f && Math.random() < .3 };
-}
 
 /* ---------- progress charts ---------- */
 function calChartSVG(o) {
@@ -6958,9 +6948,10 @@ STEPS.fermi = function (st, el, done) {
 /* ============ spaced review ============ */
 STEPS.srs = function (st, el, done) {
   var id = st.id, p = id.split(":"), kind = p[0];
-  var lab = kind === "l" ? "מתוך השיעור ״" + esc(lessonById(p[1]).t) + "״" : "עובדה שהפתיעה אתכם בתרגול הכיול";
+  var lab = kind === "l" ? "מתוך השיעור ״" + esc(lessonById(p[1]).t) + "״" : kind === "pp" ? "לזכור אנשים" : "עובדה שהפתיעה אתכם בתרגול הכיול";
   var head = kicker("srs", "חזרה מרווחת") + '<p class="inst" style="margin-top:-4px">' + lab + "</p>";
   function grade(g, extra) { srsGrade(id, g); done({ k: "srs", ok: g === 2, g: g }); }
+  if (kind === "pp") { pplRecall(st, el, head, pplFind(p[1]), pplFact(p[1], p[2]), grade); return; }
   if (kind === "r") {
     var it = RANGE[+p[1]];
     el.innerHTML = head + '<p class="qtext sm">' + esc(it[1]) + '</p><p class="inst">נסו להיזכר בתשובה, ורק אז הציגו אותה.</p><div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + "להציג תשובה</button></div></div>";
@@ -7345,33 +7336,6 @@ STEPS.words = function (st, el, done) {
   }
 };
 
-/* ---------- names & details ---------- */
-STEPS.names = function (st, el, done) {
-  var used = { names: [], jobs: [], cities: [] }, P = [0, 1, 2, 3, 4].map(function (i) { return makePerson(i + rnd(0, 999) * 5, used); }), head = kicker("names", "אנשים ופרטים"), i = 0;
-  el.innerHTML = head + '<p class="qtext sm">תכירו חמישה אנשים. לכל אחד יש שם, מקצוע ועיר. אחר כך יגיעו שאלות.</p><p class="inst">טיפ: חברו כל שם לאדם מוכר או לתמונה, ודמיינו את האדם עושה את המקצוע שלו בעיר שלו.</p>' + contBtn("להתחיל");
-  bindNext(el, card);
-  function card() {
-    if (i >= P.length) { distractor(el, 15, quiz); return; }
-    var p = P[i];
-    el.innerHTML = head + '<div class="dotsrow" style="margin-bottom:6px">' + P.map(function (_, k) { return '<i class="' + (k <= i ? "on" : "") + '"></i>'; }).join("") + '</div><div class="person">' + faceSVG(p) + "<b>" + esc(p.name) + "</b><span>" + esc(p.job) + "</span><span>" + (p.f ? "גרה ב" : "גר ב") + esc(p.city) + "</span></div>" + contBtn(i < P.length - 1 ? "הבא" : "סיימתי");
-    var t = later(function () { i++; card(); }, 7000);
-    bindNext(el, function () { clearTimeout(t); i++; card(); });
-  }
-  function quiz() {
-    var names = P.map(function (p) { return p.name; }), jobs = P.map(function (p) { return p.job; }), cities = P.map(function (p) { return p.city; });
-    var order = shuffle(P), qs = [];
-    order.slice(0, 3).forEach(function (p) { var o = optsWith(p.name, names, 4); qs.push({ pre: faceSVG(p, "mini-face"), q: "מה השם?", opts: o.opts, a: 0 }); });
-    order.slice(3, 5).forEach(function (p) { var o = optsWith(p.job, jobs, 4); qs.push({ q: "מה המקצוע של " + esc(p.name) + "?", opts: o.opts, a: 0 }); });
-    var pc = order[0], oc = optsWith(pc.city, cities, 4); qs.push({ pre: faceSVG(pc, "mini-face"), q: "באיזו עיר " + (pc.f ? "היא גרה" : "הוא גר") + "?", opts: oc.opts, a: 0 });
-    var pj = order[1], oj = optsWith(pj.job, jobs, 4); qs.push({ pre: faceSVG(pj, "mini-face"), q: "מה המקצוע?", opts: oj.opts, a: 0 });
-    mcqSeq(el, qs, head, function (sc) {
-      pushCap(memList("names"), { g: sc, n: qs.length, t: Date.now() }); touchDay(); save();
-      el.innerHTML = head + resultHTML(sc + "<small style='font-size:22px;color:var(--mute)'> / " + qs.length + "</small>", "תשובות נכונות", '<p class="note">קשה במיוחד לזכור שם, כי אין לו קשר למראה. מה שעוזר: לשים לב ברגע ההיכרות, לחזור על השם, לקשר אותו לתמונה, ולשלוף אותו שוב אחרי כמה דקות.</p>') + contBtn();
-      bindNext(el, function () { done({ k: "m", label: "אנשים ופרטים", val: sc + " מתוך " + qs.length }); });
-    });
-  }
-};
-
 /* ---------- story (read now, questions later) ---------- */
 STEPS.storyRead = function (st, el, done) {
   var S = STORIES[st.s], head = kicker("story", "סיפור קצר");
@@ -7474,6 +7438,7 @@ var PAGE = null;
 function openPage(kind) { PAGE = kind; renderPage(); if (!$("#page").classList.contains("open")) openLayer("page"); }
 function renderPage() {
   if (PAGE === "journal") { $("#pageTtl").textContent = "התחזיות שלי"; $("#pageBody").innerHTML = '<div class="in">' + journalHTML() + "</div>"; }
+  else if (PAGE === "people") { $("#pageTtl").textContent = "לזכור אנשים"; $("#pageBody").innerHTML = '<div class="in">' + peopleHTML() + "</div>"; }
   else if (PAGE === "plan") { $("#pageTtl").textContent = "הערכות זמן"; $("#pageBody").innerHTML = '<div class="in">' + planHTML() + "</div>"; }
   else if (PAGE === "learn") { var sc = $("#pageBody").scrollTop; $("#pageTtl").textContent = "מה האפליקציה למדה עליכם"; $("#pageBody").innerHTML = '<div class="in">' + learnHTML() + "</div>"; $("#pageBody").scrollTop = sc; }
 }
@@ -7572,6 +7537,7 @@ function predSheetClick(t) {
   return false;
 }
 function pageClick(e) {
+  var pe = e.target.closest("[data-pe]"); if (pe) { peopleClick(pe); return; }
   var tp = e.target.closest("[data-tp]"); if (tp) { planClick(tp); return; }
   var a = e.target.closest("[data-pa]"); if (!a) { var go = e.target.closest("[data-a]"); if (go && ACT[go.dataset.a]) ACT[go.dataset.a](go.dataset.v, go); return; }
   var k = a.dataset.pa, id = a.dataset.id, p = (ST.preds || []).filter(function (x) { return x.id === id; })[0];
@@ -8098,6 +8064,243 @@ function chalCard() {
     "</tbody></table></div>";
 }
 
+/* ============ remembering people ============
+   Names and details of real people: someone met just now, or someone already known whose name or detail was forgotten
+   or matters. The tool asks short questions that make a meaningful link (a name has no meaning of its own, so it needs
+   one), then asks for each detail again in the spaced repetition, from a cue as in life ("the neighbour with the big dog:
+   what is his name?"). The questions fade as the routine becomes the user's own: the measure that counts is how often
+   the routine already happened during the conversation. Everything stays on the device.
+   Data: ST.people.list = [{ id, n, ctx, cx, ft, ln, imp, via: "new" | "known", rt: { s, k } (new only), t, facts: [
+   { id, k, lab, v, hk, t, lr, h: [[time, grade, days since the previous retrieval]] }] }]. Cards: "pp:<person>:<fact>". */
+var PPL_CTX = [["work", "עבודה"], ["family", "משפחה"], ["friends", "חברים"], ["neigh", "שכנים"], ["school", "בית ספר וגן"], ["study", "לימודים"], ["other", "אחר"]];
+var PPL_KIND = {
+  name: { t: "השם", ph: "השם", hook: "את מי אתם מכירים עם אותו שם, או מה השם מזכיר לכם?" },
+  partner: { t: "בן או בת זוג", ph: "השם של בן או בת הזוג", q: "איך קוראים לבן או לבת הזוג של {n}?", hook: "למי עוד יש שם כזה, או מה השם מזכיר לכם?" },
+  kids: { t: "ילדים", ph: "שמות הילדים", q: "איך קוראים לילדים של {n}?", hook: "למי עוד יש שמות כאלה, או מה הם מזכירים לכם?" },
+  job: { t: "עבודה", ph: "במה עובדים", q: "מה העבודה של {n}?", hook: "איך זה מתחבר למה שאתם כבר יודעים על {n}?" },
+  city: { t: "מגורים", ph: "איפה גרים", q: "איפה {n} גר או גרה?", hook: "איך זה מתחבר למה שאתם כבר יודעים על {n}?" },
+  bday: { t: "יום הולדת", ph: "התאריך", q: "מתי יום ההולדת של {n}?", hook: "לאיזה תאריך אחר הוא קרוב? חג, אירוע, יום הולדת של מישהו אחר" },
+  other: { t: "פרט אחר", ph: "הפרט עצמו", q: "מה {lab} של {n}?", hook: "איך זה מתחבר למה שאתם כבר יודעים על {n}?" }
+};
+var PPL_KIND_ORDER = ["name", "partner", "kids", "job", "city", "bday", "other"];
+var PPL = { mode: "list", pid: null, flash: "", err: "" }, PD = {};
+
+function pplState() {
+  if (!ST.people || typeof ST.people !== "object") ST.people = { list: [] };
+  if (!Array.isArray(ST.people.list)) ST.people.list = [];
+  return ST.people;
+}
+function pplId() { return Date.now().toString(36) + rnd(100, 999); }
+function pplFind(id) { return pplState().list.filter(function (p) { return p.id === id; })[0] || null; }
+function pplFact(pid, fid) { var p = pplFind(pid); return p ? (p.facts || []).filter(function (f) { return f.id === fid; })[0] || null : null; }
+function pplCardId(p, f) { return "pp:" + p.id + ":" + f.id; }
+function pplCtxName(k) { for (var i = 0; i < PPL_CTX.length; i++) if (PPL_CTX[i][0] === k) return PPL_CTX[i][1]; return ""; }
+/* the cue that stands for the person when the name is what has to come back */
+function pplCue(p) {
+  var a = [];
+  if (p.ctx || p.cx) a.push((p.ctx && p.ctx !== "other" ? "מ" + pplCtxName(p.ctx) : "") + (p.cx ? (p.ctx && p.ctx !== "other" ? ": " : "") + p.cx : ""));
+  if (p.ft) a.push("פרט בולט: " + p.ft);
+  if (p.ln) a.push("עוד דבר: " + p.ln);
+  return a.join(". ");
+}
+function pplQuestion(p, f) {
+  if (f.k === "name") return "איך קוראים לאדם הזה?";
+  return (PPL_KIND[f.k] || PPL_KIND.other).q.replace("{n}", p.n).replace("{lab}", f.lab || "הפרט");
+}
+
+/* ---------- the numbers ---------- */
+function pplReviews() { var o = []; pplState().list.forEach(function (p) { (p.facts || []).forEach(function (f) { (f.h || []).forEach(function (x) { o.push(x); }); }); }); return o; }
+function pplRec7() { var R = pplReviews().filter(function (x) { return x[2] >= 7; }); return R.length >= 3 ? R.filter(function (x) { return x[1] === 2; }).length / R.length : null; }
+function pplMoment() {
+  var N = pplState().list.filter(function (p) { return p.via === "new" && p.rt; });
+  return { n: N.length, k: N.filter(function (p) { return p.rt.s && p.rt.k; }).length };
+}
+/* the scaffold fades: 3 questions for the first people, 2 after that, and one once the routine works (10 people met,
+   and 70% or more of the names and details come back after a week or longer) */
+function pplLevel() {
+  var nn = pplState().list.filter(function (p) { return p.via === "new"; }).length, r = pplRec7();
+  return nn < 3 ? 0 : nn >= 10 && r != null && r >= .7 ? 2 : 1;
+}
+
+/* ---------- forms ---------- */
+function pplDraft(mode, pid) { PD = { mode: mode, pid: pid || "", n: "", ctx: "", cx: "", ft: "", ln: "", q1: "", q2: "", hk: "", s: 0, kk: 0, imp: 0, k: mode === "new" ? "name" : "", lab: "", v: "" }; PPL.err = ""; }
+function pplCollect() { $$("#pageBody [data-pf]").forEach(function (el) { PD[el.dataset.pf] = el.value; }); }
+function pplInput(key, label, ph, multi) {
+  var v = esc(PD[key] || "");
+  return '<label class="flabel" for="pf_' + key + '">' + label + "</label>" + (multi
+    ? '<textarea id="pf_' + key + '" class="ftext" data-pf="' + key + '" rows="2" maxlength="160" placeholder="' + esc(ph || "") + '">' + v + "</textarea>"
+    : '<input id="pf_' + key + '" class="ftext" data-pf="' + key + '" maxlength="60" autocomplete="off" placeholder="' + esc(ph || "") + '" value="' + v + '">');
+}
+function pplChip(act, val, label, on) { return '<button class="chip" type="button" data-pe="' + act + '" data-v="' + esc(val) + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + "</button>"; }
+function pplCtxChips() { return '<div class="chips" style="margin:6px 0 4px">' + PPL_CTX.map(function (c) { return pplChip("ctx", c[0], c[1], PD.ctx === c[0]); }).join("") + "</div>"; }
+function pplMomentChips() {
+  return '<p class="flabel" style="margin-top:16px">בזמן השיחה:</p><div class="chips">' + pplChip("said", "1", (PD.s ? "✓ " : "") + "אמרתי את השם בקול", PD.s) + pplChip("kk", "1", (PD.kk ? "✓ " : "") + "יצרתי קשר כבר אז", PD.kk) + "</div>";
+}
+function pplNewHTML() {
+  var lv = pplLevel(), alt = pplState().list.length % 2 === 0;
+  var h = '<h2 class="sec" style="margin-top:4px">הכרתי מישהו עכשיו</h2><p class="page-p">' +
+    (lv === 0 ? "כמה שאלות קצרות, כדי לחבר את השם למשהו בעל משמעות. אין תשובות נכונות: הקשר הכי טוב הוא זה שאתם ממציאים." : lv === 1 ? "שתי שאלות קצרות. ככל שתתרגלו, הכלי ישאל פחות, כי המטרה היא שתעשו את זה לבד בזמן השיחה." : "אתם כבר עושים את זה לבד. רק השם, איפה נפגשתם, והקשר שיצרתם.") + "</p>";
+  h += pplInput("n", "השם", "למשל: נועה") + '<p class="flabel" style="margin-top:14px">איפה נפגשתם?</p>' + pplCtxChips() + pplInput("cx", "בכמה מילים, מה ההקשר (לא חובה)", "למשל: בחתונה של בן הדוד");
+  if (lv === 2) h += pplInput("hk", "איזה קשר יצרתם כבר בשיחה?", "למשל: נועה כמו נועה קירל, וגם היא שרה", true) + pplInput("ft", "פרט בולט במראה או בקול (לא חובה)", "למשל: משקפיים אדומות");
+  else {
+    h += alt ? pplInput("q1", "את מי אתם מכירים עם אותו שם?", "חבר, בן משפחה, דמות מוכרת") : pplInput("q2", "מה השם מזכיר לכם? מילה, צליל או תמונה", "למשל: נועה, נוע, תנועה: היא רקדה כל הערב");
+    h += pplInput("ft", "פרט אחד בולט במראה או בקול", "למשל: משקפיים אדומות, צחוק רם");
+    if (lv === 0) h += pplInput("ln", "דבר אחד שלמדתם עליו או עליה", "למשל: מורה למתמטיקה ברחובות");
+  }
+  h += pplMomentChips() + '<div class="chips" style="margin-top:10px">' + pplChip("imp", "1", "★ חשוב לי לזכור", PD.imp) + "</div>";
+  return h + pplSaveRow();
+}
+function pplKnownHTML() {
+  var L = pplState().list, p = PD.pid ? pplFind(PD.pid) : null, K = PD.k ? PPL_KIND[PD.k] : null, nm = p ? p.n : (PD.n || "").trim() || "האדם הזה";
+  var h = '<h2 class="sec" style="margin-top:4px">שכחתי, או רוצה לזכור</h2><p class="page-p">רגע ששמתם לב ששכחתם הוא רגע טוב ללמידה: ניסיון שנכשל, ואחריו התשובה, נזכר טוב יותר מקריאה רגילה. כדאי לתעד עכשיו, ולא אחר כך.</p>';
+  h += '<p class="flabel">על מי מדובר?</p><div class="chips" style="margin:6px 0 4px">' + L.slice(-12).reverse().map(function (x) { return pplChip("pick", x.id, esc(x.n), PD.pid === x.id); }).join("") + pplChip("pick", "", "מישהו שעוד לא ברשימה", !PD.pid) + "</div>";
+  if (!p) h += pplInput("n", "השם", "השם של האדם") + '<p class="flabel" style="margin-top:14px">מאיפה אתם מכירים?</p>' + pplCtxChips() + pplInput("cx", "בכמה מילים (לא חובה)", "למשל: השכן מהקומה השלישית");
+  h += '<p class="flabel" style="margin-top:16px">מה לזכור?</p><div class="chips" style="margin:6px 0 4px">' + PPL_KIND_ORDER.map(function (k) { return pplChip("kind", k, PPL_KIND[k].t, PD.k === k); }).join("") + "</div>";
+  if (K) {
+    if (PD.k === "other") h += pplInput("lab", "איזה פרט?", "למשל: שם הכלב");
+    if (PD.k === "name") {
+      h += '<p class="note">בשליפה תראו תיאור של האדם, ותצטרכו להיזכר בשם. לכן כדאי להוסיף פרט שיעזור לזהות אותו.</p>' + pplInput("ft", "פרט בולט במראה או בקול", "למשל: הכלב הגדול, הקול העמוק");
+      if (p) h += '<p class="note">השם: <b>' + esc(p.n) + "</b>.</p>";
+    } else h += pplInput("v", K.ph, "");
+    h += pplInput("hk", K.hook.replace("{n}", esc(nm)), "", true);
+  }
+  if (!p) h += '<div class="chips" style="margin-top:10px">' + pplChip("imp", "1", "★ חשוב לי לזכור", PD.imp) + "</div>";
+  return h + pplSaveRow();
+}
+function pplSaveRow() {
+  return (PPL.err ? '<p class="note" style="color:var(--coral)">' + PPL.err + "</p>" : "") +
+    '<div class="btn-row" style="margin-top:16px"><button class="btn soft" type="button" data-pe="back">ביטול</button><button class="btn" type="button" data-pe="save">' + ic("check") + "לשמור</button></div>";
+}
+function pplSave() {
+  var t = Date.now(), n = (PD.n || "").trim(), p = PD.pid ? pplFind(PD.pid) : null;
+  function val(k) { return String(PD[k] || "").trim().slice(0, 160); }
+  if (PD.mode === "new") {
+    if (!n) return "חסר שם.";
+    if (!PD.ctx && !val("cx") && !val("ft") && !val("ln")) return "הוסיפו לפחות איפה נפגשתם, או פרט אחד: בשליפה הוא יעמוד במקום הפנים.";
+    p = { id: pplId(), n: n.slice(0, 60), ctx: PD.ctx || "", cx: val("cx"), ft: val("ft"), ln: val("ln"), imp: PD.imp ? 1 : 0, via: "new", rt: { s: PD.s ? 1 : 0, k: PD.kk ? 1 : 0 }, t: t, facts: [] };
+    var hk = [val("q1") && "דומה ל: " + val("q1"), val("q2"), val("hk")].filter(Boolean).join(" · ");
+    var f = { id: pplId(), k: "name", lab: "", v: p.n, hk: hk, t: t, lr: dayNum(), h: [] };
+    p.facts.push(f); pplState().list.push(p); srsAdd(pplCardId(p, f));
+    PPL.flash = "נשמר. מחר תופיע שאלה על " + esc(p.n) + " בחזרה המרווחת. ועד אז: נסו להיזכר בשם בעוד כמה דקות, ושוב בערב.";
+  } else {
+    if (!p && !n) return "חסר שם.";
+    if (!PD.k) return "בחרו מה לזכור.";
+    if (PD.k === "other" && !val("lab")) return "כתבו איזה פרט.";
+    if (PD.k !== "name" && !val("v")) return "כתבו את " + (PPL_KIND[PD.k].ph) + ".";
+    if (!p) p = { id: pplId(), n: n.slice(0, 60), ctx: PD.ctx || "", cx: val("cx"), ft: "", ln: "", imp: PD.imp ? 1 : 0, via: "known", t: t, facts: [] };
+    if (PD.k === "name") {
+      if ((p.facts || []).some(function (x) { return x.k === "name"; })) return "השם של " + esc(p.n) + " כבר ברשימה.";
+      if (!pplCue(p) && !val("ft")) return "הוסיפו מאיפה אתם מכירים או פרט בולט: בשליפה הוא יעמוד במקום הפנים.";
+      if (val("ft")) p.ft = val("ft");
+    }
+    var g = { id: pplId(), k: PD.k, lab: PD.k === "other" ? val("lab").slice(0, 40) : "", v: PD.k === "name" ? p.n : val("v"), hk: val("hk"), t: t, lr: dayNum(), h: [] };
+    if (!pplFind(p.id)) pplState().list.push(p);
+    p.facts = p.facts || []; p.facts.push(g); srsAdd(pplCardId(p, g));
+    PPL.flash = "נשמר. מחר תופיע שאלה על " + esc(p.n) + " בחזרה המרווחת.";
+  }
+  award(8); touchDay(); save(); setTimeout(checkAch, 300);
+  return null;
+}
+function pplDelete(pid) {
+  Object.keys(ST.srs).forEach(function (id) { if (id.indexOf("pp:" + pid + ":") === 0) delete ST.srs[id]; });
+  pplState().list = pplState().list.filter(function (p) { return p.id !== pid; }); save();
+}
+function pplDeleteFact(pid, fid) {
+  var p = pplFind(pid); if (!p) return;
+  delete ST.srs["pp:" + pid + ":" + fid]; p.facts = (p.facts || []).filter(function (f) { return f.id !== fid; });
+  if (!p.facts.length) pplDelete(pid); else save();
+}
+
+/* ---------- the page ---------- */
+function pplDue(p, f) { var c = ST.srs[pplCardId(p, f)], t = dayNum(); if (!c) return ""; return c.d <= t ? "היום" : c.d === t + 1 ? "מחר" : fmtDay(c.d); }
+function pplListHTML() {
+  var L = pplState().list, m = pplMoment(), r7 = pplRec7(), lv = pplLevel(), nf = sum(L.map(function (p) { return (p.facts || []).length; }));
+  var intro = '<p class="page-p">שמות ופרטים של אנשים אמיתיים: מי שהכרתם עכשיו, ומי שחשוב לכם לזכור. הכלי עוזר ליצור קשר בזיכרון, ושואל עליהם שוב בימים הבאים. המטרה היא שהשגרה תעבור אליכם, גם בלי האפליקציה.</p>';
+  var tip = '<div class="ls-tip"><div class="lab">' + ic("names") + "השגרה, כשפוגשים מישהו</div><b>1. לומר את השם בקול:</b> ״נעים מאוד, נועה״.<br><b>2. ליצור קשר אחד:</b> מישהו מוכר עם אותו שם, מה השם מזכיר, או פרט שלמדתם.<br><b>3. לשלוף שוב:</b> אחרי כמה דקות, ושוב בסוף היום.</div>";
+  var btns = '<button class="btn wide" type="button" data-pe="new">' + ic("names") + "הכרתי מישהו עכשיו</button>" +
+    '<button class="btn soft wide" type="button" data-pe="known" style="margin-top:10px">' + ic("srs") + "שכחתי, או רוצה לזכור</button>";
+  var privacy = '<p class="note" style="margin-top:16px">הכול נשמר רק בטלפון ובגיבוי שלכם. כדאי לשמור פרטים שעוזרים לכם להיות קשובים לאנשים, ולא מידע רגיש עליהם.</p>';
+  var h = PPL.flash ? '<div class="done-note" style="margin-bottom:14px">' + ic("check") + "<span>" + PPL.flash + "</span></div>" : "";
+  if (!L.length) return h + intro + tip + btns + privacy;
+  var S = L.slice().sort(function (a, b) { return (b.imp || 0) - (a.imp || 0) || b.t - a.t; }), t = dayNum();
+  h += btns + '<h2 class="sec">הרשימה</h2><div class="rows">' + S.map(function (p) {
+    var nx = (p.facts || []).map(function (f) { var c = ST.srs[pplCardId(p, f)]; return c ? c.d : Infinity; }), d = Math.min.apply(null, nx.concat([Infinity]));
+    var sub = [pplCtxName(p.ctx), p.cx].filter(Boolean).join(": ") || "בלי הקשר";
+    return '<button class="row" type="button" data-pe="open" data-v="' + p.id + '"><span class="ic">' + ic("names") + '</span><span class="tx"><b>' + (p.imp ? "★ " : "") + esc(p.n) + "</b><span>" + esc(sub) + " · " + plural((p.facts || []).length, "פרט אחד", "פרטים") + '</span></span><span class="meta">' + (d === Infinity ? "" : d <= t ? "היום" : d === t + 1 ? "מחר" : "") + "</span>" + ic("chev", "chev") + "</button>";
+  }).join("") + "</div>";
+  h += '<h2 class="sec">איך זה הולך</h2><div class="kv"><div><b>' + L.length + "</b><span>אנשים</span></div><div><b>" + nf + "</b><span>שמות ופרטים</span></div>" +
+    "<div><b>" + (r7 != null ? pct(r7) : "—") + "</b><span>נזכרתם אחרי שבוע ומעלה</span></div><div><b>" + (m.n ? m.k + "/" + m.n : "—") + "</b><span>השגרה קרתה בזמן השיחה</span></div></div>";
+  h += '<p class="note">' + ["השלב הראשון: הכלי שואל שלוש שאלות.", "השלב השני: הכלי שואל שתי שאלות, ובודק אם עשיתם את השגרה בזמן השיחה.", "השלב השלישי: אתם עושים את זה לבד. הכלי רק רושם."][lv] + " המדד שהכי חשוב: כמה פעמים השגרה קרתה כבר בשיחה עצמה.</p>";
+  return h + tip + privacy;
+}
+function pplPersonHTML() {
+  var p = pplFind(PPL.pid); if (!p) { PPL.mode = "list"; return pplListHTML(); }
+  var h = (PPL.flash ? '<div class="done-note" style="margin-bottom:14px">' + ic("check") + "<span>" + PPL.flash + "</span></div>" : "") + '<h2 class="ppl-name">' + (p.imp ? "★ " : "") + esc(p.n) + "</h2><p class=\"page-p\">" + esc([pplCtxName(p.ctx), p.cx].filter(Boolean).join(": ") || "בלי הקשר") + (p.ft ? " · " + esc(p.ft) : "") + (p.ln ? " · " + esc(p.ln) : "") + "</p>";
+  h += (p.facts || []).map(function (f) {
+    var hh = (f.h || []).slice(-8).map(function (x) { return x[1] === 2 ? "g" : x[1] === 1 ? "y" : "r"; }).join("");
+    return '<div class="pred"><p><b>' + esc(f.k === "name" ? "השם" : f.k === "other" ? f.lab || "פרט" : PPL_KIND[f.k].t) + ":</b> " + esc(f.v) + "</p>" + (f.hk ? '<p class="note" style="margin:4px 0 0">הקשר: ' + esc(f.hk) + "</p>" : "") +
+      '<div class="pm"><span>שליפה הבאה: ' + (pplDue(p, f) || "—") + "</span>" + (hh ? '<span class="chal-marks sm" aria-label="שליפות קודמות">' + hh.split("").map(function (c) { return '<i class="' + c + '"></i>'; }).join("") + "</span>" : "") +
+      '<button class="link inl" type="button" data-pe="delf" data-v="' + f.id + '">למחוק את הפרט</button></div></div>';
+  }).join("");
+  return h + '<button class="btn soft wide" type="button" data-pe="known" data-pid="' + p.id + '" style="margin-top:6px">' + ic("edit") + "פרט נוסף על " + esc(p.n) + "</button>" +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn soft" type="button" data-pe="star">' + (p.imp ? "לבטל ״חשוב״" : "★ חשוב לי לזכור") + '</button><button class="btn soft" type="button" data-pe="back">לרשימה</button></div>' +
+    '<button class="link" type="button" data-pe="delp" style="margin-top:14px;color:var(--coral)">למחוק את ' + esc(p.n) + " ואת כל הפרטים</button>";
+}
+function peopleHTML() {
+  if (PPL.mode === "new") return pplNewHTML();
+  if (PPL.mode === "known") return pplKnownHTML();
+  if (PPL.mode === "person") return pplPersonHTML();
+  return pplListHTML();
+}
+function openPeople() { PPL.mode = "list"; PPL.flash = ""; openPage("people"); }
+function peopleClick(b) {
+  var a = b.dataset.pe, v = b.dataset.v;
+  if (PPL.mode === "new" || PPL.mode === "known") pplCollect();
+  if (a !== "save") PPL.err = "";
+  if (a === "new") { pplDraft("new"); PPL.mode = "new"; PPL.flash = ""; }
+  else if (a === "known") { pplDraft("known", b.dataset.pid || ""); PPL.mode = "known"; PPL.flash = ""; }
+  else if (a === "back") { PPL.flash = ""; PPL.mode = PPL.mode === "known" && PD.pid && PPL.pid === PD.pid ? "person" : "list"; }
+  else if (a === "ctx") PD.ctx = PD.ctx === v ? "" : v;
+  else if (a === "said") PD.s = PD.s ? 0 : 1;
+  else if (a === "kk") PD.kk = PD.kk ? 0 : 1;
+  else if (a === "imp") PD.imp = PD.imp ? 0 : 1;
+  else if (a === "kind") PD.k = v;
+  else if (a === "pick") PD.pid = v;
+  else if (a === "save") { var err = pplSave(); if (err) PPL.err = err; else if (PD.mode === "known" && PD.pid) { PPL.pid = PD.pid; PPL.mode = "person"; } else PPL.mode = "list"; }
+  else if (a === "open") { PPL.pid = v; PPL.mode = "person"; PPL.flash = ""; }
+  else if (a === "star") { PPL.flash = ""; var sp = pplFind(PPL.pid); if (sp) { sp.imp = sp.imp ? 0 : 1; save(); } }
+  else if (a === "delp") { var dp = pplFind(PPL.pid); if (dp) openSheet("<h3>למחוק את " + esc(dp.n) + "?</h3><p>כל הפרטים והשליפות שלו יימחקו מהטלפון.</p>" + '<div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-ppldel="' + dp.id + '">למחוק</button></div>'); return; }
+  else if (a === "delf") { var fp = pplFind(PPL.pid), ff = fp && pplFact(fp.id, v); if (ff) openSheet("<h3>למחוק את הפרט?</h3><p>" + esc(ff.v) + "</p>" + '<div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-ppldelf="' + fp.id + ":" + ff.id + '">למחוק</button></div>'); return; }
+  haptic("tap"); var sc = PPL.mode === "list" || PPL.mode === "person" ? 0 : $("#pageBody").scrollTop; renderPage(); $("#pageBody").scrollTop = sc;
+}
+function pplSheetClick(t) {
+  var d = t.closest("[data-ppldel]"); if (d) { pplDelete(d.dataset.ppldel); PPL.mode = "list"; AFTER = renderPage; closeSheet(); return true; }
+  var df = t.closest("[data-ppldelf]"); if (df) { var x = df.dataset.ppldelf.split(":"); pplDeleteFact(x[0], x[1]); PPL.mode = pplFind(x[0]) ? "person" : "list"; AFTER = renderPage; closeSheet(); return true; }
+  return false;
+}
+
+/* ---------- retrieval, inside the spaced repetition ---------- */
+function pplRecall(st, el, head, p, f, grade) {
+  var q = pplQuestion(p, f), cue = f.k === "name" ? pplCue(p) : "";
+  el.innerHTML = head + (cue ? '<p class="pastx">' + esc(cue) + "</p>" : "") + '<p class="qtext sm">' + esc(q) + '</p><p class="inst">נסו להיזכר, בקול או בראש, ורק אז הציגו.</p>' +
+    '<div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + "להציג</button></div></div>";
+  el.querySelector("[data-show]").addEventListener("click", function () {
+    el.querySelector("[data-f]").innerHTML = '<div class="fb good" style="border-color:var(--rule2)"><div class="ans" style="font-size:22px;margin:0"><b>' + esc(f.v) + "</b></div>" + (f.hk ? "<p>הקשר שיצרתם: " + esc(f.hk) + "</p>" : "") + "</div>" +
+      '<p class="inst" style="margin-top:12px">איך היה?</p><div class="btn-row gr3"><button class="btn soft" type="button" data-g="2">נזכרתי</button><button class="btn soft" type="button" data-g="1">על קצה הלשון</button><button class="btn soft" type="button" data-g="0">לא נזכרתי</button></div>';
+    el.querySelectorAll("[data-g]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = +b.dataset.g, today = dayNum(); haptic("tap");
+        f.h = f.h || []; f.h.push([Date.now(), g, Math.max(0, today - (f.lr != null ? f.lr : today))]); if (f.h.length > 60) f.h = f.h.slice(-60); f.lr = today;
+        if (g === 2) { grade(2); return; }
+        /* a miss is the best moment for a stronger link */
+        el.querySelector("[data-f]").innerHTML = '<div class="fb" style="border-color:var(--rule2)"><div class="ans" style="font-size:20px;margin:0"><b>' + esc(f.v) + '</b></div>' + (f.hk ? "<p>הקשר הקודם: " + esc(f.hk) + "</p>" : "") + '<p>זה הרגע הכי טוב לחזק את הקשר: מה עוד אפשר לחבר לזה? משהו מוחשי, מצחיק או אישי נזכר טוב יותר.</p></div>' +
+          '<label class="flabel" for="pf_nhk">' + (f.hk ? "קשר חזק יותר (לא חובה)" : "קשר (לא חובה)") + '</label><textarea id="pf_nhk" class="ftext" rows="2" maxlength="160" placeholder="למשל: משהו מוחשי שקשור לשם"></textarea>' + contBtn();
+        bindNext(el, function () { var nv = (el.querySelector("#pf_nhk").value || "").trim(); if (nv) f.hk = nv.slice(0, 160); grade(g); });
+      });
+    });
+  });
+}
+
 /* ============ monthly calibration check ============
    The same short test once a calendar month, so progress is measured on equal terms: 8 knowledge ranges (90%),
    8 true/false statements with confidence, 4 dot counts and 4 line comparisons, always in the same order, with no
@@ -8291,7 +8494,6 @@ var PR = {
   grid: { t: "רצף מיקומים", d: "משבצות נדלקות, ואתם חוזרים על הסדר", ic: "grid", sec: "stm", b: function () { return [{ type: "grid" }]; } },
   palace: { t: "ארמון זיכרון", d: "10 פריטים לאורך מסלול בבית", ic: "palace", sec: "tech", b: function () { return [{ type: "palace" }]; } },
   pegs: { t: "שיטת היתדות", d: "תמונה קבועה לכל מספר מ-1 עד 10", ic: "pegs", sec: "tech", b: function () { return [{ type: "pegs" }]; } },
-  names: { t: "אנשים ופרטים", d: "שם, מקצוע ועיר של חמישה אנשים", ic: "names", sec: "tech", b: function () { return [{ type: "names" }]; } },
   prob: { t: "הסתברות", d: "שיעור בסיס, צירוף, תוחלת ו״לפחות פעם אחת״", ic: "prob", sec: "think", b: function () { return nThink("prob", 6); } },
   trap: { t: "מלכודות אינטואיציה", d: "שאלות שהתשובה המהירה בהן שגויה, עם ביטחון", ic: "trap", sec: "think", b: function () { return nThink("trap", 6); } },
   bias: { t: "זיהוי הטיות", d: "מצבים מהחיים: איזו הטיה פועלת כאן?", ic: "bias", sec: "think", b: function () { return nThink("bias", 6); } },
@@ -8306,7 +8508,7 @@ function startPractice(key) {
   function again() { return { title: P.t, steps: P.b(), kind: "practice", again: again }; }
   startRun({ title: P.t, steps: steps, kind: "practice", again: key === "srs" ? null : again });
 }
-var DRILLS = ["words", "digits", "story", "grid", "names", "pegs", "palace", "chunk"];
+var DRILLS = ["words", "digits", "story", "grid", "pegs", "palace", "chunk"];
 var DRILL_NAMES = { words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "גושים" };
 function todayDrill() { return DRILLS[dayNum() % DRILLS.length]; }
 function pairsReady() { return ST.pending && Date.now() - ST.pending.t >= 6 * 3600000; }
@@ -8421,7 +8623,8 @@ VIEWS.mem = function () {
   h += '<h2 class="sec">לטווח ארוך</h2><div class="rows">' + row("prac", "srs", "srs", PR.srs.t, PR.srs.d, "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev")) + row("prac", "story", "story", PR.story.t, PR.story.d, "") + row("prac", "words", "words", PR.words.t, PR.words.d, "") + "</div>";
   h += '<p class="note">' + (ST.pending ? (pairsReady() ? "זוגות המילים מהאימון הקודם מחכים לשליפה באימון היומי." : "זוגות המילים שלכם יחכו לשליפה באימון היומי הבא, אחרי 6 שעות לפחות.") : "בסוף כל אימון יומי תקבלו זוגות מילים לשלוף באימון הבא.") + "</p>";
   h += '<h2 class="sec">זיכרון עבודה</h2><div class="rows">' + row("prac", "digits", "digits", PR.digits.t, PR.digits.d, f.best || b.best ? "שיא " + (f.best || "—") + " / " + (b.best || "—") : "") + row("prac", "chunk", "chunk", PR.chunk.t, PR.chunk.d, c.best ? "שיא " + c.best : "") + row("prac", "grid", "grid", PR.grid.t, PR.grid.d, g.best ? "שיא " + g.best : "") + "</div>";
-  h += '<h2 class="sec">טכניקות</h2><div class="rows">' + ["palace", "pegs", "names"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") + "</div>";
+  var np = pplState().list.length;
+  h += '<h2 class="sec">טכניקות</h2><div class="rows">' + row("people", "", "names", "לזכור אנשים", "שמות ופרטים של אנשים אמיתיים, ושגרה שתעבור אליכם", np ? plural(np, "אדם אחד", "אנשים") : "") + ["palace", "pegs"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") + "</div>";
   h += '<h2 class="sec">שיעורים: זיכרון לטווח ארוך</h2>' + lessonRows("ltm") + '<h2 class="sec">שיעורים: זיכרון לטווח קצר וטכניקות</h2>' + lessonRows("stm");
   return h;
 };
@@ -8534,7 +8737,7 @@ VIEWS.prog = function () {
     "<div><b>" + (c.best || "—") + "</b><span>ספרות במספר ארוך</span></div><div><b>" + (g.best || "—") + "</b><span>רצף מיקומים</span></div>" +
     wordsKV(mw) +
     "<div><b>" + avgOf("pairs") + "</b><span>זוגות שנשמרו לאימון הבא</span></div>" +
-    "<div><b>" + avgOf("story") + "</b><span>פרטים מסיפורים</span></div><div><b>" + avgOf("names") + "</b><span>אנשים ופרטים</span></div>" +
+    "<div><b>" + avgOf("story") + "</b><span>פרטים מסיפורים</span></div><div><b>" + (pplRec7() != null ? pct(pplRec7()) : "—") + "</b><span>שמות ופרטים של אנשים, אחרי שבוע</span></div>" +
     "<div><b>" + avgOf("palace") + "</b><span>ארמון זיכרון</span></div><div><b>" + avgOf("pegs") + "</b><span>יתדות</span></div></div></div>");
 
   var tt = Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return { lab: TTYPES[k], v: r && r.n ? r.ok / r.n : null, n: r && r.n ? r.n : 0, tip: "<b>" + TTYPES[k] + "</b>" + (r && r.n ? r.ok + " נכונות מתוך " + r.n : "") }; });
@@ -8617,7 +8820,7 @@ function openLesson(id) {
     else if (t === "tip") h += '<div class="ls-tip"><div class="lab">' + ic("think") + "בפועל</div>" + b[1] + "</div>";
     else if (t === "fig") h += '<figure class="ls-fig">' + FIGS[b[1]]() + "</figure>";
     else if (t === "key") h += '<div class="ls-key"><h4>בקצרה</h4><ul>' + b[1].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>";
-    else if (t === "go") h += '<button class="btn soft wide" type="button" data-go="' + b[1] + '" style="margin:0 0 14px">' + ic(PR[b[1]] ? PR[b[1]].ic : b[1] === "journal" ? "journal" : b[1] === "plan" ? "time" : "play") + esc(b[2]) + "</button>";
+    else if (t === "go") h += '<button class="btn soft wide" type="button" data-go="' + b[1] + '" style="margin:0 0 14px">' + ic(PR[b[1]] ? PR[b[1]].ic : b[1] === "journal" ? "journal" : b[1] === "plan" ? "time" : b[1] === "people" ? "names" : "play") + esc(b[2]) + "</button>";
     else if (t === "q") {
       var ord = shuffle(b[2].map(function (_, k) { return k; }));
       h += '<div class="ls-q" data-q="' + i + '"><div class="lab">בדקו את עצמכם</div><div class="qq">' + esc(b[1]) + '</div><div class="opts">' +
@@ -8646,7 +8849,7 @@ function lessonClick(e) {
     bx.querySelector("[data-qf]").innerHTML = fbHTML(ok, ok ? "נכון" : "לא בדיוק", "", esc(q[5]));
     return;
   }
-  var go = t.closest("[data-go]"); if (go) { var k = go.dataset.go; AFTER = function () { if (k === "journal" || k === "plan") openPage(k); else startPractice(k); }; history.back(); return; }
+  var go = t.closest("[data-go]"); if (go) { var k = go.dataset.go; AFTER = function () { if (k === "people") openPeople(); else if (k === "journal" || k === "plan") openPage(k); else startPractice(k); }; history.back(); return; }
   if (t.closest("[data-ldone]")) { lessonDone(); touchDay(); save(); history.back(); return; }
   var ln = t.closest("[data-lnext]"); if (ln) { lessonDone(); save(); openLesson(ln.dataset.lnext); }
 }
@@ -8713,6 +8916,7 @@ function sheetClick(e) {
   if (t.closest("[data-repall]")) { var us = ST.reports.filter(function (r) { return !r.sent; }); try { window.open(issueURL(us), "_blank", "noopener"); } catch (x) { } us.forEach(function (r) { r.sent = 1; }); save(); AFTER = openSettings; closeSheet(); return; }
   if (t.closest("[data-unflag]")) { ST.flags = { r: [], b: [] }; save(); AFTER = openSettings; closeSheet(); return; }
   if (predSheetClick(t)) return;
+  if (pplSheetClick(t)) return;
   if (t.closest("[data-sx]")) { closeSheet(); return; }
   if (t.closest("[data-exit]")) { AFTER = function () { FORCE = true; history.back(); }; closeSheet(); return; }
   if (t.closest("[data-hap]")) { ST.set.haptic = ST.set.haptic ? 0 : 1; save(); t.closest("[data-hap]").setAttribute("aria-checked", !!ST.set.haptic); haptic("good"); return; }
@@ -8748,7 +8952,7 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.09a";
+var APP_VERSION = "2026.12.09b";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";
@@ -8830,6 +9034,7 @@ var ACT = {
   lrn: function (v, el) { learnAct(v, el); },
   bench: function () { startBench(); },
   chal: function () { startChal(); },
+  people: function () { openPeople(); },
   chalshare: function () { chalShare(); }
 };
 

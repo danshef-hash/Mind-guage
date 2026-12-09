@@ -9,7 +9,7 @@ var ctx = { console: console, Math: Math, Date: Date };
 ctx.lessonById = function (id) { return ctx.LESSONS.filter(function (l) { return l.id === id; })[0]; };
 vm.createContext(ctx);
 vm.runInContext(dataFiles.map(function (f) { return fs.readFileSync(path.join(SRC, f), "utf8"); }).join("\n") +
-  "\n;this.LESSONS = LESSONS; this.D = { RANGE: RANGE, BIN: BIN, THINK: THINK, FERMI: FERMI, STORIES: STORIES, BAYES: BAYES, NOUNS: NOUNS, NAMES_M: NAMES_M, NAMES_F: NAMES_F, JOBS: JOBS, CITIES: CITIES, CATS: CATS, SRC_R: SRC_R, SRC_B: SRC_B, DIFF_R: DIFF_R, DIFF_B: DIFF_B, DIFF_T: DIFF_T, FAMOUS_T: FAMOUS_T };", ctx);
+  "\n;this.LESSONS = LESSONS; this.D = { RANGE: RANGE, BIN: BIN, THINK: THINK, FERMI: FERMI, STORIES: STORIES, BAYES: BAYES, NOUNS: NOUNS, CATS: CATS, SRC_R: SRC_R, SRC_B: SRC_B, DIFF_R: DIFF_R, DIFF_B: DIFF_B, DIFF_T: DIFF_T, FAMOUS_T: FAMOUS_T };", ctx);
 var D = ctx.D, fails = 0, passes = 0;
 function check(name, ok, info) { if (ok) passes++; else { fails++; console.log("FAIL  " + name + (info ? "  " + info : "")); } }
 function dups(a) { var c = {}; a.forEach(function (x) { c[x] = (c[x] || 0) + 1; }); return Object.keys(c).filter(function (k) { return c[k] > 1; }); }
@@ -64,8 +64,7 @@ check("story titles unique", dups(D.STORIES.map(function (s) { return s.t; })).l
 D.BAYES.forEach(function (b, i) { check("bayes " + i + " fields", b.t && b.x && b.q && b.e && b.base && (b.sens || b.fpFromSens)); });
 var LQ = []; ctx.LESSONS.forEach(function (l) { (l.b || []).forEach(function (b) { if (b[0] === "q") LQ.push(b); }); });
 LQ.forEach(function (b, i) { check("lesson question " + i + " answer and hint", b[3] >= 0 && b[3] < b[2].length && !!b[4] && !!b[5]); });
-["NOUNS", "NAMES_M", "NAMES_F", "CITIES"].forEach(function (k) { check(k + " has no duplicates", dups(D[k]).length === 0, dups(D[k]).join(",")); });
-check("male and female names do not overlap", D.NAMES_M.filter(function (n) { return D.NAMES_F.indexOf(n) >= 0; }).length === 0);
+["NOUNS"].forEach(function (k) { check(k + " has no duplicates", dups(D[k]).length === 0, dups(D[k]).join(",")); });
 
 /* ---------- answers must not give themselves away ---------- */
 var tl = longestShare(D.THINK.map(function (t) { return t.o; }), D.THINK.map(function (t) { return t.a; }));
@@ -409,6 +408,45 @@ chx.TODAY = 20001;
 var shTxt = vm.runInContext("chalShareText(ST.chal.res[1])", chx);
 check("challenge share text: date, one square per question, points, ranges and streak", /אתגר היום/.test(shTxt) && (shTxt.match(/🟩|🟨|🟥|⬜/gu) || []).length === 7 && /\+27 נקודות כיול/.test(shTxt) && /טווחים 2\/2/.test(shTxt), shTxt.replace(/\n/g, " | "));
 check("challenge: every saved state gets an empty challenge record", /chal: \{ res: \[\], cur: null \}/.test(core));
+
+/* ---------- remembering people: cues, saving, fading, numbers, deleting ---------- */
+var pplSrc = fs.readFileSync(path.join(SRC, "people.js"), "utf8"), px = { Math: Math, Date: Date, String: String, TODAY: 21000 };
+vm.createContext(px);
+vm.runInContext("var ST = { srs: {}, people: { list: [] } }; function dayNum() { return TODAY; } function save() {} function award() {} function touchDay() {} function checkAch() {} function setTimeout() {}" +
+  " function esc(s) { return String(s); } function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); } function sum(a) { return a.reduce(function (s, x) { return s + x; }, 0); }" +
+  " function srsAdd(id) { if (!ST.srs[id]) ST.srs[id] = { d: dayNum() + 1, s: 1, n: 0, l: 0 }; }\n" +
+  pplSrc.slice(pplSrc.indexOf("var PPL_CTX"), pplSrc.indexOf("/* ---------- the numbers ---------- */")) + "\n" +
+  ["pplReviews", "pplRec7", "pplMoment", "pplLevel", "pplDraft", "pplSave", "pplDelete", "pplDeleteFact"].map(function (n) { return grab(pplSrc, n); }).join("\n") +
+  "\nthis.T = { draft: function (m, o, pid) { pplDraft(m, pid); for (var k in o) PD[k] = o[k]; return pplSave(); } };", px);
+var PT = px.T;
+check("people: a new person needs a name", PT.draft("new", { n: "  ", ctx: "work" }) === "חסר שם." && px.ST.people.list.length === 0);
+check("people: a new person needs a cue (where you met, or one detail), since it stands in for the face", /לפחות/.test(PT.draft("new", { n: "נועה" })) && px.ST.people.list.length === 0);
+var e1 = PT.draft("new", { n: "נועה", ctx: "family", cx: "בחתונה של בן הדוד", ft: "משקפיים אדומות", q1: "נועה קירל", s: 1, kk: 1 });
+var P1 = px.ST.people.list[0], F1 = P1 && P1.facts[0];
+check("people: saving a new person makes one name card, due tomorrow", e1 === null && F1 && F1.k === "name" && F1.v === "נועה" && px.ST.srs["pp:" + P1.id + ":" + F1.id] && px.ST.srs["pp:" + P1.id + ":" + F1.id].d === 21001);
+check("people: the link is kept, and the moment check is recorded", /נועה קירל/.test(F1.hk) && P1.rt.s === 1 && P1.rt.k === 1);
+check("people: the name card is asked from a cue, without the name", vm.runInContext("pplCue(ST.people.list[0])", px) === "ממשפחה: בחתונה של בן הדוד. פרט בולט: משקפיים אדומות" && !/נועה/.test(vm.runInContext("pplCue(ST.people.list[0]) + pplQuestion(ST.people.list[0], ST.people.list[0].facts[0])", px)));
+check("people: a detail needs a kind and a value", /בחרו/.test(PT.draft("known", {}, P1.id)) && /כתבו/.test(PT.draft("known", { k: "job" }, P1.id)));
+var e2 = PT.draft("known", { k: "job", v: "מורה למתמטיקה", hk: "כמו המורה שלי בתיכון" }, P1.id);
+check("people: a detail about someone on the list becomes its own card, asked from the name", e2 === null && P1.facts.length === 2 && vm.runInContext("pplQuestion(ST.people.list[0], ST.people.list[0].facts[1])", px) === "מה העבודה של נועה?");
+check("people: the name cannot be added twice for the same person", /כבר/.test(PT.draft("known", { k: "name", ft: "צחוק רם" }, P1.id)));
+var e3 = PT.draft("known", { n: "יוסי", ctx: "neigh", cx: "השכן מהקומה השלישית", k: "other", lab: "שם הכלב", v: "רקס" });
+var P2 = px.ST.people.list[1];
+check("people: someone new to the list can come with a forgotten detail", e3 === null && P2 && P2.via === "known" && vm.runInContext("pplQuestion(ST.people.list[1], ST.people.list[1].facts[0])", px) === "מה שם הכלב של יוסי?");
+check("people: the questions fade: three at first", vm.runInContext("pplLevel()", px) === 0);
+for (var pi = 0; pi < 9; pi++) PT.draft("new", { n: "אדם " + pi, ctx: "work", s: pi % 2, kk: 1 });
+check("people: two questions after three people met, while recall after a week is not yet good", vm.runInContext("pplLevel()", px) === 1);
+px.ST.people.list.forEach(function (p) { (p.facts || []).forEach(function (f) { f.h = [[1, 2, 8], [2, 2, 10], [3, 1, 2]]; }); });
+check("people: recall after a week counts only retrievals 7 days or more after the previous one", Math.abs(vm.runInContext("pplRec7()", px) - 1) < 1e-9);
+check("people: one question once 10 people were met and 70% come back after a week", vm.runInContext("pplLevel()", px) === 2);
+var MM = vm.runInContext("pplMoment()", px);
+check("people: the moment measure counts people met where both steps happened in the conversation", MM.n === 10 && MM.k === 5, MM.k + "/" + MM.n);
+vm.runInContext("pplDeleteFact(ST.people.list[0].id, ST.people.list[0].facts[1].id)", px);
+check("people: deleting a detail removes its card", P1.facts.length === 1 && !Object.keys(px.ST.srs).some(function (k) { return k.indexOf("pp:" + P1.id + ":") === 0 && k !== "pp:" + P1.id + ":" + F1.id; }));
+vm.runInContext("pplDelete(ST.people.list[0].id)", px);
+check("people: deleting a person removes all their cards", px.ST.people.list.length === 10 && !Object.keys(px.ST.srs).some(function (k) { return k.indexOf("pp:" + P1.id + ":") === 0; }));
+check("people: cards are valid only while their person and detail exist", /if \(p\[0\] === "pp"\) return !!pplFact\(p\[1\], p\[2\]\);/.test(core));
+check("people: every saved state gets an empty people list", /people: \{ list: \[\] \}/.test(core));
 
 if (process.env.MCSTAT) console.log("mcq ok " + Math.round(mcOK / D.RANGE.length * 100) + "% pos " + mcPos.join("/") + " exact " + Math.round(mcExact / mcN * 100) + "%");
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");

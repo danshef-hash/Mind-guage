@@ -5,6 +5,7 @@ var PAGE = null;
 function openPage(kind) { PAGE = kind; renderPage(); if (!$("#page").classList.contains("open")) openLayer("page"); }
 function renderPage() {
   if (PAGE === "journal") { $("#pageTtl").textContent = "התחזיות שלי"; $("#pageBody").innerHTML = '<div class="in">' + journalHTML() + "</div>"; }
+  else if (PAGE === "people") { $("#pageTtl").textContent = "לזכור אנשים"; $("#pageBody").innerHTML = '<div class="in">' + peopleHTML() + "</div>"; }
   else if (PAGE === "plan") { $("#pageTtl").textContent = "הערכות זמן"; $("#pageBody").innerHTML = '<div class="in">' + planHTML() + "</div>"; }
   else if (PAGE === "learn") { var sc = $("#pageBody").scrollTop; $("#pageTtl").textContent = "מה האפליקציה למדה עליכם"; $("#pageBody").innerHTML = '<div class="in">' + learnHTML() + "</div>"; $("#pageBody").scrollTop = sc; }
 }
@@ -103,6 +104,7 @@ function predSheetClick(t) {
   return false;
 }
 function pageClick(e) {
+  var pe = e.target.closest("[data-pe]"); if (pe) { peopleClick(pe); return; }
   var tp = e.target.closest("[data-tp]"); if (tp) { planClick(tp); return; }
   var a = e.target.closest("[data-pa]"); if (!a) { var go = e.target.closest("[data-a]"); if (go && ACT[go.dataset.a]) ACT[go.dataset.a](go.dataset.v, go); return; }
   var k = a.dataset.pa, id = a.dataset.id, p = (ST.preds || []).filter(function (x) { return x.id === id; })[0];
