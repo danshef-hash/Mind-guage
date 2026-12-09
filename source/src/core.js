@@ -72,7 +72,7 @@ var KEY = "mg1", ST, LS_CAP = 5000;
    there. LS_FAILED: the latest write there failed. BOOT_REP: what ids.js changed at load. */
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
-  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] },
+  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] }, bme: { open: {}, res: [], seen: {}, nm: {} },
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };

@@ -54,6 +54,17 @@ async def drive(pg, maxit=300):
                 await pg.mouse.move(bb["x"] + bb["width"] * .3, y); await pg.mouse.down()
                 await pg.mouse.move(bb["x"] + bb["width"] * .5, y, steps=4); await pg.mouse.move(bb["x"] + bb["width"] * .7, y, steps=4); await pg.mouse.up()
                 await pg.wait_for_timeout(150); continue
+        # a decision in "הטיות עליכם": above or below the number, a typed estimate, a 1-6 scale or a chance, and naming
+        if await vis(pg, 'button[data-ab="1"]') and not await pg.locator("#playBody [data-num]").count():
+            await pg.locator('#playBody button[data-ab="1"]').click(); await pg.wait_for_timeout(200); continue
+        num = pg.locator("#playBody [data-num]:not([readonly])")
+        if await num.count() and await num.first.is_visible():
+            await num.first.fill("40"); await pg.wait_for_timeout(100)
+            await pg.locator("#playBody [data-ok]").first.click(); await pg.wait_for_timeout(350); continue
+        el = await vis(pg, "button[data-r]")
+        if el: await el.click(); await pg.wait_for_timeout(350); continue
+        el = await vis(pg, ".opts:not(.locked) [data-ni]")
+        if el: await el.click(); await pg.wait_for_timeout(300); continue
         for sel, wait in (("[data-go]", 3400),):
             el = await vis(pg, sel)
             if el:
@@ -514,7 +525,7 @@ async def main():
                 await pg.locator(f'[data-a="prac"][data-v="{v}"]').first.click(); await pg.wait_for_timeout(600)
 
             # hints open in every drill that has one
-            for v in ("prob", "trap", "bias", "cause", "bayes"):
+            for v in ("prob", "trap", "cause", "bayes"):
                 await prac("think", v); opened = 0
                 for _ in range(3):
                     h = pg.locator("#playBody .hint-btn")
@@ -724,6 +735,60 @@ async def main():
             tc = pg.locator("#view [data-trapcard]")
             tct = await tc.inner_text() if await tc.count() else ""
             check("progress: the thinking group shows accuracy on traps and look-alikes, and confidence in quick answers", await tc.count() == 1 and all(x in tct for x in ("דיוק במלכודות", "דיוק כשהתשובה המהירה נכונה", "ביטחון ממוצע כשבחרתם בתשובה המהירה והיא הייתה שגויה")))
+
+            # biases on you: your own decision first, then what happened, the name, and the remedy
+            async def bme_answer():
+                b = pg.locator("#playBody")
+                if await b.locator("[data-ab]").count():
+                    await b.locator('[data-ab="1"]').click(); await pg.wait_for_timeout(150)
+                    await b.locator("[data-num]").fill("50"); await b.locator("[data-ok]").click()
+                elif await b.locator("[data-num]").count():
+                    await b.locator("[data-num]").fill("3"); await b.locator("[data-ok]").click()
+                elif await b.locator("button[data-r]").count():
+                    n = await b.locator("button[data-r]").count(); await b.locator("button[data-r]").nth(n - 2).click()
+                elif await b.locator("[data-oi]").count():
+                    await b.locator("[data-oi]").nth(1).click()
+                await pg.wait_for_timeout(300)
+            await prac("think", "bias")
+            check("biases on you: opens under its name, and the decision itself is labelled neutrally", (await pg.locator("#playTtl").inner_text()) == "הטיות עליכם" and (await pg.locator("#playBody .kicker").first.inner_text()).strip() == "החלטה שלכם" and "הטי" not in await pg.locator("#playBody .qtext").first.inner_text())
+            flow = []
+            for _ in range(4):
+                if await pg.locator("#playBody .sum-hero").count(): break
+                tip_before = await pg.locator("#playBody .ls-tip").count()
+                await bme_answer()
+                eff = await pg.locator("#playBody .bme-eff").count() == 1
+                asked = await pg.locator("#playBody [data-ni]").count() > 0
+                if asked:
+                    tip_wait = await pg.locator("#playBody .ls-tip").count() == 0
+                    await pg.locator("#playBody [data-ni]").first.click(); await pg.wait_for_timeout(250)
+                else: tip_wait = True
+                named = await pg.locator("#playBody .bme-name").count() == 1
+                tip = await pg.locator("#playBody .ls-tip").count() == 1
+                flow.append(tip_before == 0 and eff and tip_wait and named and tip)
+                await pg.locator("#playBody [data-next]").click(); await pg.wait_for_timeout(350)
+            check("biases on you: after each decision, what happened, then the name (asked about someone else first), then the remedy", len(flow) == 4 and all(flow), str(flow))
+            check("practice run completes: biases on you", await pg.locator("#playBody .sum-hero").count() == 1 and "החלטות ב״הטיות עליכם״" in await pg.locator("#playBody").inner_text())
+            st = await mg(); BR = st.get("bme", {}).get("res", [])
+            check("biases on you: four decisions saved, of four different kinds", len(BR) == 4 and len(set(r["k"] for r in BR)) == 4, str([r["k"] for r in BR]))
+            # a pair: the first half three days ago, so now the other wording comes first, with the two answers side by side
+            await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('mg1')); const t = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+                s.bme.open = { 'frame:surgery': { v: 'a', d: t - 3, r: 6 } }; localStorage.setItem('mg1', JSON.stringify(s)); }""")
+            await prac("think", "bias")
+            q1 = await pg.locator("#playBody .qtext").first.inner_text()
+            check("biases on you: a pair due comes first, in the other version", "10 מתים" in q1, q1[:60])
+            await pg.locator('#playBody [data-r="2"]').click(); await pg.wait_for_timeout(300)
+            ef = await pg.locator("#playBody .bme-eff").inner_text()
+            check("biases on you: completing a pair shows both answers and how much the wording moved the decision", "לפני 3 ימים" in ef and "6 מתוך 6" in ef and "2 מתוך 6" in ef and "4" in ef, ef[:160])
+            st = await mg(); last = st["bme"]["res"][-1]
+            check("biases on you: the pair's effect is saved, and the pair is closed", last.get("k") == "frame" and last.get("e") == 4 and "frame:surgery" not in st["bme"]["open"] and "surgery" in st["bme"]["seen"].get("frame", []), str(last))
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="think"]'); await pg.wait_for_timeout(250)
+            check("think tab: the drill row counts decisions", "החלטות" in await pg.locator('#view [data-a="prac"][data-v="bias"]').inner_text())
+            await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+            await pg.locator('#view details.grp[data-grp="think"] summary').click(); await pg.wait_for_timeout(200)
+            bc = pg.locator("#view [data-bmecard]")
+            bct = await bc.inner_text() if await bc.count() else ""
+            check("progress: 'הטיות עליכם' shows each bias with decisions and the measured effect", all(x in bct for x in ("עיגון", "עלות שקועה", "מסגור", "הטיית אישוש", "כשל התכנון", "מבט מבפנים")) and await bc.locator(".bmelist > div").count() == 6, bct[:120])
 
             await pg.goto(URL); await pg.wait_for_timeout(500)
             await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)

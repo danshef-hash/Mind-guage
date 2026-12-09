@@ -218,6 +218,29 @@ h2.sec{font-size:15px;font-weight:600;color:var(--mute);margin:30px 2px 10px}
 .fb.good .v{color:var(--teal)}
 .fb.bad .v{color:var(--coral)}
 .fb .s{color:var(--mute);font-size:14.5px;margin-top:4px}
+.conf .cg.c6{grid-template-columns:repeat(6,1fr);gap:6px}
+.conf .cg.c6 button small{font-size:10.5px}
+.conf .cg button.on,.pgrid button.on{border-color:var(--brass);background:rgba(231,183,95,.16)}
+.bme-pg{margin:6px 0 4px}
+.bme-eff,.bme-nmq{border:1px solid var(--rule2);border-radius:16px;padding:12px 14px;margin:14px 0;background:var(--panel)}
+.bme-eff .lab,.bme-nmq .lab{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--brass2);margin-bottom:6px}
+.bme-eff .lab svg,.bme-nmq .lab svg{width:17px;height:17px}
+.bme-eff p{margin:0 0 8px;line-height:1.6}
+.bme-eff p:last-child{margin-bottom:0}
+.bme-name{margin:10px 0 0;font-size:15.5px}
+.bme-nmq .qtext.sm{font-size:16.5px;font-weight:600}
+.bme-num{display:block;margin:14px 0 6px}
+.bme-num>span:first-child{display:block;font-weight:600;margin-bottom:6px}
+.bme-num .row2{display:flex;align-items:center;gap:10px}
+.bme-num .row2 input{flex:1;min-width:0;font-size:18px;direction:ltr;text-align:right}
+.bmelist>div{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:11px 0;border-top:1px solid var(--rule)}
+.bmelist>div:first-child{border-top:0}
+.bmelist .nm b{display:block;font-size:15.5px}
+.bmelist .nm small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4;margin-top:2px}
+.bmelist .v{text-align:left;flex:0 0 auto;max-width:44%}
+.bmelist .v b{display:block;font-size:17px;font-weight:800}
+.bmelist .v small{display:block;color:var(--mute);font-size:12px;line-height:1.4;margin-top:2px}
+.bme-ab .btn[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--brass);background:rgba(231,183,95,.16)}
 .fb .trapkind{display:block;color:var(--text);font-weight:600;margin-bottom:3px}
 .fb p{margin:10px 0 0;font-size:15.5px;line-height:1.6}
 .fb .ans{font-size:15px;margin-top:8px}
@@ -3534,6 +3557,86 @@ THINK.push(
   { t: "trap", fast: 1, c: 1, d: 1, q: "מוצר עולה 120 ש״ח, ובמבצע מורידים ממנו 25%. כמה תשלמו?", o: ["90 ש״ח", "96 ש״ח", "95 ש״ח", "100 ש״ח"], a: 0, h: "כמה זה רבע מ-120?", e: "25% מ-120 הם 30, ולכן משלמים 90. כאן התשובה המהירה נכונה, כי המחיר המקורי ידוע. בשאלה ההפוכה, כשיודעים את המחיר אחרי ההנחה ושואלים מה היה המחיר המקורי, הוספה של אותו אחוז למחיר החדש נותנת פחות מדי." }
 );
 
+/* ============ "הטיות עליכם": decisions of your own, and how much a bias moved them ============
+   The user decides first; nothing says there is a bias. Then the app shows what happened, asks for the name (with an older
+   bias question about someone else, THINK), and gives the remedy.
+   Paired kinds (sunk, frame, inside): every item has two versions of the same decision. a: the version the bias pushes
+   higher, b: the other. The two come on different days, and the gap between the two answers is the measured effect.
+   Single kinds: confirm (which check to make; o[0] is the useful one, o[1] the check that can only confirm) and plan (your
+   own past times, and a plan for this time). Anchoring uses range questions from the calibration bank (RANGE), with a
+   number above or below the answer first.
+   ids are permanent: saved progress points at them. Scenarios are made up ("נניח ש..."), so no number in them is a claim
+   about the world. */
+var BME_KINDS = ["anchor", "sunk", "frame", "confirm", "plan", "inside"];
+var BME_INFO = {
+  anchor: { n: "עיגון", q: [32], tip: "לפני שמעריכים, שאלו: ״למה התשובה יכולה להיות רחוקה מאוד מהמספר הזה?״, ותנו הערכה משלכם לפני שאתם רואים מספר של מישהו אחר: מחיר מבוקש, הצעה ראשונה במשא ומתן, ״מחיר קודם״ בחנות." },
+  sunk: { n: "עלות שקועה", q: [35], tip: "שאלו רק על העתיד: ״אילו זה לא היה עולה לי כלום, מה הייתי עושה עכשיו?״. הכסף או הזמן שכבר הלכו לא יחזרו, לא משנה מה תחליטו." },
+  frame: { n: "מסגור (ניסוח)", q: [39], tip: "תרגמו לניסוח ההפוך: ״90 מתוך 100 בחיים״ הם גם ״10 מתוך 100 מתים״. אם ההחלטה משתנה כשמתרגמים, הניסוח הוא שהחליט, ולא המידע." },
+  confirm: { n: "הטיית אישוש", q: [34, 71], tip: "חפשו ראיות נגד: ״מה הייתי רואה אם אני טועה?״. בדקו גם את המקרים שלא מתאימים לרעיון, והשוו לקבוצה שבה הגורם שחושדים בו לא קיים." },
+  plan: { n: "כשל התכנון", q: [36], tip: "מבט מבחוץ: התחילו ממה שזה לקח בפעמים הקודמות, ורק אחר כך תקנו מעט. ״הפעם יהיה שונה״ מרגיש נכון כמעט בכל פעם, גם בפעמים שלקחו יותר." },
+  inside: { n: "מבט מבפנים (הזנחת שיעור הבסיס)", q: [234], tip: "מבט מבחוץ: התחילו משיעור הבסיס, כמה מצליחים בדרך כלל, וזוזו ממנו רק מעט, ורק בגלל מידע שבאמת מבדיל את המקרה הזה מהאחרים." }
+};
+var BME = {
+  /* a: someone paid (the sunk cost), b: the same decision when it cost nothing. Answer: 1 (surely not) to 6 (surely yes) */
+  sunk: [
+    { id: "concert", a: "קניתם כרטיס להופעה ב-350 ש״ח, ואי אפשר לקבל החזר. ביום ההופעה אתם עייפים, יורד גשם חזק, והייתם מעדיפים להישאר בבית. עד כמה סביר שתלכו?", b: "קיבלתם במתנה כרטיס להופעה, ואי אפשר להעביר אותו לאף אחד. ביום ההופעה אתם עייפים, יורד גשם חזק, והייתם מעדיפים להישאר בבית. עד כמה סביר שתלכו?" },
+    { id: "course", a: "שילמתם 1,800 ש״ח על קורס ערב של 10 מפגשים, בלי החזר. אחרי שלושה מפגשים ברור לכם שהוא לא מלמד אתכם שום דבר חדש, וחבל לכם על הערבים. עד כמה סביר שתמשיכו להגיע?", b: "נרשמתם לקורס ערב חינמי של 10 מפגשים. אחרי שלושה מפגשים ברור לכם שהוא לא מלמד אתכם שום דבר חדש, וחבל לכם על הערבים. עד כמה סביר שתמשיכו להגיע?" },
+    { id: "meal", a: "הזמנתם במסעדה מנה ב-140 ש״ח. אחרי חצי מנה אתם כבר שבעים לגמרי, ואי אפשר לקחת את השאר הביתה. עד כמה סביר שתמשיכו לאכול?", b: "חבר הזמין אתכם למסעדה ושילם על המנה שלכם. אחרי חצי מנה אתם כבר שבעים לגמרי, ואי אפשר לקחת את השאר הביתה. עד כמה סביר שתמשיכו לאכול?" },
+    { id: "book", a: "קניתם ספר ב-98 ש״ח. קראתם 80 עמודים, הוא משעמם אתכם, ואין דרך להחזיר או למכור אותו. עד כמה סביר שתקראו אותו עד הסוף?", b: "שאלתם ספר מהספרייה הציבורית. קראתם 80 עמודים, והוא משעמם אתכם. עד כמה סביר שתקראו אותו עד הסוף?" },
+    { id: "gym", a: "שילמתם מראש 2,400 ש״ח על מנוי שנתי לחדר כושר, בלי החזר. גיליתם שאתם נהנים הרבה יותר לרוץ בפארק, וזה גם נוח לכם יותר. עד כמה סביר שתמשיכו להתאמן בעיקר בחדר הכושר?", b: "מקום העבודה נתן לכם מנוי שנתי חינם לחדר כושר. גיליתם שאתם נהנים הרבה יותר לרוץ בפארק, וזה גם נוח לכם יותר. עד כמה סביר שתמשיכו להתאמן בעיקר בחדר הכושר?" },
+    { id: "movie", a: "שילמתם 45 ש״ח על כרטיס לסרט בקולנוע. אחרי חצי שעה הסרט משעמם אתכם מאוד. עד כמה סביר שתישארו עד הסוף?", b: "נכנסתם בחינם להקרנה של סרט בקולנוע. אחרי חצי שעה הסרט משעמם אתכם מאוד. עד כמה סביר שתישארו עד הסוף?" },
+    { id: "app", a: "עבדתם כבר חצי שנה על אפליקציה, פרויקט צד בערבים. עכשיו יצאה אפליקציה חינמית שעושה בדיוק את אותו דבר, וטוב יותר. עד כמה סביר שתמשיכו לעבוד על שלכם?", b: "יש לכם רעיון לאפליקציה, פרויקט צד לערבים. גיליתם שיש כבר אפליקציה חינמית שעושה בדיוק את אותו דבר, וטוב יותר. עד כמה סביר שתתחילו לבנות את שלכם?" },
+    { id: "weekend", a: "שילמתם 900 ש״ח, בלי החזר, על סדנה של סוף שבוע בצפון. בינתיים חבר טוב מזמין אתכם, באותו סוף שבוע ובחינם, לטיול שהייתם נהנים ממנו יותר. עד כמה סביר שתלכו לסדנה?", b: "זכיתם בהגרלה בסדנה של סוף שבוע בצפון. בינתיים חבר טוב מזמין אתכם, באותו סוף שבוע ובחינם, לטיול שהייתם נהנים ממנו יותר. עד כמה סביר שתלכו לסדנה?" }
+  ],
+  /* the same facts in two wordings. a: the wording that usually draws more yes. la / lb: the wording in short */
+  frame: [
+    { id: "surgery", la: "״90 מתוך 100 בחיים״", lb: "״10 מתוך 100 מתים״", a: "הרופאה מציעה לכם ניתוח לבעיה שמציקה לכם כבר שנים. מתוך 100 מטופלים שעוברים אותו, 90 בחיים אחרי חמש שנים. עד כמה סביר שתבחרו בניתוח?", b: "הרופאה מציעה לכם ניתוח לבעיה שמציקה לכם כבר שנים. מתוך 100 מטופלים שעוברים אותו, 10 מתים בתוך חמש שנים. עד כמה סביר שתבחרו בניתוח?" },
+    { id: "beef", la: "״75% רזה״", lb: "״25% שומן״", a: "בסופר יש בשר טחון במחיר טוב, ועל האריזה כתוב ״75% רזה״. עד כמה סביר שתקנו אותו?", b: "בסופר יש בשר טחון במחיר טוב, ועל האריזה כתוב ״25% שומן״. עד כמה סביר שתקנו אותו?" },
+    { id: "fuel", la: "״תוספת לאשראי״", lb: "״הנחה למזומן״", a: "בתחנת הדלק כתוב: ״תוספת של 30 אגורות לליטר למי שמשלם באשראי״. אין לכם מזומן בארנק, והכספומט במרחק חמש דקות הליכה. עד כמה סביר שתלכו להוציא מזומן?", b: "בתחנת הדלק כתוב: ״הנחה של 30 אגורות לליטר למי שמשלם במזומן״. אין לכם מזומן בארנק, והכספומט במרחק חמש דקות הליכה. עד כמה סביר שתלכו להוציא מזומן?" },
+    { id: "filter", la: "״מסנן 95% מהחיידקים״", lb: "״משאיר 5% מהחיידקים״", a: "אתם שוקלים לקנות מסנן מים לבית. על הקופסה כתוב: ״מסנן 95% מהחיידקים במים״. עד כמה סביר שתקנו אותו?", b: "אתם שוקלים לקנות מסנן מים לבית. על הקופסה כתוב: ״משאיר במים 5% מהחיידקים״. עד כמה סביר שתקנו אותו?" },
+    { id: "conference", la: "״קנס על הרשמה מאוחרת״", lb: "״הנחה על הרשמה מוקדמת״", a: "יש כנס מקצועי בעוד חודשיים. כתוב שמי שנרשם אחרי סוף השבוע משלם תוספת של 100 ש״ח. עוד לא בטוח שתוכלו להגיע. עד כמה סביר שתירשמו כבר השבוע?", b: "יש כנס מקצועי בעוד חודשיים. כתוב שמי שנרשם עד סוף השבוע מקבל הנחה של 100 ש״ח. עוד לא בטוח שתוכלו להגיע. עד כמה סביר שתירשמו כבר השבוע?" },
+    { id: "method", la: "״הצליחה ב-7 מכל 10״", lb: "״נכשלה ב-3 מכל 10״", a: "בעבודה מציעים לצוות שלכם שיטת עבודה חדשה. ב-7 מכל 10 צוותים שניסו אותה, היא הצליחה. עד כמה סביר שתמליצו לנסות אותה?", b: "בעבודה מציעים לצוות שלכם שיטת עבודה חדשה. ב-3 מכל 10 צוותים שניסו אותה, היא נכשלה. עד כמה סביר שתמליצו לנסות אותה?" },
+    { id: "insulate", la: "״תפסידו 600 ש״ח בשנה״", lb: "״תחסכו 600 ש״ח בשנה״", a: "יועץ אנרגיה אומר לכם: ״אם לא תבודדו את הגג, תפסידו כ-600 ש״ח בשנה בחשמל״. הבידוד עולה 2,000 ש״ח. עד כמה סביר שתבודדו?", b: "יועץ אנרגיה אומר לכם: ״אם תבודדו את הגג, תחסכו כ-600 ש״ח בשנה בחשמל״. הבידוד עולה 2,000 ש״ח. עד כמה סביר שתבודדו?" },
+    { id: "bus", la: "״80% מגיעות בזמן״", lb: "״20% מאחרות״", a: "נפתח קו אוטובוס חדש לעבודה שלכם. לפי החברה, 80% מהנסיעות מגיעות בזמן. עד כמה סביר שתתחילו לנסוע בו במקום ברכב?", b: "נפתח קו אוטובוס חדש לעבודה שלכם. לפי החברה, 20% מהנסיעות מאחרות. עד כמה סביר שתתחילו לנסוע בו במקום ברכב?" }
+  ],
+  /* a: base rate and lively details that fit almost everyone in that spot, b: the base rate alone. Answer: a chance in %.
+     base: the chance the base rate gives */
+  inside: [
+    { id: "restaurant", base: 40, a: "חבר שלכם פותח מסעדה. הוא שף מוכשר ונלהב, הכין תוכנית עסקית מפורטת, וכל מי שטעם את האוכל שלו מתלהב. נניח שידוע שבעיר שלו, 6 מכל 10 מסעדות חדשות נסגרות בתוך שלוש שנים. מה הסיכוי שהמסעדה שלו תהיה פתוחה בעוד שלוש שנים?", b: "חבר שלכם פותח מסעדה. נניח שידוע שבעיר שלו, 6 מכל 10 מסעדות חדשות נסגרות בתוך שלוש שנים. מה הסיכוי שהמסעדה שלו תהיה פתוחה בעוד שלוש שנים?" },
+    { id: "startup", base: 10, a: "חברה שלכם מקימה סטארט־אפ. היא חכמה מאוד, עובדת 14 שעות ביום, והרעיון שלה נשמע לכם מבריק. נניח שידוע ש-9 מכל 10 סטארט־אפים בתחום שלה לא מגיעים אף פעם לרווח. מה הסיכוי שהחברה שלה תגיע לרווח?", b: "חברה שלכם מקימה סטארט־אפ. נניח שידוע ש-9 מכל 10 סטארט־אפים בתחום שלה לא מגיעים אף פעם לרווח. מה הסיכוי שהחברה שלה תגיע לרווח?" },
+    { id: "habit", base: 20, a: "אתם מתחילים הרגל חדש: חצי שעה הליכה כל בוקר. הפעם אתם ממש מחליטים: קניתם נעליים, כיוונתם שעון מעורר, וסיפרתם לכל החברים. נניח שידוע ש-8 מכל 10 אנשים שמתחילים הרגל כזה מפסיקים בתוך חודשיים. מה הסיכוי שתמשיכו גם בעוד חודשיים?", b: "אתם מתחילים הרגל חדש: חצי שעה הליכה כל בוקר. נניח שידוע ש-8 מכל 10 אנשים שמתחילים הרגל כזה מפסיקים בתוך חודשיים. מה הסיכוי שתמשיכו גם בעוד חודשיים?" },
+    { id: "kitchen", base: 30, a: "אתם משפצים את המטבח. בחרתם קבלן שחבר המליץ עליו, קיבלתם הצעת מחיר מפורטת, ואתם בטוחים שלא תשנו את התוכנית באמצע. נניח שידוע ש-7 מכל 10 שיפוצים כאלה חורגים מהתקציב. מה הסיכוי שהשיפוץ שלכם יעמוד בתקציב?", b: "אתם משפצים את המטבח. נניח שידוע ש-7 מכל 10 שיפוצים כאלה חורגים מהתקציב. מה הסיכוי שהשיפוץ שלכם יעמוד בתקציב?" },
+    { id: "language", base: 10, a: "אתם מתחילים ללמוד שפה חדשה באפליקציה. אתם מאוד רוצים, קבעתם שעה קבועה בכל בוקר, והשבוע הראשון הלך מצוין. נניח שידוע ש-9 מכל 10 מתחילים מפסיקים לפני שהם מגיעים לרמה בסיסית. מה הסיכוי שתגיעו לרמה בסיסית?", b: "אתם מתחילים ללמוד שפה חדשה באפליקציה. נניח שידוע ש-9 מכל 10 מתחילים מפסיקים לפני שהם מגיעים לרמה בסיסית. מה הסיכוי שתגיעו לרמה בסיסית?" },
+    { id: "promotion", base: 20, a: "עמית שלכם מתמודד על קידום. הוא חרוץ, נחמד, ומאוד רוצה את התפקיד. נניח שידוע שעל המשרה מתמודדים חמישה אנשים, ולכולם סיכוי דומה. מה הסיכוי שהוא יקבל את הקידום?", b: "עמית שלכם מתמודד על קידום. נניח שידוע שעל המשרה מתמודדים חמישה אנשים, ולכולם סיכוי דומה. מה הסיכוי שהוא יקבל את הקידום?" },
+    { id: "novel", base: 10, a: "חברה שלכם כתבה רומן ראשון ושולחת אותו להוצאות לאור. קראתם פרק ממנו והוא ריגש אתכם, והיא עבדה עליו שלוש שנים. נניח שידוע שרק אחד מכל 10 רומנים ראשונים שנשלחים כך מתקבל. מה הסיכוי שהרומן שלה יתקבל?", b: "חברה שלכם כתבה רומן ראשון ושולחת אותו להוצאות לאור. נניח שידוע שרק אחד מכל 10 רומנים ראשונים שנשלחים כך מתקבל. מה הסיכוי שהרומן שלה יתקבל?" },
+    { id: "marathon", base: 70, a: "חבר נרשם למרתון הראשון שלו, בעוד שלושה חודשים. הוא קנה נעליים חדשות, תלה תוכנית אימונים על המקרר, ונשמע נחוש מאוד. נניח שידוע ש-3 מכל 10 נרשמים כאלה לא מגיעים לקו הזינוק, בגלל פציעה או ויתור. מה הסיכוי שהוא יעמוד על קו הזינוק?", b: "חבר נרשם למרתון הראשון שלו, בעוד שלושה חודשים. נניח שידוע ש-3 מכל 10 נרשמים כאלה לא מגיעים לקו הזינוק, בגלל פציעה או ויתור. מה הסיכוי שהוא יעמוד על קו הזינוק?" }
+  ],
+  /* which check to make. o[0]: the check that can show you are wrong, o[1]: the check that can only confirm. e: why */
+  confirm: [
+    { id: "coffee", q: "אתם חושדים שקפה אחרי ארבע אחר הצהריים פוגע לכם בשינה. איזו בדיקה הכי תעזור לדעת אם זה נכון?", o: ["לרשום שבועיים איך ישנתם, בימים עם קפה מאוחר ובימים בלעדיו", "להיזכר בלילות הגרועים האחרונים, ולבדוק אם שתיתם קפה באותם ימים", "לקרוא כתבה מפורטת שמסבירה איך קפאין משפיע על השינה", "לשאול חבר שגם הוא מרגיש שקפה מאוחר פוגע לו בשינה"], e: "רק השוואה בין ימים עם קפה לימים בלי קפה יכולה להראות שאתם טועים. לילות גרועים קורים גם בלי קפה, ואם בודקים רק אותם, כמעט תמיד ״מוצאים״ קשר." },
+    { id: "shirt", q: "אתם מרגישים שבימים שאתם לובשים חולצה מסוימת, הפגישות בעבודה הולכות טוב יותר. איך הכי כדאי לבדוק את זה?", o: ["לרשום חודש איך הלכה כל פגישה ומה לבשתם, ולהשוות בין הימים", "להיזכר בפגישות הטובות האחרונות, ולבדוק אם לבשתם בהן את החולצה", "ללבוש את החולצה לפגישה החשובה הבאה, ולראות איך היא הולכת", "לשאול את בן או בת הזוג אם החולצה הזו באמת מחמיאה לכם"], e: "פגישה אחת או זיכרונות של פגישות טובות לא משווים לימים בלי החולצה. רק רישום של כל הפגישות, הטובות והגרועות, עם החולצה ובלעדיה, יכול להפריך את התחושה." },
+    { id: "cards", q: "חבר אומר: ״בכל קלף שיש עליו מספר זוגי בצד אחד, יש צבע אדום בצד השני״. מונחים ארבעה קלפים, ורואים רק צד אחד שלהם: 8, 3, אדום, כחול. איזה זוג קלפים צריך להפוך כדי לבדוק אם הוא צודק?", o: ["את 8 ואת הכחול", "את 8 ואת האדום", "את 3 ואת האדום", "את 3 ואת הכחול"], e: "הכלל נשבר רק אם יש מספר זוגי עם צבע שאינו אדום. לכן הופכים את 8 (אולי מאחוריו כחול) ואת הכחול (אולי מאחוריו מספר זוגי). הקלף האדום יכול רק לאשר: גם אם מאחוריו מספר אי־זוגי, הכלל לא נשבר. זו ״משימת הבחירה של וייסון״." },
+    { id: "employee", q: "אתם מנהלים, ויש לכם רושם שעובד חדש לא מספיק מחויב. איזה צעד הכי יעזור לבדוק אם הרושם נכון?", o: ["לבדוק כמה מהמשימות שקיבל עשה בזמן, ולהשוות לעובדים אחרים", "לשים לב בשבועות הקרובים לפעמים שהוא מאחר או לא עונה בזמן", "לשאול עובד ותיק, שגם לו יש רושם שהעובד החדש לא מחויב", "לחכות לטעות הבאה שלו, ואז לשוחח איתו על המחויבות שלו"], e: "אם מחפשים רק איחורים, תמיד מוצאים כמה. השוואה של כל המשימות, מול עובדים אחרים, יכולה להראות שהרושם שגוי." },
+    { id: "supplement", q: "התחלתם לקחת תוסף תזונה, ונדמה לכם שיש לכם יותר אנרגיה. איך הכי טוב לבדוק אם זה בזכות התוסף?", o: ["לדרג את האנרגיה כל יום, שבועיים עם התוסף ושבועיים בלעדיו", "לשים לב לימים שבהם הרגשתם מלאי אנרגיה, ולוודא שלקחתם בהם את התוסף", "לקרוא ביקורות של אנשים שמרגישים שהתוסף נותן להם אנרגיה", "להכפיל את המינון, ולראות אם האנרגיה משתפרת עוד יותר"], e: "בלי תקופה בלי התוסף, אין למה להשוות. ימים טובים יש גם בלי תוסף, ובדיקה של הימים הטובים בלבד רק תאשר את מה שכבר חשבתם." },
+    { id: "street", q: "אתם שוקלים לשכור דירה, ובטוחים שהרחוב שקט. מה הכי כדאי לעשות לפני שחותמים?", o: ["לבוא לשם בערב, בסוף שבוע ובשעות העומס, ולחפש דווקא רעש", "לבוא לשם שוב בבוקר של יום חול, ולוודא שבאמת שקט שם", "לקרוא שוב את המודעה, שמתארת דירה ברחוב שקט במיוחד", "לשאול את בעל הדירה אם הרחוב שקט גם בערבים ובסופי שבוע"], e: "ביקור נוסף בשעה שקטה יכול רק לאשר. ביקור בשעות שבהן רעש סביר הוא הבדיקה שיכולה להראות שטעיתם, לפני שחתמתם." },
+    { id: "stock", q: "אתם בטוחים שמניה מסוימת תעלה. איזה מידע הכי כדאי לחפש לפני שקונים?", o: ["את הטיעונים החזקים ביותר של מי שחושבים שהיא תרד", "כתבות של אנליסטים שמסבירים בפירוט למה היא צפויה לעלות", "את הגרף של החודש האחרון, שבו המניה עלתה בהתמדה", "פורום של משקיעים שכבר קנו אותה ומרוצים מאוד"], e: "מידע שתומך במה שכבר חושבים קל למצוא ונעים לקרוא. הטיעונים הטובים ביותר של הצד השני הם המידע שיכול לשנות את ההחלטה, ולכן הוא שווה הכי הרבה." },
+    { id: "restaurant2", q: "שמעתם שמסעדה חדשה מעולה, ואתם רוצים לחגוג בה אירוע חשוב עם חברים. מה הכי כדאי לבדוק?", o: ["לקרוא דווקא את הביקורות השליליות, ולחפש בעיה שחוזרת בהן", "לקרוא את הביקורות הכי טובות, כדי לדעת אילו מנות כדאי להזמין", "לשאול את החבר שהמליץ על המקום אם הוא בטוח שהמקום מעולה", "להסתכל בתמונות של המנות באתר של המסעדה וברשתות החברתיות"], e: "ביקורות טובות רק מחזקות את מה שכבר שמעתם. בעיה שחוזרת בביקורות השליליות (רעש, איטיות, מקום צפוף) היא המידע שיכול לשנות את התוכנית." },
+    { id: "lights", q: "יש לכם תחושה שבן או בת הזוג ״תמיד״ שוכחים לכבות את האור. איך תדעו אם ״תמיד״ נכון?", o: ["לספור במשך שבוע כמה פעמים האור נשאר דלוק, וכמה פעמים כובה", "לשים לב לפעם הבאה שהאור נשאר דלוק, ולהראות להם את זה", "להיזכר בכל הפעמים בחודש האחרון שבהן האור נשאר דלוק כל הלילה", "לשאול חבר אם גם אצלו בבית השני תמיד שוכח לכבות"], e: "כשמחפשים רק את הפעמים שהאור נשאר דלוק, ״תמיד״ נראה נכון. רק ספירה של כל הפעמים, גם אלה שבהן האור כובה, בודקת את המילה ״תמיד״." },
+    { id: "printer", q: "המדפסת במשרד נתקעת, ואתם בטוחים שזה בגלל הנייר הזול. מה הבדיקה הטובה ביותר?", o: ["להדפיס עשרות דפים מכל סוג נייר, ולספור כמה פעמים כל אחד נתקע", "לבדוק איזה נייר היה במגש בפעם הבאה שהמדפסת נתקעת", "לקנות נייר יקר לשבוע הבא, ולראות אם המדפסת תיתקע פחות פעמים", "לשאול את מי שהזמין את הנייר הזול אם היו תלונות עליו"], e: "בפעם הבאה שהמדפסת תיתקע, כנראה יהיה בה הנייר הזול, כי זה הנייר שיש. השוואה של שני סוגי נייר באותם תנאים היא הבדיקה שיכולה להראות שהבעיה בכלל לא בנייר." }
+  ],
+  /* your own past (p: three earlier times), and something that feels different this time. u: the unit */
+  plan: [
+    { id: "slides", u: "שעות", p: [5, 7, 6], q: "בשלוש הפעמים הקודמות שהכנתם מצגת כזו לעבודה, זה לקח לכם 5, 7 ו-6 שעות. הפעם המצגת דומה, ואתם מרגישים שיש לכם תוכנית ברורה ותעבדו בלי הפרעות. כמה שעות תתכננו לה?" },
+    { id: "tax", u: "ערבים", p: [4, 6, 5], q: "בשלוש השנים הקודמות, הדוח השנתי למס הכנסה לקח לכם 4, 6 ו-5 ערבים. השנה אתם מתכוונים לשמור את כל המסמכים בתיקייה אחת מסודרת. כמה ערבים תתכננו?" },
+    { id: "wardrobe", u: "שעות", p: [2, 4, 3], q: "בשלוש הפעמים הקודמות שהרכבתם רהיט גדול מקרטון, זה לקח לכם 2, 4 ו-3 שעות. הפעם אתם כבר מנוסים, ותקראו את ההוראות מראש. כמה שעות תתכננו?" },
+    { id: "report", u: "ימי עבודה", p: [3, 5, 4], q: "בשלושת הרבעונים הקודמים, הדוח הרבעוני בעבודה לקח לכם 3, 5 ו-4 ימי עבודה. הפעם אתם מתכוונים להתחיל מוקדם ולא לדחות. כמה ימי עבודה תתכננו?" },
+    { id: "garage", u: "שעות", p: [6, 8, 7], q: "בשלוש הפעמים הקודמות שסידרתם את המחסן, זה לקח לכם 6, 8 ו-7 שעות. הפעם אתם מתכננים לזרוק הרבה, בלי להתלבט על כל דבר. כמה שעות תתכננו?" },
+    { id: "dinner", u: "שעות", p: [3, 5, 4], q: "בשלוש הפעמים הקודמות שבישלתם ארוחה גדולה לאורחים, זה לקח לכם 3, 5 ו-4 שעות. הפעם בחרתם מנות שאתם כבר מכירים. כמה שעות תתכננו?" },
+    { id: "exam", u: "ימים", p: [10, 14, 12], q: "בשלושת המבחנים הקודמים בקורס, ההכנה לקחה לכם 10, 14 ו-12 ימים. הפעם החומר נראה לכם קל יותר. כמה ימים תתכננו להכנה?" },
+    { id: "car", u: "שעות", p: [4, 6, 5], q: "בשלוש הפעמים הקודמות, הטיפול השנתי ברכב לקח 4, 6 ו-5 שעות, מהרגע שהשארתם אותו במוסך ועד שהיה מוכן. הפעם הזמנתם תור לשעה הראשונה של הבוקר. כמה שעות תתכננו בלי רכב?" }
+  ]
+};
+
 /* ============ Fermi estimates and Bayes scenarios, December 2026 expansion ============
    Fermi: q, a (answer), u (unit), d (scale of the ruler, wide), s (steps, at least 2), e, o (1: open question, no numbers given).
    Bayes: t (title), base / sens / fp (ranges in %), x (story with {p} {s} {f}), q, e (with {N} {a1} {a2} {b1} {b2} {tot}).
@@ -4210,6 +4313,8 @@ var LESSONS = [
 {id:"t3",sec:"think",t:"הטיות: מה הן ואיך מתגוננים",s:"טעויות שחוזרות על עצמן, ונהלים שעוזרים",m:9,b:[
 ["p","<b>הטיה קוגניטיבית</b> היא טעות שיטתית: לא טעות מקרית שקורה פעם לכאן ופעם לכאן, אלא נטייה קבועה לטעות באותו כיוון. בגלל שהיא שיטתית, אפשר לצפות אותה, ולכן גם לבנות נגדה הגנה."],
 ["sci","הנה החדשות המאכזבות: לדעת על הטיות לא מגן מהן כמעט. במחקר של ריצ׳רד ווסט, ראסל מסרב וקית׳ סטנוביץ׳ (2012), אנשים עם יכולות חשיבה גבוהות לא הראו ״נקודה עיוורת״ קטנה יותר להטיות של עצמם, ולפעמים אפילו גדולה יותר. מבפנים, החשיבה המוטה מרגישה פשוט הגיונית. מה שכן עובד הוא <b>נהלים</b>: צעדים קבועים שעושים לפני החלטה, בלי לסמוך על כך ש״נשים לב״."],
+["sci","ועוד דבר שעזר במחקר: לטעות, ומיד לקבל משוב אישי. קרי מורווג׳ ועמיתיו (2015) נתנו לאנשים אימון אחד: משחק מחשב שבו קודם נופלים בהטיות, ואחר כך רואים כמה כל הטיה השפיעה על ההחלטות שלהם, ומה עושים נגדה. המשחק הפחית הטיות בשליש לפחות מיד אחרי האימון, ובכרבע לפחות גם חודשיים אחר כך. סרטון הדרכה עזר פחות, וניסוי נוסף הראה שהמשוב האישי והתרגול הם שעשו את ההבדל. אן־לור סלייה, אירנה סקופליטי ומורווג׳ (2019) הראו שאימון כזה עבר גם להחלטה אמיתית מחוץ למעבדה: 290 סטודנטים לתארים מתקדמים פתרו מקרה עסקי, בלי לדעת שהוא חלק מהמחקר, ומי שעבר את האימון לפני כן בדק פחות רק את מה שמאשש את דעתו."],
+["tip","בתרגול <b>״הטיות עליכם״</b> באפליקציה זה עובד באותו סדר: קודם מחליטים, בלי שנאמר שיש כאן הטיה, ורק אחר כך רואים כמה ההטיה הזיזה אתכם, איך קוראים לה, ומה עושים נגדה. בחלק מההחלטות, אותה החלטה חוזרת אחרי כמה ימים בגרסה אחרת, כדי למדוד את ההשפעה ישירות. בכנות: זו גרסה פשוטה בהרבה מהמשחקים שנבדקו במחקר, ואף מחקר לא בדק את הגרסה הזו עצמה."],
 ["h","שמונה הטיות, וההגנה מכל אחת"],
 ["ex","עיגון","<b>מה זה:</b> מספר שראינו ראשון משפיע על ההערכה, גם כשאין לו קשר לשאלה. בניסוי של טברסקי וכהנמן (1974), גלגל מזל שנעצר על מספר אקראי השפיע על ההערכה של אחוז המדינות האפריקאיות באו״ם.<br><b>הגנה:</b> לפני שמסתכלים על מחיר, הצעה או הערכה של מישהו אחר, כתבו הערכה משלכם."],
 ["ex","זמינות","<b>מה זה:</b> מה שקל להיזכר בו נראה נפוץ יותר. אחרי חדשות על תאונת מטוס, טיסה נראית מסוכנת, למרות שהיא בטוחה בהרבה מנסיעה ברכב.<br><b>הגנה:</b> שאלו ״מה הנתונים?״ ולא ״מה אני זוכר?״."],
@@ -4226,7 +4331,7 @@ var LESSONS = [
 ["q","למה ידע על הטיות לא מספיק כדי להימנע מהן?",["כי מבפנים חשיבה מוטה מרגישה הגיונית, ולכן צריך נהלים","כי הטיות קורות בעיקר לאנשים אחרים, ופחות לנו","כי אין שום דרך להתגונן מהן, גם לא בעזרת נהלים קבועים"],0,"מה מצאו ווסט, מסרב וסטנוביץ׳?","הטיות לא מורגשות מבפנים. לכן ההגנה הטובה היא צעדים קבועים, כמו רשימת בדיקה או פרה־מורטם, ולא ״להיזהר״."],
 ["q","מה עושים בפרה־מורטם?",["מדמיינים שהפרויקט כבר נכשל, וכותבים למה","מנתחים פרויקט שנכשל בעבר","מבטלים פרויקטים מסוכנים מראש"],0,"מה ההבדל בין ״מה עלול להשתבש?״ לבין ״זה כבר נכשל, למה?״","כשמניחים שהכישלון כבר קרה, קל יותר לדמיין סיבות ולומר אותן בקול. זה מקטין ביטחון יתר בתכנון."],
 ["key",["הטיה = טעות שיטתית, ולכן אפשר לצפות אותה","ידע לבדו מגן מעט; נהלים מגנים יותר","הערכה משלכם לפני שרואים מספר של מישהו אחר","״אם הייתי מתחיל מאפס, הייתי בוחר בזה?״","פרה־מורטם וקריטריונים מראש"]],
-["go","bias","לתרגל זיהוי הטיות"]
+["go","bias","לתרגל: הטיות עליכם"]
 ]},
 {id:"t4",sec:"think",t:"מתאם, סיבה ומקרה",s:"חמש שאלות לפני שמאמינים לכותרת",m:9,b:[
 ["p","״אנשים ששותים קפה חיים יותר״. ״ילדים שאוכלים ארוחת בוקר מצליחים יותר״. כותרות כאלה מתארות <b>מתאם</b>: שני דברים שמופיעים יחד. השאלה היא אם אחד מהם <b>גורם</b> לשני. יש לפחות חמש סיבות אחרות שבגללן מתאם יכול להופיע."],
@@ -4715,7 +4820,7 @@ var KEY = "mg1", ST, LS_CAP = 5000;
    there. LS_FAILED: the latest write there failed. BOOT_REP: what ids.js changed at load. */
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
-  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] },
+  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] }, bme: { open: {}, res: [], seen: {}, nm: {} },
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
@@ -7072,7 +7177,7 @@ function finishRun() {
   if (RUN.kind === "chal") { $("#playCnt").textContent = ""; finishChal(el); return; }
   var P = res.filter(function (r) { return r.k === "p"; }), R = res.filter(function (r) { return r.k === "r"; }),
     T = res.filter(function (r) { return r.k === "t" || (r.k === "p" && r.s === "think"); }), M = res.filter(function (r) { return r.k === "m"; }),
-    S = res.filter(function (r) { return r.k === "srs"; });
+    S = res.filter(function (r) { return r.k === "srs"; }), BM = res.filter(function (r) { return r.k === "bm"; });
   var calList = res.filter(function (r) { return (r.k === "p" || r.k === "r" || r.k === "q") && r.s !== "think"; }).map(function (r) { return { k: r.k, p: r.p, ok: r.ok ? 1 : 0, c: r.c }; }),
     SP = res.filter(function (r) { return r.k === "s"; });
   var cs = calc(calList), lines = [];
@@ -7089,6 +7194,7 @@ function finishRun() {
   if (SP.length) lines.push(["חלוקות הסתברות: ממוצע למקטע הנכון", "<bdi>" + Math.round(mean(SP.map(function (r) { return r.pj; }))) + "%</bdi>"]);
   if (T.length) lines.push(["שאלות חשיבה", T.filter(function (r) { return r.ok; }).length + " מתוך " + T.length]);
   M.forEach(function (m) { lines.push([m.label, m.val]); });
+  if (BM.length) lines.push(["החלטות ב״הטיות עליכם״", String(BM.length)]);
   if (S.length) lines.push(["כרטיסי חזרה שזכרתם", S.filter(function (r) { return r.ok; }).length + " מתוך " + S.length]);
   var oc = calList.length >= 4 ? cs.oc : null;
   if (oc != null) {
@@ -7103,6 +7209,7 @@ function finishRun() {
   var ins;
   if (R.length >= 3 && R.filter(function (r) { return r.ok; }).length / R.length < .6) ins = "היום רוב הטווחים החטיאו. בפעם הבאה, לפני האישור, שאלו את עצמכם: ״אם התשובה תהיה ממש מחוץ לטווח, כמה אופתע?״ ואם התשובה היא ״לא הרבה״, הרחיבו.";
   else if (CP.length >= 3 && cs.np && cs.meanP - cs.acc > .15) ins = "היום הביטחון שלכם היה גבוה בבירור מהדיוק. נסו לשמור את 90% ו-99% רק למקרים שבהם טעות באמת תדהים אתכם.";
+  else if (!calList.length && BM.length && !M.length) ins = esc(BME_INFO[pick(BM).kind].tip);
   else if (!calList.length && M.length) ins = pick(MEM_TIPS);
   else if (!calList.length && T.length) ins = pick(THINK_TIPS);
   else ins = insights(1)[0];
@@ -8378,6 +8485,275 @@ function pplRecall(st, el, head, p, f, grade) {
   });
 }
 
+/* ============ "הטיות עליכם": your own decisions, then how much a bias moved them ============
+   Content in data_bias.js. Saved in ST.bme:
+     open: { "kind:id": { v, d, r } }  the first half of a pair, waiting for the other version (at least BME_GAP days later)
+     res:  [ { k, id, v, r, d, e, ... } ]  every decision; e is the measured effect, or null for the first half of a pair
+     seen: { kind: [ids] }  items done in this cycle (pairs: completed); anchoring: fingerprints of range questions
+     nm:   { thinkIndex: 1 }  older bias questions already named right, so the name is shown instead of asked again
+   e by kind: anchor, how far the estimate moved toward the number (0 none, 1 all the way); sunk and frame, the gap between
+   the two versions on the 1-6 scale; inside, the gap in percentage points; confirm, 1 when the check could only confirm;
+   plan, (plan - past mean) / past mean. */
+var BME_PAIR = { sunk: 1, frame: 1, inside: 1 }, BME_GAP = 2;
+function bmeState() {
+  var B = ST.bme || (ST.bme = {});
+  if (!B.open || typeof B.open !== "object") B.open = {};
+  if (!Array.isArray(B.res)) B.res = [];
+  if (!B.seen || typeof B.seen !== "object") B.seen = {};
+  if (!B.nm || typeof B.nm !== "object") B.nm = {};
+  return B;
+}
+function bmeItem(k, id) { var L = BME[k] || []; for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
+function bmeSeen(k) { var B = bmeState(); return B.seen[k] || (B.seen[k] = []); }
+
+/* ---------- anchoring: a range question, and a number above or below its answer first ---------- */
+function bmeAnchorPool() {
+  var ok = bankOK("r"), out = [];
+  for (var i = 0; i < RANGE.length; i++) { var r = RANGE[i]; if ((r[6] === "lin" || r[6] === "log") && r[2] >= 1 && r[2] <= 100000 && ok(i)) out.push(i); }
+  return out;
+}
+function bmeAnchorVal(r, dir) {
+  var a = r[2], v;
+  if (r[6] === "log") v = dir > 0 ? a * (1.8 + Math.random() * 1.4) : a / (1.8 + Math.random() * 1.4);
+  else { var off = (r[5] - r[4]) * (.25 + Math.random() * .2); v = dir > 0 ? a + off : a - off; }
+  v = sig(v, 2);
+  if (r[3] === "%") v = clamp(Math.round(v), 1, 99);
+  return v > 0 && (v - a) * dir > 0 ? v : null;
+}
+function bmeAnchorStep() {
+  var B = bmeState(), fps = contentIx().r, seen = bmeSeen("anchor"), pool = bmeAnchorPool();
+  var fresh = pool.filter(function (i) { return seen.indexOf(fps[i]) < 0; });
+  if (!fresh.length) { B.seen.anchor = []; fresh = pool; }
+  var unseenCal = fresh.filter(function (i) { return !ST.seen.r || ST.seen.r.indexOf(i) < 0; });
+  var A = B.res.filter(function (x) { return x.k === "anchor"; }), hi = A.filter(function (x) { return x.dir > 0; }).length;
+  for (var tries = 0; tries < 12; tries++) {
+    var i = pick(unseenCal.length ? unseenCal : fresh), dir = Math.random() < clamp(.5 + .15 * (A.length - 2 * hi), .2, .8) ? 1 : -1;
+    var v = bmeAnchorVal(RANGE[i], dir); if (v == null) { dir = -dir; v = bmeAnchorVal(RANGE[i], dir); }
+    if (v != null) return { type: "bme", k: "anchor", i: i, fp: fps[i], anc: v, dir: dir };
+  }
+  return null;
+}
+
+/* ---------- which decision comes next ---------- */
+/* paired kinds: a pair whose first half is at least BME_GAP days old comes first; otherwise an item not started in this
+   cycle, in a random version. null when every item is waiting for its other half. */
+function bmePairDue(k) {
+  var B = bmeState(), t = dayNum(), best = null;
+  Object.keys(B.open).forEach(function (key) {
+    var p = key.split(":"); if (p[0] !== k || !bmeItem(k, p[1])) return;
+    var o = B.open[key]; if (t - o.d >= BME_GAP && (!best || o.d < best.d)) best = { id: p[1], v: o.v === "a" ? "b" : "a", d: o.d };
+  });
+  return best;
+}
+function bmeStep(k) {
+  if (k === "anchor") return bmeAnchorStep();
+  var B = bmeState(), L = BME[k] || [], seen = bmeSeen(k);
+  if (BME_PAIR[k]) {
+    var due = bmePairDue(k); if (due) return { type: "bme", k: k, id: due.id, v: due.v };
+    var isOpen = function (it) { return !!B.open[k + ":" + it.id]; };
+    var c = L.filter(function (it) { return !isOpen(it) && seen.indexOf(it.id) < 0; });
+    if (!c.length) { B.seen[k] = []; c = L.filter(function (it) { return !isOpen(it); }); }
+    if (!c.length) return null;
+    return { type: "bme", k: k, id: pick(c).id, v: Math.random() < .5 ? "a" : "b" };
+  }
+  var f = L.filter(function (it) { return seen.indexOf(it.id) < 0; });
+  if (!f.length) { B.seen[k] = []; f = L.slice(); }
+  return f.length ? { type: "bme", k: k, id: pick(f).id } : null;
+}
+/* n decisions of different kinds: kinds with a pair due first, then the rest in random order */
+function bmePlan(n) {
+  var due = BME_KINDS.filter(function (k) { return BME_PAIR[k] && bmePairDue(k); }), rest = shuffle(BME_KINDS.filter(function (k) { return due.indexOf(k) < 0; }));
+  var out = [];
+  shuffle(due).concat(rest).forEach(function (k) { if (out.length < n) { var s = bmeStep(k); if (s) out.push(s); } });
+  return out;
+}
+
+/* ---------- the numbers ---------- */
+function bmeStats() {
+  var B = bmeState(), o = {};
+  BME_KINDS.forEach(function (k) {
+    var R = B.res.filter(function (x) { return x.k === k; }), E = R.filter(function (x) { return typeof x.e === "number" && isFinite(x.e); }).map(function (x) { return x.e; });
+    var h = Math.floor(E.length / 2);
+    o[k] = { all: R.length, n: E.length, m: E.length ? mean(E) : null, first: E.length >= 4 ? mean(E.slice(0, h)) : null, last: E.length >= 4 ? mean(E.slice(-h)) : null };
+  });
+  return o;
+}
+/* an effect in words, by kind */
+function bmeFmt(k, v) {
+  if (v == null) return "—";
+  if (k === "anchor" || k === "confirm") return "<bdi>" + pct(v) + "</bdi>";
+  if (k === "plan") return v < -.005 ? "<bdi>" + pct(-v) + "</bdi> מתחת לעבר" : v > .005 ? "<bdi>" + pct(v) + "</bdi> מעל העבר" : "כמו בעבר";
+  if (k === "inside") return "<bdi>" + signed(v) + "</bdi> נק׳ אחוז";
+  return "<bdi>" + (v < 0 ? "−" : "") + trimz(Math.abs(v).toFixed(1)) + "</bdi> נק׳";
+}
+var BME_WHAT = {
+  anchor: "כמה ההערכה זזה אל המספר שהופיע קודם (0%: לא זזה)",
+  sunk: "כמה ״כבר שילמתי״ הזיז את ההחלטה, בסולם של 1 עד 6",
+  frame: "כמה הניסוח הזיז את ההחלטה, בסולם של 1 עד 6",
+  confirm: "כמה פעמים בחרתם בדיקה שיכולה רק לאשר",
+  plan: "כמה התכנון היה מתחת לזמן שזה לקח בעבר",
+  inside: "כמה פרטים על המקרה הזיזו את ההערכה משיעור הבסיס"
+};
+function bmeCard() {
+  var S = bmeStats(), any = BME_KINDS.some(function (k) { return S[k].all; });
+  var rows = BME_KINDS.map(function (k) {
+    var s = S[k];
+    return '<div data-k="' + k + '"><span class="nm"><b>' + esc(BME_INFO[k].n) + "</b><small>" + BME_WHAT[k] + '</small></span><span class="v"><b>' + bmeFmt(k, s.m) + "</b><small>" +
+      (s.all ? plural(s.all, "החלטה אחת", "החלטות") + (BME_PAIR[k] && s.n ? ", " + plural(s.n, "זוג אחד", "זוגות") : "") : "עוד אין החלטות") + "</small>" +
+      (s.first != null ? "<small>בהתחלה " + bmeFmt(k, s.first) + "<br>לאחרונה " + bmeFmt(k, s.last) + "</small>" : "") + "</span></div>";
+  }).join("");
+  return '<div class="card" data-bmecard><h3>הטיות עליכם</h3><p class="cap">כמה כל הטיה הזיזה את ההחלטות שלכם. בעלות שקועה, במסגור ובמבט מבפנים, אותה החלטה חוזרת כמה ימים אחרי בגרסה אחרת, וההשפעה היא ההבדל בין שתי התשובות. 0 פירושו שההטיה לא הזיזה אתכם.</p>' +
+    (any ? '<div class="bmelist">' + rows + "</div>" : '<div class="empty">יופיע אחרי ההחלטות הראשונות ב״הטיות עליכם״, בלשונית חשיבה.</div>') + "</div>";
+}
+
+/* ---------- one decision ---------- */
+var BME_SC = [[1, "בטוח שלא"], [2, ""], [3, ""], [4, ""], [5, ""], [6, "בטוח שכן"]];
+STEPS.bme = function (st, el, done) {
+  var B = bmeState(), k = st.k, t = dayNum(), head = kicker("bias", "החלטה שלכם"), I = BME_INFO[k];
+  var it = k === "anchor" ? RANGE[st.i] : bmeItem(k, st.id);
+  if (!it) { done(); return; }
+  /* save the decision, then build the feedback (html: a function, so the averages include this decision) */
+  function finish(res, html) {
+    res.k = k; res.t = Date.now(); res.d = t; B.res.push(res); if (B.res.length > 600) B.res.splice(0, B.res.length - 600);
+    award(10); touchDay(); save(); haptic("tap");
+    bmeAfter(el, k, html(), { k: "bm", kind: k }, done);
+  }
+  /* a personal average, once there are enough decisions of this kind (pairs: 2, others: 4) */
+  function cumul(word, fmt) {
+    var s = bmeStats()[k]; if (s.n < (BME_PAIR[k] ? 2 : 4)) return "";
+    return '<p class="cap bme-cum">' + word.replace("{n}", s.n).replace("{m}", fmt ? fmt(s.m) : bmeFmt(k, s.m)) + "</p>";
+  }
+  function pairText(r) {
+    var o = B.open[k + ":" + st.id];
+    if (!o || o.v === st.v) return null;
+    var e = st.v === "a" ? r - o.r : o.r - r, g = Math.max(0, t - o.d), lab = function (v) { return k === "sunk" ? (v === "a" ? "כששילמתם" : "כשזה לא עלה לכם כסף") : k === "frame" ? "בניסוח " + (v === "a" ? it.la : it.lb) : v === "a" ? "עם הפרטים על המקרה" : "בלי הפרטים, רק עם שיעור הבסיס"; };
+    var u = k === "inside" ? "%" : " מתוך 6", when = g === 0 ? "היום" : g === 1 ? "אתמול" : "לפני " + g + " ימים";
+    var h = "<p><b>" + when + " עניתם על אותה החלטה, " + lab(o.v) + ": <bdi>" + o.r + u + "</bdi>. עכשיו, " + lab(st.v) + ": <bdi>" + r + u + "</bdi>.</b></p>";
+    var what = k === "sunk" ? "״כבר שילמתי״" : k === "frame" ? "הניסוח" : "הפרטים על המקרה";
+    h += "<p>" + (e > 0 ? what + " הזיז" + (k === "frame" ? "" : k === "inside" ? "ו" : "") + " את " + (k === "inside" ? "ההערכה" : "ההחלטה") + " ב-<b>" + e + "</b> " + (k === "inside" ? "נקודות אחוז" : e === 1 ? "נקודה" : "נקודות") + ", למרות ש" + (k === "sunk" ? "הכסף לא חוזר בשום מקרה." : k === "frame" ? "המידע זהה." : "הם מתאימים כמעט לכל מי שנמצא במצב כזה.")
+      : e === 0 ? "אותה תשובה בשתי הגרסאות: " + what + " לא " + (k === "inside" ? "הזיזו" : "הזיז") + " אתכם."
+      : "נטיתם דווקא לכיוון ההפוך מזה שההטיה דוחפת אליו, ב-" + Math.abs(e) + " " + (k === "inside" ? "נקודות אחוז" : "נקודות") + ".") + "</p>";
+    delete B.open[k + ":" + st.id]; bmeSeen(k).push(st.id);
+    return { e: e, g: g, h: h };
+  }
+  function firstText(r) {
+    B.open[k + ":" + st.id] = { v: st.v, d: t, r: r };
+    if (k === "sunk") return st.v === "a" ? "<p>הכסף ששילמתם לא יחזור, לא משנה מה תחליטו. לכן ההחלטה הטובה כאן היא אותה החלטה שהייתם מקבלים אילו זה לא עלה לכם כלום. אצל רוב האנשים, ״כבר שילמתי״ מטה את ההחלטה בלי שהם מרגישים.</p>"
+      : "<p>כאן זה לא עלה לכם כסף. הרבה אנשים מחליטים אחרת כשאותו דבר בדיוק עלה להם כסף, למרות שהכסף לא חוזר בשום מקרה.</p>";
+    if (k === "frame") return "<p>אותו מידע בדיוק אפשר לנסח הפוך: " + esc(it.la) + " הוא גם " + esc(it.lb) + ". אם ההחלטה הייתה משתנה בניסוח השני, הניסוח הוא שהחליט, ולא המידע.</p>";
+    var gap = r - it.base;
+    return "<p>שיעור הבסיס כאן הוא <b><bdi>" + it.base + "%</bdi></b>, וההערכה שלכם <b><bdi>" + r + "%</bdi></b>" + (gap ? ", " + Math.abs(gap) + " נקודות " + (gap > 0 ? "מעליו" : "מתחתיו") : ", בדיוק כמוהו") + ". " +
+      (st.v === "a" ? "הפרטים על המקרה נשמעים טוב, אבל כמעט כל מי שנמצא במצב כזה נשמע כך, ולכן הם כמעט לא אומרים כלום על הסיכוי." : "כשיש רק שיעור בסיס, רוב האנשים נצמדים אליו. כשמוסיפים פרטים חיים על המקרה, הרבה אנשים מתרחקים ממנו, גם כשהפרטים לא מבדילים את המקרה מהאחרים.") + "</p>";
+  }
+
+  if (k === "anchor") {
+    var r = it, unit = r[3] ? " " + esc(r[3]) : "", ancT = fmtVal(st.anc, r[6]);
+    el.innerHTML = head + '<p class="qtext sm">' + esc(r[1]) + '</p><p class="inst">האם התשובה גבוהה מ-<b><bdi>' + ancT + "</bdi></b>" + unit + ', או נמוכה ממנו?</p><div class="btn-row bme-ab" data-hl><button class="btn soft" type="button" data-ab="1">גבוהה יותר</button><button class="btn soft" type="button" data-ab="-1">נמוכה יותר</button></div><div data-in></div><div data-f></div>';
+    el.querySelectorAll("[data-ab]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (el.dataset.hl) return; el.dataset.hl = b.dataset.ab; b.setAttribute("aria-pressed", "true"); haptic("tap");
+        var box = el.querySelector("[data-in]");
+        box.innerHTML = '<label class="bme-num"><span>ומה ההערכה שלכם?</span><span class="row2"><input class="ftext" type="text" inputmode="decimal" autocomplete="off" data-num aria-label="ההערכה שלכם">' + (unit ? "<span>" + unit + "</span>" : "") + '</span></label><div class="btn-row"><button class="btn wide" type="button" data-ok disabled>אישור</button></div>';
+        var inp = box.querySelector("[data-num]"), ok = box.querySelector("[data-ok]");
+        inp.addEventListener("input", function () { var v = parseNum(inp.value); ok.disabled = !(v > 0); });
+        inp.focus();
+        ok.addEventListener("click", function () {
+          var est = parseNum(inp.value); if (!(est > 0) || el.dataset.done) return; el.dataset.done = 1; inp.readOnly = true; ok.remove();
+          var a = r[2], lg = r[6] === "log", pull = lg ? (Math.log(est) - Math.log(a)) / (Math.log(st.anc) - Math.log(a)) : (est - a) / (st.anc - a);
+          pull = clamp(pull, -1, 1.5);   /* one wild guess should not decide the average */
+          if (!ST.seen.r) ST.seen.r = []; if (ST.seen.r.indexOf(st.i) < 0) ST.seen.r.push(st.i);
+          bmeSeen("anchor").push(st.fp);
+          var side = (est - a) * st.dir > 0;
+          var h0 = "<p>התשובה: <b><bdi>" + fmtAns(a, r[6]) + "</bdi>" + unit + "</b>. ההערכה שלכם: <b><bdi>" + fmtAns(est, r[6]) + "</bdi>" + unit + "</b>.</p><p>המספר <bdi>" + ancT + "</bdi> נבחר כך שיהיה " + (st.dir > 0 ? "גבוה" : "נמוך") + " מהתשובה, והוא לא היה רמז. " +
+            (side ? "ההערכה שלכם נפלה בצד של המספר." : "ההערכה שלכם נפלה בצד השני של התשובה, הרחק מהמספר.") + "</p>";
+          finish({ i: st.i, fp: st.fp, anc: st.anc, dir: st.dir, est: est, ans: a, e: +pull.toFixed(3) }, function () {
+            return h0 + (cumul("על פני {n} שאלות כאלה, ההערכות שלכם זזו בממוצע {m} מהדרך אל המספר. 0% פירושו שהמספר לא השפיע בכלל.") ||
+              '<p class="cap bme-cum">בהחלטה אחת אי אפשר לדעת כמה המספר השפיע, כי גם בלי מספר יש טעויות. אחרי ארבע שאלות כאלה יופיע כאן ממוצע אישי.</p>');
+          });
+        });
+      });
+    });
+    return;
+  }
+  if (k === "sunk" || k === "frame" || k === "inside") {
+    var q = it[st.v], grid = k === "inside"
+      ? '<div class="pgrid bme-pg" data-sc>' + [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(function (v) { return '<button type="button" data-r="' + v + '"><b class="ltr">' + v + "%</b></button>"; }).join("") + "</div>"
+      : '<div class="conf"><div class="cg c6" data-sc>' + BME_SC.map(function (x) { return '<button type="button" data-r="' + x[0] + '"><b>' + x[0] + "</b>" + (x[1] ? "<small>" + x[1] + "</small>" : "") + "</button>"; }).join("") + "</div></div>";
+    el.innerHTML = head + '<p class="qtext sm">' + esc(q) + "</p>" + grid + "<div data-f></div>";
+    el.querySelectorAll("[data-r]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (el.dataset.done) return; el.dataset.done = 1; var r = +b.dataset.r;
+        el.querySelectorAll("[data-r]").forEach(function (x) { x.disabled = true; x.classList.toggle("on", x === b); });
+        var P = pairText(r), res = { id: st.id, v: st.v, r: r, e: null }, h0;
+        if (P) { res.e = P.e; res.gap = P.g; h0 = P.h + (k === "inside" ? '<p class="cap">שיעור הבסיס כאן: <bdi>' + it.base + "%</bdi>.</p>" : ""); }
+        else h0 = firstText(r);
+        finish(res, function () { return h0 + (P ? cumul(k === "inside" ? "עד עכשיו, ב-{n} זוגות כאלה, הפרטים הזיזו את ההערכה בממוצע ב-{m}." : "עד עכשיו, ב-{n} זוגות כאלה, ההזזה הממוצעת: {m} בסולם של 1 עד 6.") : ""); });
+      });
+    });
+    return;
+  }
+  if (k === "confirm") {
+    var ord = shuffle(it.o.map(function (_, i) { return i; }));
+    el.innerHTML = head + '<p class="qtext sm">' + esc(it.q) + '</p><div class="opts" data-o>' + ord.map(function (oi, j) { return '<button class="opt" type="button" data-oi="' + oi + '"><span class="k">' + "אבגד"[j] + "</span><span>" + esc(it.o[oi]) + "</span></button>"; }).join("") + "</div><div data-f></div>";
+    el.querySelectorAll("[data-oi]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (el.dataset.done) return; el.dataset.done = 1; var ch = +b.dataset.oi, box = el.querySelector("[data-o]"); box.classList.add("locked");
+        box.querySelectorAll("[data-oi]").forEach(function (x) { var oi = +x.dataset.oi; if (oi === 0) x.classList.add("right"); else if (oi === ch) x.classList.add("wrong"); });
+        bmeSeen("confirm").push(st.id);
+        var h = "<p><b>" + (ch === 0 ? "זו הבדיקה שיכולה להראות שאתם טועים." : ch === 1 ? "הבדיקה הזו יכולה רק לאשר את מה שכבר חשבתם." : "הבדיקה הזו לא משווה בין המקרים, ולכן לא באמת בודקת את הרעיון.") + "</b> " + esc(it.e) + "</p>";
+        finish({ id: st.id, ch: ch, ok: ch === 0 ? 1 : 0, e: ch === 1 ? 1 : 0 }, function () { return h + cumul("עד עכשיו, ב-{n} החלטות כאלה, בחרתם בדיקה שיכולה רק לאשר ב-{m} מהפעמים."); });
+      });
+    });
+    return;
+  }
+  if (k === "plan") {
+    var m = mean(it.p);
+    el.innerHTML = head + '<p class="qtext sm">' + esc(it.q) + '</p><label class="bme-num"><span>התכנון שלכם</span><span class="row2"><input class="ftext" type="text" inputmode="decimal" autocomplete="off" data-num aria-label="התכנון שלכם"><span>' + esc(it.u) + '</span></span></label><div class="btn-row"><button class="btn wide" type="button" data-ok disabled>אישור</button></div><div data-f></div>';
+    var inp = el.querySelector("[data-num]"), ok = el.querySelector("[data-ok]");
+    inp.addEventListener("input", function () { var v = parseNum(inp.value); ok.disabled = !(v > 0); });
+    ok.addEventListener("click", function () {
+      var est = parseNum(inp.value); if (!(est > 0) || el.dataset.done) return; el.dataset.done = 1; inp.readOnly = true; ok.remove();
+      var e = (est - m) / m;
+      bmeSeen("plan").push(st.id);
+      var h = "<p>בממוצע זה לקח לכם <b><bdi>" + trimz(m.toFixed(1)) + "</bdi> " + esc(it.u) + "</b>, והתכנון שלכם <b><bdi>" + trimz(String(est)) + "</bdi> " + esc(it.u) + "</b>" +
+        (e < -.05 ? ", כלומר <b><bdi>" + pct(-e) + "</bdi></b> פחות מהממוצע של העבר. ״הפעם יהיה שונה״ מרגיש נכון כמעט בכל פעם, וגם בפעמים הקודמות היו כנראה סיבות לחשוב כך." : e > .05 ? ", יותר מהממוצע של העבר: מבט מבחוץ, עם מרווח ביטחון." : ", בערך כמו בעבר: זה בדיוק המבט מבחוץ.") +
+        '</p><p class="cap">את הדבר האמיתי, עם המשימות שלכם, אפשר לתרגל ב״הערכות זמן למשימות״ בלשונית כיול.</p>';
+      finish({ id: st.id, est: est, m: +m.toFixed(2), e: +e.toFixed(3) }, function () {
+        return h + cumul("עד עכשיו, ב-{n} תכנונים כאלה, התכנון היה בממוצע {m}.", function (v) { return v < -.005 ? "<bdi>" + pct(-v) + "</bdi> מתחת לזמן שזה לקח בעבר" : v > .005 ? "<bdi>" + pct(v) + "</bdi> מעל לזמן שזה לקח בעבר" : "כמו הזמן שזה לקח בעבר"; });
+      });
+    });
+  }
+};
+/* after the decision: what happened, then the name (an older question about someone else, until it is answered right),
+   then the remedy */
+function bmeAfter(el, k, effHTML, result, doneFn) {
+  var I = BME_INFO[k], B = bmeState(), qi = I.q.filter(function (i) { return THINK[i] && THINK[i].t === "bias" && !B.nm[i]; })[0];
+  var box = el.querySelector("[data-f]");
+  box.innerHTML = '<div class="bme-eff"><div class="lab">' + ic("bias") + "מה קרה כאן</div>" + effHTML + "</div><div data-nm></div><div data-tip></div>";
+  var nm = box.querySelector("[data-nm]");
+  function name() { return '<p class="bme-name">איך קוראים לזה: <b>' + esc(I.n) + "</b></p>"; }
+  function tip() {
+    box.querySelector("[data-tip]").innerHTML = '<div class="ls-tip"><div class="lab">' + ic("think") + "מה עושים נגד זה</div>" + esc(I.tip) + "</div>" + contBtn();
+    bindNext(el, function () { doneFn(result); });
+  }
+  if (qi == null) { nm.innerHTML = name(); tip(); return; }
+  var it = THINK[qi], ord = shuffle(it.o.map(function (_, i) { return i; }));
+  nm.innerHTML = '<div class="bme-nmq"><div class="lab">איך קוראים לזה? הנה מצב דומה של מישהו אחר</div><p class="qtext sm">' + esc(it.q) + '</p><div class="opts" data-no>' +
+    ord.map(function (oi, j) { return '<button class="opt" type="button" data-ni="' + oi + '"><span class="k">' + "אבגד"[j] + "</span><span>" + esc(it.o[oi]) + "</span></button>"; }).join("") + '</div><div data-ne></div></div>';
+  nm.querySelectorAll("[data-ni]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var opts = nm.querySelector("[data-no]"); if (opts.classList.contains("locked")) return; opts.classList.add("locked");
+      var c = +b.dataset.ni, ok = c === it.a; haptic(ok ? "good" : "bad");
+      opts.querySelectorAll("[data-ni]").forEach(function (x) { var oi = +x.dataset.ni; if (oi === it.a) x.classList.add("right"); else if (oi === c) x.classList.add("wrong"); });
+      if (ok) B.nm[qi] = 1;
+      var rec = ST.think.bias || (ST.think.bias = { n: 0, ok: 0 }); rec.n++; if (ok) rec.ok++;
+      logAns({ k: "t", s: "bias", i: qi, ok: ok ? 1 : 0 });
+      nm.querySelector("[data-ne]").innerHTML = '<p class="cap">' + esc(it.e) + "</p>" + name();
+      tip();
+    });
+  });
+}
+
 /* ============ monthly calibration check ============
    The same short test once a calendar month, so progress is measured on equal terms: 8 knowledge ranges (90%),
    8 true/false statements with confidence, 4 dot counts and 4 line comparisons, always in the same order, with no
@@ -8583,7 +8959,9 @@ var PR = {
   pegs: { t: "שיטת היתדות", d: "תמונה קבועה לכל מספר מ-1 עד 10", ic: "pegs", sec: "tech", b: function () { return [{ type: "pegs" }]; } },
   prob: { t: "הסתברות", d: "שיעור בסיס, צירוף, תוחלת ו״לפחות פעם אחת״", ic: "prob", sec: "think", b: function () { return nThink("prob", 6); } },
   trap: { t: "לעצור או לא?", d: "חלק מהשאלות מטעות וחלק לא. מתי כדאי לבדוק שוב?", ic: "trap", sec: "think", b: function () { return nThink("trap", 6); } },
-  bias: { t: "זיהוי הטיות", d: "מצבים מהחיים: איזו הטיה פועלת כאן?", ic: "bias", sec: "think", b: function () { return nThink("bias", 6); } },
+  /* "הטיות עליכם" (December 2026): your own decisions first, then how much a bias moved them (biasme.js). The older bias
+     questions ("איזו הטיה פועלת כאן?") stay in the bank and come up only for naming, after a decision. */
+  bias: { t: "הטיות עליכם", d: "החלטות קטנות שלכם. אחר כך: כמה ההטיה הזיזה אתכם, ומה עושים נגדה", ic: "bias", sec: "think", b: function () { return bmePlan(4); } },
   cause: { t: "סיבה ומקרה", d: "מתאם, גורם שלישי, רגרסיה וניסויים", ic: "cause", sec: "think", b: function () { return nThink("cause", 6); } },
   bayes: { t: "עדכון אמונה", d: "שיעור בסיס ועוד ראיה חדשה: מה הסיכוי עכשיו?", ic: "bayes", sec: "think", b: function () { return [1, 2, 3, 4, 5].map(function () { return { type: "bayes" }; }); } },
   fermi: { t: "הערכות פרמי", d: "טווח מהבטן, פירוק לחלקים, וטווח שני", ic: "fermi", sec: "think", b: function () { return pickFrom("f", FERMI.length, 3).map(function (i) { return { type: "fermi", i: i }; }); } }
@@ -8600,6 +8978,8 @@ function startPractice(key) {
 var DRILLS = ["words", "story", "pegs", "palace", "chunk"];
 var DRILL_NAMES = { words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "גושים" };
 function todayDrill() { return DRILLS[dayNum() % DRILLS.length]; }
+/* one thinking step for the daily session: "bias" is a decision of your own now, not a naming question */
+function thinkOne(t) { return t === "bias" ? (bmePlan(1)[0] || nThink("bias", 1)[0]) : nThink(t, 1)[0]; }
 function pairsReady() { return ST.pending && Date.now() - ST.pending.t >= 6 * 3600000; }
 function buildDaily() {
   var steps = [], d = dayNum(), drill = todayDrill(), story = null;
@@ -8623,9 +9003,9 @@ function buildDaily() {
   var th = [];
   if (d % 3 === 0) th.push({ type: "fermi", i: pickFrom("f", FERMI.length, 1)[0] });
   else if (d % 3 === 1) th.push({ type: "bayes" });
-  else th.push(nThink(pickThinkType(["prob", "bias", "cause"]), 1)[0]);
+  else th.push(thinkOne(pickThinkType(["prob", "bias", "cause"])));
   th.push(nThink("trap", 1)[0]);
-  if (plan.think > 2) th.push(nThink(pickThinkType(["prob", "bias", "cause"]), 1)[0]);
+  if (plan.think > 2) th.push(thinkOne(pickThinkType(["prob", "bias", "cause"])));
   th.slice(0, plan.think).forEach(function (s) { steps.push(s); });
   if (story != null) steps.push({ type: "storyQ", s: story });
   srsDue().slice(0, plan.srs).forEach(function (id) { steps.push({ type: "srs", id: id }); });
@@ -8734,7 +9114,7 @@ function measureLine() {
 }
 VIEWS.think = function () {
   var h = topBar() + '<h2 class="page-h">חשיבה</h2><p class="page-p">הסתברות, מתי לעצור ולבדוק תשובה מהירה, הטיות, וסיבה מול מקרה. בכל שאלה יש רמז לפני התשובה והסבר אחריה.</p>';
-  h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["trap", "prob", "bayes", "bias", "cause", "fermi"].map(function (k) { var r = ST.think[k]; return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, r && r.n ? pct(r.ok / r.n) : ""); }).join("") + "</div>";
+  h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["trap", "prob", "bayes", "bias", "cause", "fermi"].map(function (k) { var r = ST.think[k], nb = k === "bias" ? bmeState().res.length : 0; return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, k === "bias" ? (nb ? plural(nb, "החלטה אחת", "החלטות") : "") : r && r.n ? pct(r.ok / r.n) : ""); }).join("") + "</div>";
   h += '<h2 class="sec">שיעורים</h2>' + lessonRows("think");
   return h;
 };
@@ -8865,7 +9245,7 @@ VIEWS.prog = function () {
   h += grp("think", "חשיבה", tn ? "<bdi>" + pct(tok / tn) + "</bdi> נכונות מתוך " + tn + " שאלות" : "יופיע אחרי שאלות החשיבה הראשונות",
     '<div class="card"><h3>חשיבה</h3><p class="cap">אחוז התשובות הנכונות לפי סוג שאלה.</p><div class="chart">' + hbarsSVG(tt) + '</div><div class="kv" style="margin-top:12px">' +
     "<div><b>" + dz + "</b><span>״אזור מסוכן״: בטוחים מאוד וטעיתם, בשאלות ״לעצור או לא?״</span></div>" +
-    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>" + trapCard());
+    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>" + trapCard() + bmeCard());
 
   var t = dayNum(), start = t - 55 - ((new Date(t * 86400000).getUTCDay() + 1) % 7), cols = "", act = 0, past = 0, top = 0;
   for (var w = 0; w < 8; w++) { cols += '<div class="col">'; for (var d = 0; d < 7; d++) { var dn = start + w * 7 + d, n = ST.days[dn] || 0, lv = dn > t ? "fut" : n === 0 ? "" : n < 6 ? "l1" : n < 15 ? "l2" : n < 30 ? "l3" : "l4"; if (dn <= t) { past++; if (n) act++; if (n > top) top = n; } cols += '<i class="' + lv + '" title="' + dayKey(dn) + ": " + n + '"></i>'; } cols += "</div>"; }
@@ -9071,7 +9451,7 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.10a";
+var APP_VERSION = "2026.12.10b";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";

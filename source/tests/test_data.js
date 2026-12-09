@@ -232,6 +232,66 @@ var memV = grab(viewsSrc, "VIEWS.mem = function ") || viewsSrc.slice(viewsSrc.in
 check("memory tab: digit span and the location sequence sit under ״מדידה״, with an honest description", /מדידה<\/h2>/.test(memV) && /הם לא אימון/.test(memV) && memV.indexOf('row("prac", "digits"') > memV.indexOf("מדידה</h2>") && memV.indexOf('row("prac", "grid"') > memV.indexOf("מדידה</h2>"));
 check("memory tab: the records are still shown", /f\.best \|\| b\.best \? "שיא "/.test(memV) && /g\.best \? "שיא "/.test(memV));
 
+/* ---------- "הטיות עליכם": your own decisions, pairs of versions on different days, and the measured effect ---------- */
+var bmeSrc = fs.readFileSync(path.join(SRC, "biasme.js"), "utf8");
+var bx = { Math: Math, Date: Date, JSON: JSON, TODAY: 21000, RANGE: D.RANGE, THINK: D.THINK };
+vm.createContext(bx);
+vm.runInContext(fs.readFileSync(path.join(SRC, "data_bias.js"), "utf8") + "\n" + ["clamp", "sig", "sum", "mean", "shuffle", "sample", "pick"].map(function (n) { return grab(core, n); }).join("\n") +
+  "\nvar ST = { seen: {}, bme: { open: {}, res: [], seen: {}, nm: {} } }, STEPS = {}; function dayNum() { return TODAY; } function bankOK() { return function () { return true; }; }" +
+  "\nvar FPS = RANGE.map(function (r, i) { return 'fp' + i; }); function contentIx() { return { r: FPS }; }\n" + bmeSrc, bx);
+var BK = vm.runInContext("BME_KINDS", bx), BMEd = vm.runInContext("BME", bx), BI = vm.runInContext("BME_INFO", bx);
+check("biases on you: six kinds, each with a name, a remedy and older questions to name it", BK.length === 6 && ["anchor", "sunk", "frame", "confirm", "plan", "inside"].every(function (k) { return BK.indexOf(k) >= 0 && BI[k] && BI[k].n && BI[k].tip && BI[k].q.length && BI[k].q.every(function (i) { return D.THINK[i] && D.THINK[i].t === "bias"; }); }));
+check("biases on you: the naming question of each kind has that kind's name as its answer", ["anchor:עיגון", "sunk:עלות שקועה", "frame:מסגור", "confirm:הטיית אישוש", "plan:כשל התכנון"].every(function (x) { var p = x.split(":"); return BI[p[0]].q.every(function (i) { return D.THINK[i].o[D.THINK[i].a] === p[1]; }); }));
+["sunk", "frame", "inside", "confirm", "plan"].forEach(function (k) {
+  var L = BMEd[k] || [];
+  check("biases on you: at least 8 items of kind " + k + ", with unique ids", L.length >= 8 && dups(L.map(function (x) { return x.id; })).length === 0, L.length);
+});
+var noB = [];
+["sunk", "frame", "inside"].forEach(function (k) { BMEd[k].forEach(function (x) { if (!x.a || !x.b || x.a === x.b || /הטיה|הטיות/.test(x.a + x.b)) noB.push(k + ":" + x.id); }); });
+BMEd.confirm.forEach(function (x) { if (/הטיה|הטיות/.test(x.q + x.o.join(" "))) noB.push("confirm:" + x.id); });
+BMEd.plan.forEach(function (x) { if (/הטיה|הטיות/.test(x.q)) noB.push("plan:" + x.id); });
+check("biases on you: two different versions of each paired decision, and no decision says there is a bias", !noB.length, noB.join(" "));
+check("biases on you: every wording pair has both wordings in short", BMEd.frame.every(function (x) { return x.la && x.lb && x.la !== x.lb; }));
+var badBase = BMEd.inside.filter(function (x) {
+  var s = function (t) { var m = t.match(/נניח ש[^.]*\./); return m ? m[0] : null; };
+  return !(x.base >= 0 && x.base <= 100 && x.base % 10 === 0) || !s(x.a) || s(x.a) !== s(x.b) || x.a.length <= x.b.length;
+});
+check("biases on you: the base rate is the same sentence in both versions, and only one version adds details", !badBase.length, badBase.map(function (x) { return x.id; }).join(" "));
+/* the base rate in the text gives the chance in "base": "k מכל 10 ... נסגרות/מפסיקים/לא" means 100 - 10k, "רק אחד מכל 10 ... מתקבל" means 10 */
+var baseTxt = { restaurant: [6, 1], startup: [9, 1], habit: [8, 1], kitchen: [7, 1], language: [9, 1], marathon: [3, 1], novel: [1, 0] };
+var baseBad = Object.keys(baseTxt).filter(function (id) { var x = BMEd.inside.filter(function (y) { return y.id === id; })[0], b = baseTxt[id]; return !x || x.base !== (b[1] ? 100 - 10 * b[0] : 10 * b[0]); });
+check("biases on you: the base rates were computed right from the text", !baseBad.length && BMEd.inside.filter(function (x) { return x.id === "promotion"; })[0].base === 20, baseBad.join(" "));
+check("biases on you: which-check questions have four different options and an explanation", BMEd.confirm.every(function (x) { return x.o.length === 4 && dups(x.o).length === 0 && x.e; }));
+var cLong = longestShare(BMEd.confirm.map(function (x) { return x.o; }), BMEd.confirm.map(function () { return 0; }));
+check("biases on you: the useful check is rarely the longest option (<= 40%)", cLong <= .4, Math.round(cLong * 100) + "%");
+check("biases on you: plans give three past times that appear in the text, and a unit", BMEd.plan.every(function (x) { return x.p.length === 3 && x.u && x.p.every(function (v) { return v > 0; }) && x.q.indexOf(x.p[0] + ", " + x.p[1] + " ו-" + x.p[2]) >= 0; }));
+/* anchoring numbers sit on the chosen side of the answer, positive, and stay within 1-99 for percentages */
+var pool = vm.runInContext("bmeAnchorPool()", bx), aBad = [];
+check("biases on you: many range questions suit anchoring", pool.length >= 200, pool.length);
+for (var ra = 0; ra < 3; ra++) pool.forEach(function (i) { [1, -1].forEach(function (dir) { var v = vm.runInContext("bmeAnchorVal(RANGE[" + i + "], " + dir + ")", bx); if (v != null && (!(v > 0) || (v - D.RANGE[i][2]) * dir <= 0 || (D.RANGE[i][3] === "%" && (v < 1 || v > 99)))) aBad.push(i); }); });
+check("biases on you: every anchor is above or below the answer as chosen, positive, and a valid percentage", !aBad.length, aBad.slice(0, 5).join(","));
+var aNull = 0; for (var rb = 0; rb < 200; rb++) if (!vm.runInContext("bmeAnchorStep()", bx)) aNull++;
+check("biases on you: an anchoring question can always be made", aNull === 0);
+/* pairs: the other version comes after at least two days, never before; plans mix kinds */
+vm.runInContext("ST.bme = { open: { 'sunk:concert': { v: 'a', d: TODAY - 1, r: 5 } }, res: [], seen: {}, nm: {} }", bx);
+var s1 = vm.runInContext("bmeStep('sunk')", bx);
+check("biases on you: a pair is not completed the next day", s1 && s1.id !== "concert", JSON.stringify(s1));
+vm.runInContext("ST.bme.open['sunk:concert'].d = TODAY - 3", bx);
+var s2 = vm.runInContext("bmeStep('sunk')", bx);
+check("biases on you: after two days or more, the other version of the same decision comes first", s2 && s2.id === "concert" && s2.v === "b", JSON.stringify(s2));
+var p4 = vm.runInContext("bmePlan(4)", bx);
+check("biases on you: a practice set has four decisions of four different kinds, the due pair among them", p4.length === 4 && dups(p4.map(function (x) { return x.k; })).length === 0 && p4.some(function (x) { return x.k === "sunk" && x.id === "concert"; }), p4.map(function (x) { return x.k; }).join(","));
+var vA = 0; vm.runInContext("ST.bme = { open: {}, res: [], seen: {}, nm: {} }", bx); for (var rc = 0; rc < 400; rc++) if (vm.runInContext("bmeStep('frame').v", bx) === "a") vA++;
+check("biases on you: a new pair starts with either version about half the time", vA / 400 > .4 && vA / 400 < .6, Math.round(vA / 4) + "%");
+vm.runInContext("ST.bme.open = {}; BME.inside.forEach(function (x) { ST.bme.open['inside:' + x.id] = { v: 'a', d: TODAY, r: 50 }; })", bx);
+check("biases on you: when every item waits for its other half, that kind sits out instead of repeating", vm.runInContext("bmeStep('inside')", bx) === null && vm.runInContext("bmePlan(6)", bx).every(function (x) { return x.k !== "inside"; }));
+vm.runInContext("ST.bme = { open: {}, res: [{ k: 'sunk', e: null }, { k: 'sunk', e: 2 }, { k: 'sunk', e: 0 }, { k: 'anchor', e: .5 }, { k: 'anchor', e: .3 }, { k: 'anchor', e: .1 }, { k: 'anchor', e: -.1 }, { k: 'plan', e: -.2 }], seen: {}, nm: {} }", bx);
+var SB = vm.runInContext("bmeStats()", bx);
+check("biases on you: effects average only measured decisions, with the start and the latest", SB.sunk.all === 3 && SB.sunk.n === 2 && SB.sunk.m === 1 && Math.abs(SB.anchor.m - .2) < 1e-9 && Math.abs(SB.anchor.first - .4) < 1e-9 && Math.abs(SB.anchor.last - 0) < 1e-9 && SB.plan.first === null);
+check("biases on you: old states get an empty record", /bme: \{ open: \{\}, res: \[\], seen: \{\}, nm: \{\} \}/.test(core));
+check("biases on you: the practice and the daily session use decisions, the older questions only name them", /bias: \{ t: "הטיות עליכם"[^\n]*bmePlan\(4\)/.test(viewsSrc) && /function thinkOne\(t\) \{ return t === "bias" \? \(bmePlan\(1\)\[0\]/.test(viewsSrc) && !/nThink\(pickThinkType/.test(grab(viewsSrc, "buildDaily")));
+check("biases on you: the decision is labelled neutrally, without the word bias", /kicker\("bias", "החלטה שלכם"\)/.test(bmeSrc));
+
 /* ---------- permanent question references (ids.js) and content fixes ---------- */
 var ix = { console: console, Math: Math, Date: Date, JSON: JSON };
 ix.lessonById = function (id) { return ix.LESSONS.filter(function (l) { return l.id === id; })[0]; };

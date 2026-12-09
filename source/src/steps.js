@@ -746,7 +746,7 @@ function finishRun() {
   if (RUN.kind === "chal") { $("#playCnt").textContent = ""; finishChal(el); return; }
   var P = res.filter(function (r) { return r.k === "p"; }), R = res.filter(function (r) { return r.k === "r"; }),
     T = res.filter(function (r) { return r.k === "t" || (r.k === "p" && r.s === "think"); }), M = res.filter(function (r) { return r.k === "m"; }),
-    S = res.filter(function (r) { return r.k === "srs"; });
+    S = res.filter(function (r) { return r.k === "srs"; }), BM = res.filter(function (r) { return r.k === "bm"; });
   var calList = res.filter(function (r) { return (r.k === "p" || r.k === "r" || r.k === "q") && r.s !== "think"; }).map(function (r) { return { k: r.k, p: r.p, ok: r.ok ? 1 : 0, c: r.c }; }),
     SP = res.filter(function (r) { return r.k === "s"; });
   var cs = calc(calList), lines = [];
@@ -763,6 +763,7 @@ function finishRun() {
   if (SP.length) lines.push(["חלוקות הסתברות: ממוצע למקטע הנכון", "<bdi>" + Math.round(mean(SP.map(function (r) { return r.pj; }))) + "%</bdi>"]);
   if (T.length) lines.push(["שאלות חשיבה", T.filter(function (r) { return r.ok; }).length + " מתוך " + T.length]);
   M.forEach(function (m) { lines.push([m.label, m.val]); });
+  if (BM.length) lines.push(["החלטות ב״הטיות עליכם״", String(BM.length)]);
   if (S.length) lines.push(["כרטיסי חזרה שזכרתם", S.filter(function (r) { return r.ok; }).length + " מתוך " + S.length]);
   var oc = calList.length >= 4 ? cs.oc : null;
   if (oc != null) {
@@ -777,6 +778,7 @@ function finishRun() {
   var ins;
   if (R.length >= 3 && R.filter(function (r) { return r.ok; }).length / R.length < .6) ins = "היום רוב הטווחים החטיאו. בפעם הבאה, לפני האישור, שאלו את עצמכם: ״אם התשובה תהיה ממש מחוץ לטווח, כמה אופתע?״ ואם התשובה היא ״לא הרבה״, הרחיבו.";
   else if (CP.length >= 3 && cs.np && cs.meanP - cs.acc > .15) ins = "היום הביטחון שלכם היה גבוה בבירור מהדיוק. נסו לשמור את 90% ו-99% רק למקרים שבהם טעות באמת תדהים אתכם.";
+  else if (!calList.length && BM.length && !M.length) ins = esc(BME_INFO[pick(BM).kind].tip);
   else if (!calList.length && M.length) ins = pick(MEM_TIPS);
   else if (!calList.length && T.length) ins = pick(THINK_TIPS);
   else ins = insights(1)[0];

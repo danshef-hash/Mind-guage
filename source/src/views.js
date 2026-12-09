@@ -48,7 +48,9 @@ var PR = {
   pegs: { t: "שיטת היתדות", d: "תמונה קבועה לכל מספר מ-1 עד 10", ic: "pegs", sec: "tech", b: function () { return [{ type: "pegs" }]; } },
   prob: { t: "הסתברות", d: "שיעור בסיס, צירוף, תוחלת ו״לפחות פעם אחת״", ic: "prob", sec: "think", b: function () { return nThink("prob", 6); } },
   trap: { t: "לעצור או לא?", d: "חלק מהשאלות מטעות וחלק לא. מתי כדאי לבדוק שוב?", ic: "trap", sec: "think", b: function () { return nThink("trap", 6); } },
-  bias: { t: "זיהוי הטיות", d: "מצבים מהחיים: איזו הטיה פועלת כאן?", ic: "bias", sec: "think", b: function () { return nThink("bias", 6); } },
+  /* "הטיות עליכם" (December 2026): your own decisions first, then how much a bias moved them (biasme.js). The older bias
+     questions ("איזו הטיה פועלת כאן?") stay in the bank and come up only for naming, after a decision. */
+  bias: { t: "הטיות עליכם", d: "החלטות קטנות שלכם. אחר כך: כמה ההטיה הזיזה אתכם, ומה עושים נגדה", ic: "bias", sec: "think", b: function () { return bmePlan(4); } },
   cause: { t: "סיבה ומקרה", d: "מתאם, גורם שלישי, רגרסיה וניסויים", ic: "cause", sec: "think", b: function () { return nThink("cause", 6); } },
   bayes: { t: "עדכון אמונה", d: "שיעור בסיס ועוד ראיה חדשה: מה הסיכוי עכשיו?", ic: "bayes", sec: "think", b: function () { return [1, 2, 3, 4, 5].map(function () { return { type: "bayes" }; }); } },
   fermi: { t: "הערכות פרמי", d: "טווח מהבטן, פירוק לחלקים, וטווח שני", ic: "fermi", sec: "think", b: function () { return pickFrom("f", FERMI.length, 3).map(function (i) { return { type: "fermi", i: i }; }); } }
@@ -65,6 +67,8 @@ function startPractice(key) {
 var DRILLS = ["words", "story", "pegs", "palace", "chunk"];
 var DRILL_NAMES = { words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "גושים" };
 function todayDrill() { return DRILLS[dayNum() % DRILLS.length]; }
+/* one thinking step for the daily session: "bias" is a decision of your own now, not a naming question */
+function thinkOne(t) { return t === "bias" ? (bmePlan(1)[0] || nThink("bias", 1)[0]) : nThink(t, 1)[0]; }
 function pairsReady() { return ST.pending && Date.now() - ST.pending.t >= 6 * 3600000; }
 function buildDaily() {
   var steps = [], d = dayNum(), drill = todayDrill(), story = null;
@@ -88,9 +92,9 @@ function buildDaily() {
   var th = [];
   if (d % 3 === 0) th.push({ type: "fermi", i: pickFrom("f", FERMI.length, 1)[0] });
   else if (d % 3 === 1) th.push({ type: "bayes" });
-  else th.push(nThink(pickThinkType(["prob", "bias", "cause"]), 1)[0]);
+  else th.push(thinkOne(pickThinkType(["prob", "bias", "cause"])));
   th.push(nThink("trap", 1)[0]);
-  if (plan.think > 2) th.push(nThink(pickThinkType(["prob", "bias", "cause"]), 1)[0]);
+  if (plan.think > 2) th.push(thinkOne(pickThinkType(["prob", "bias", "cause"])));
   th.slice(0, plan.think).forEach(function (s) { steps.push(s); });
   if (story != null) steps.push({ type: "storyQ", s: story });
   srsDue().slice(0, plan.srs).forEach(function (id) { steps.push({ type: "srs", id: id }); });
@@ -199,7 +203,7 @@ function measureLine() {
 }
 VIEWS.think = function () {
   var h = topBar() + '<h2 class="page-h">חשיבה</h2><p class="page-p">הסתברות, מתי לעצור ולבדוק תשובה מהירה, הטיות, וסיבה מול מקרה. בכל שאלה יש רמז לפני התשובה והסבר אחריה.</p>';
-  h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["trap", "prob", "bayes", "bias", "cause", "fermi"].map(function (k) { var r = ST.think[k]; return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, r && r.n ? pct(r.ok / r.n) : ""); }).join("") + "</div>";
+  h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["trap", "prob", "bayes", "bias", "cause", "fermi"].map(function (k) { var r = ST.think[k], nb = k === "bias" ? bmeState().res.length : 0; return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, k === "bias" ? (nb ? plural(nb, "החלטה אחת", "החלטות") : "") : r && r.n ? pct(r.ok / r.n) : ""); }).join("") + "</div>";
   h += '<h2 class="sec">שיעורים</h2>' + lessonRows("think");
   return h;
 };
@@ -330,7 +334,7 @@ VIEWS.prog = function () {
   h += grp("think", "חשיבה", tn ? "<bdi>" + pct(tok / tn) + "</bdi> נכונות מתוך " + tn + " שאלות" : "יופיע אחרי שאלות החשיבה הראשונות",
     '<div class="card"><h3>חשיבה</h3><p class="cap">אחוז התשובות הנכונות לפי סוג שאלה.</p><div class="chart">' + hbarsSVG(tt) + '</div><div class="kv" style="margin-top:12px">' +
     "<div><b>" + dz + "</b><span>״אזור מסוכן״: בטוחים מאוד וטעיתם, בשאלות ״לעצור או לא?״</span></div>" +
-    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>" + trapCard());
+    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>" + trapCard() + bmeCard());
 
   var t = dayNum(), start = t - 55 - ((new Date(t * 86400000).getUTCDay() + 1) % 7), cols = "", act = 0, past = 0, top = 0;
   for (var w = 0; w < 8; w++) { cols += '<div class="col">'; for (var d = 0; d < 7; d++) { var dn = start + w * 7 + d, n = ST.days[dn] || 0, lv = dn > t ? "fut" : n === 0 ? "" : n < 6 ? "l1" : n < 15 ? "l2" : n < 30 ? "l3" : "l4"; if (dn <= t) { past++; if (n) act++; if (n > top) top = n; } cols += '<i class="' + lv + '" title="' + dayKey(dn) + ": " + n + '"></i>'; } cols += "</div>"; }
