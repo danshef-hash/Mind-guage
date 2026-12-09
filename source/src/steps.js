@@ -605,8 +605,12 @@ STEPS.selfres = function (st, el, done) {
 };
 
 /* ============ thinking MCQ ============ */
+/* "לעצור או לא?": the option a quick reader picks. In a trap it is o[1], the wrong answer that comes to mind first (a bank
+   convention, and gOpts puts it there in generated traps). In a question that only looks like a trap (fast: 1) it is the
+   right answer. Answers record whether the question was a trap (tr) and whether that quick option was chosen (fq). */
+function quickOpt(it) { return it.fast ? it.a : it.a === 1 ? 0 : 1; }
 STEPS.think = function (st, el, done) {
-  var it = st.gen || THINK[st.i], order = shuffle(it.o.map(function (_, i) { return i; })), choice = null, hinted = false;
+  var it = st.gen || THINK[st.i], order = shuffle(it.o.map(function (_, i) { return i; })), choice = null, hinted = false, t0 = Date.now(), ms = 0;
   el.innerHTML = kicker(it.t, esc(TTYPES[it.t])) + '<p class="qtext sm">' + esc(it.q) + '</p><div class="opts" data-o>' +
     order.map(function (oi, k) { return '<button class="opt" type="button" data-oi="' + oi + '"><span class="k">' + "אבגד"[k] + "</span><span>" + esc(it.o[oi]) + "</span></button>"; }).join("") +
     '</div><button class="link hint-btn" type="button" data-hint>' + ic("think") + ' רמז</button><div data-hb></div><div data-c></div><div data-f></div>';
@@ -614,7 +618,7 @@ STEPS.think = function (st, el, done) {
   var cbox = el.querySelector("[data-c]");
   el.querySelectorAll("[data-oi]").forEach(function (b) {
     b.addEventListener("click", function () {
-      if (el.dataset.done) return; choice = +b.dataset.oi; haptic("tap");
+      if (el.dataset.done) return; choice = +b.dataset.oi; ms = Date.now() - t0; haptic("tap");
       el.querySelectorAll("[data-oi]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
       if (it.c) {
         if (!cbox.innerHTML) { cbox.innerHTML = confHTML(it.o.length); var set = confSet(it.o.length); cbox.querySelectorAll("[data-ci]").forEach(function (c) { c.addEventListener("click", function () { fin(set[+c.dataset.ci][0]); }); }); cbox.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
@@ -626,12 +630,16 @@ STEPS.think = function (st, el, done) {
     var ok = choice === it.a, rec = ST.think[it.t] || (ST.think[it.t] = { n: 0, ok: 0 }); rec.n++; if (ok) rec.ok++;
     var le = p != null ? { k: "p", s: "think", tt: it.t, p: p, ok: ok ? 1 : 0 } : { k: "t", s: it.t, ok: ok ? 1 : 0 };
     if (st.gen) le.g = 1; else le.i = st.i;
+    if (it.t === "trap") { le.tr = it.fast ? 0 : 1; le.fq = choice === quickOpt(it) ? 1 : 0; if (it.fast) { var rs = ST.think.str || (ST.think.str = { n: 0, ok: 0 }); rs.n++; if (ok) rs.ok++; } }
+    if (ms > 0) le.ms = ms;
     logAns(le);
     haptic(ok ? "good" : "bad"); cbox.innerHTML = "";
     var box = el.querySelector("[data-o]"); box.classList.add("locked");
     box.querySelectorAll("[data-oi]").forEach(function (x) { var oi = +x.dataset.oi; if (oi === it.a) x.classList.add("right"); else if (oi === choice) x.classList.add("wrong"); });
     var hb = el.querySelector("[data-hint]"); if (hb) hb.remove();
     var sub = p != null ? "בחרתם בביטחון <bdi>" + Math.round(p * 100) + "%</bdi>." + (!ok && p >= .85 ? " זה בדיוק ״האזור המסוכן״: בטוחים מאוד, וטועים." : "") : (hinted ? "השתמשתם ברמז. זה בסדר: המטרה היא ללמוד את הדרך." : "");
+    /* after the answer, and only then: was this a trap? */
+    if (it.t === "trap") sub = '<span class="trapkind" data-kind="' + (it.fast ? "fast" : "trap") + '">' + (it.fast ? "בלי מלכודת: התשובה הראשונה שעולה לראש נכונה כאן." + (!ok ? " חשדתם במלכודת שלא הייתה. בדיקה קצרה הייתה מאשרת את התשובה הראשונה." : "") : "מלכודת: התשובה הראשונה שעולה לראש שגויה כאן.") + "</span> " + sub;
     el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "נכון" : "לא בדיוק", sub, esc(it.e)) + contBtn();
     bindNext(el, function () { done(p != null ? { k: "p", ok: ok, p: p, s: "think", tt: it.t } : { k: "t", ok: ok, s: it.t }); });
   }

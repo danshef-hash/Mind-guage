@@ -104,7 +104,7 @@ STEPS.digits = function (st, el, done) {
   }
   if (st.mode) { run(st.mode); return; }
   var f = memRec("dsf"), b = memRec("dsb");
-  el.innerHTML = kicker("digits", "טווח ספרות") + '<p class="qtext sm">ספרות יופיעו אחת אחרי השנייה. אחר כך תקלידו אותן. בכל הצלחה הרצף מתארך באחת, ושתי טעויות באותו אורך מסיימות.</p>' +
+  el.innerHTML = kicker("digits", "טווח ספרות") + '<p class="qtext sm">ספרות יופיעו אחת אחרי השנייה. אחר כך תקלידו אותן. בכל הצלחה הרצף מתארך באחת, ושתי טעויות באותו אורך מסיימות.</p><p class="inst">זו מדידה, ולא אימון: היא מראה איפה אתם עומדים. מדידה אחת בחודש מספיקה.</p>' +
     '<div class="rows"><button class="row" type="button" data-m="f"><span class="ic">' + ic("digits") + '</span><span class="tx"><b>קדימה</b><span>לחזור על הספרות באותו סדר' + (f.best ? ". שיא: " + f.best : "") + '</span></span>' + ic("chev", "chev") + '</button>' +
     '<button class="row" type="button" data-m="b"><span class="ic">' + ic("srs") + '</span><span class="tx"><b>בסדר הפוך</b><span>מהספרה האחרונה לראשונה' + (b.best ? ". שיא: " + b.best : "") + '</span></span>' + ic("chev", "chev") + "</button></div>";
   el.querySelectorAll("[data-m]").forEach(function (x) { x.addEventListener("click", function () { run(x.dataset.m); }); });

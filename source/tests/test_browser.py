@@ -681,12 +681,60 @@ async def main():
                 await gp.first.click(); await pg.wait_for_timeout(600)
                 check("people: the lesson button opens the tool", (await pg.locator("#pageTtl").inner_text()) == "לזכור אנשים" and await pg.locator('#pageBody [data-pe="new"]').count() == 1)
 
+            # measurement: digit span and the location sequence are measures now, not daily drills
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="mem"]'); await pg.wait_for_timeout(250)
+            vt = await pg.locator("#view").inner_text()
+            meas = pg.locator('#view [data-meas] [data-a="prac"]')
+            vs = [await meas.nth(i).get_attribute("data-v") for i in range(await meas.count())]
+            check("memory tab: digit span and the location sequence sit under 'מדידה', with an honest note", vs == ["digits", "grid"] and "מדידה" in vt and "הם לא אימון" in vt and "זיכרון עבודה" not in vt, str(vs))
+            check("memory tab: chunking stays, with the techniques", await pg.locator('#view [data-a="prac"][data-v="chunk"]').count() == 1)
+            check("memory tab: before any measurement, a gentle offer to measure once a month", "פעם בחודש" in await pg.locator("#view [data-meas-note]").inner_text() or "בחודש מספיקה" in await pg.locator("#view [data-meas-note]").inner_text())
+            await meas.first.click(); await pg.wait_for_timeout(600)
+            check("digit span: the intro says it is a measure, not training", "זו מדידה" in await pg.locator("#playBody").inner_text())
+            await pg.locator('#playBody [data-m="f"]').click(); await pg.wait_for_timeout(300)
+            check("practice run completes: digit span as a measure", await drive(pg))
+            st = await mg()
+            check("digit span: the result and its time are saved as before", len(st["mem"].get("dsf", {}).get("h", [])) == 1 and st["mem"]["dsf"]["h"][0].get("t"))
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="mem"]'); await pg.wait_for_timeout(250)
+            check("memory tab: after measuring, it says when, and that once a month is enough", "מדדתם היום" in await pg.locator("#view [data-meas-note]").inner_text())
+
+            # stop or not: traps and look-alikes mixed, the kind told only after answering
+            await prac("think", "trap")
+            check("stop or not: the drill opens under its new name", (await pg.locator("#playTtl").inner_text()) == "לעצור או לא?")
+            n0 = len((await mg())["log"]); kinds = []; kick_ok = True; hidden_ok = True
+            for _ in range(6):
+                if await pg.locator("#playBody .sum-hero").count(): break
+                kick_ok = kick_ok and (await pg.locator("#playBody .kicker").first.inner_text()).strip() == "לעצור או לא?"
+                hidden_ok = hidden_ok and await pg.locator("#playBody .trapkind").count() == 0
+                await pg.locator("#playBody [data-oi]").first.click(); await pg.wait_for_timeout(150)
+                await pg.locator("#playBody [data-ci]").nth(2).click(); await pg.wait_for_timeout(250)
+                k = pg.locator("#playBody .trapkind")
+                kinds.append(await k.get_attribute("data-kind") if await k.count() else None)
+                await pg.locator("#playBody [data-next]").first.click(); await pg.wait_for_timeout(300)
+            check("stop or not: every question carries the same label, so the label gives nothing away", kick_ok)
+            check("stop or not: whether it was a trap shows only after answering", hidden_ok and all(x in ("fast", "trap") for x in kinds), str(kinds))
+            check("stop or not: both kinds come up in a set of six", "fast" in kinds and "trap" in kinds, str(kinds))
+            L = [e for e in (await mg())["log"][n0:] if e.get("tt") == "trap"]
+            check("stop or not: each answer records its kind, whether the quick option was chosen, confidence and time", len(L) == 6 and all(e.get("tr") in (0, 1) and e.get("fq") in (0, 1) and e.get("p") and e.get("ms", 0) > 0 for e in L) and [("fast" if e["tr"] == 0 else "trap") for e in L] == kinds, str(L)[:200])
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+            await pg.locator('#view details.grp[data-grp="think"] summary').click(); await pg.wait_for_timeout(200)
+            tc = pg.locator("#view [data-trapcard]")
+            tct = await tc.inner_text() if await tc.count() else ""
+            check("progress: the thinking group shows accuracy on traps and look-alikes, and confidence in quick answers", await tc.count() == 1 and all(x in tct for x in ("דיוק במלכודות", "דיוק כשהתשובה המהירה נכונה", "ביטחון ממוצע כשבחרתם בתשובה המהירה והיא הייתה שגויה")))
+
             await pg.goto(URL); await pg.wait_for_timeout(500)
             await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
+            check("today: the plan no longer lists perception", "תפיסה" not in await pg.locator(".plate .parts").first.inner_text())
             go = pg.locator('[data-a="daily"]')
             if await go.count():
+                n0 = len((await mg())["log"])
                 await go.first.click(); await pg.wait_for_timeout(600)
                 check("daily training completes", await drive(pg))
+                D0 = (await mg())["log"][n0:]
+                check("daily training: no perception or time-sense question", D0 and not [e for e in D0 if e.get("s") in ("per", "time")], str([e.get("s") for e in D0]))
 
             # offline: the service worker serves the app with no network
             await pg.goto(URL)

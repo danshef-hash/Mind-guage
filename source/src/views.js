@@ -1,16 +1,26 @@
 /* ============ practice catalog & daily plan ============ */
 function catOK(arr) { var c = catsOn(); return function (i) { return c.indexOf(arr[i][0]) >= 0; }; }
 /* thinking questions of one type: bank items near the level for this type, famous riddles less often, and for probability
-   and traps about 3 in 10 generated with fresh numbers (gen.js) */
-function nThink(t, n) {
+   and traps about 3 in 10 generated with fresh numbers (gen.js).
+   "לעצור או לא?" (t = "trap") mixes two kinds about half and half: real traps, and questions that look the same but where the
+   quick answer is right (THINK[i].fast). Which kind comes next leans toward the kind that is behind so far, never with
+   certainty, so counting does not give the next one away. kind: "fast" or "trap" asks for one kind only. */
+function nThink(t, n, kind) {
+  if (t === "trap" && kind == null) {
+    var ks = [], nf = 0, nt = 0, j;
+    for (j = 0; j < n; j++) { var f = Math.random() < clamp(.5 + .2 * (nt - nf), .2, .8); ks.push(f); if (f) nf++; else nt++; }
+    var FS = nf ? nThink(t, nf, "fast") : [], TS = nt ? nThink(t, nt, "trap") : [];
+    return ks.map(function (f) { return (f ? FS : TS).shift(); }).filter(function (s) { return s; });
+  }
   var lv = thinkLevel(t), m = 0, k, out;
   function fam(i) { return FAMOUS_T.indexOf(i) >= 0 || !!THINK[i].f; }
+  function okT(i) { return THINK[i].t === t && (kind == null || !!THINK[i].fast === (kind === "fast")); }
   function bank(c) {
-    return pickWeighted("th", THINK.length, c, function (i) { return THINK[i].t === t; },
+    return pickWeighted("th", THINK.length, c, okT,
       function (i) { var d = thinkDiff(i) - lv; return Math.exp(-d * d / 1.1) * (fam(i) ? .45 : 1); },
       function (i) { return fam(i) ? .55 : 0; }).map(function (i) { return { type: "think", i: i }; });
   }
-  if (GEN[t]) for (k = 0; k < n; k++) if (Math.random() < .3) m++;
+  if (GEN[t] && kind !== "fast") for (k = 0; k < n; k++) if (Math.random() < .3) m++;
   out = bank(n - m);
   for (k = 0; k < m; k++) {
     var g = null; try { g = genThink(t, lv); } catch (e) { g = null; }
@@ -31,13 +41,13 @@ var PR = {
   srs: { t: "חזרה מרווחת", d: "עובדות שהפתיעו אתכם ומושגים מהשיעורים", ic: "srs", sec: "ltm", b: function () { return srsDue().slice(0, 20).map(function (id) { return { type: "srs", id: id }; }); } },
   story: { t: "סיפור ופרטים", d: "קוראים סיפור קצר, ועונים אחרי הפסקה", ic: "story", sec: "ltm", b: function () { var s = pickFrom("st", STORIES.length, 1)[0]; return [{ type: "storyRead", s: s }, { type: "storyQ", s: s }]; } },
   words: { t: "רשימת מילים", d: "9 עד 21 מילים לפי ההצלחה שלכם, עם ניבוי של כמה תזכרו", ic: "words", sec: "ltm", b: function () { return [{ type: "words" }]; } },
-  digits: { t: "טווח ספרות", d: "קדימה ובסדר הפוך, באורך שגדל", ic: "digits", sec: "stm", b: function () { return [{ type: "digits" }]; } },
+  digits: { t: "טווח ספרות", d: "מדידה: כמה ספרות אתם זוכרים, קדימה ובסדר הפוך", ic: "digits", sec: "stm", b: function () { return [{ type: "digits" }]; } },
   chunk: { t: "מספרים ארוכים בגושים", d: "לזכור יותר ספרות בעזרת קיבוץ", ic: "chunk", sec: "stm", b: function () { return [{ type: "chunk" }]; } },
-  grid: { t: "רצף מיקומים", d: "משבצות נדלקות, ואתם חוזרים על הסדר", ic: "grid", sec: "stm", b: function () { return [{ type: "grid" }]; } },
+  grid: { t: "רצף מיקומים", d: "מדידה: כמה משבצות ברצף אתם זוכרים", ic: "grid", sec: "stm", b: function () { return [{ type: "grid" }]; } },
   palace: { t: "ארמון זיכרון", d: "10 פריטים לאורך מסלול בבית", ic: "palace", sec: "tech", b: function () { return [{ type: "palace" }]; } },
   pegs: { t: "שיטת היתדות", d: "תמונה קבועה לכל מספר מ-1 עד 10", ic: "pegs", sec: "tech", b: function () { return [{ type: "pegs" }]; } },
   prob: { t: "הסתברות", d: "שיעור בסיס, צירוף, תוחלת ו״לפחות פעם אחת״", ic: "prob", sec: "think", b: function () { return nThink("prob", 6); } },
-  trap: { t: "מלכודות אינטואיציה", d: "שאלות שהתשובה המהירה בהן שגויה, עם ביטחון", ic: "trap", sec: "think", b: function () { return nThink("trap", 6); } },
+  trap: { t: "לעצור או לא?", d: "חלק מהשאלות מטעות וחלק לא. מתי כדאי לבדוק שוב?", ic: "trap", sec: "think", b: function () { return nThink("trap", 6); } },
   bias: { t: "זיהוי הטיות", d: "מצבים מהחיים: איזו הטיה פועלת כאן?", ic: "bias", sec: "think", b: function () { return nThink("bias", 6); } },
   cause: { t: "סיבה ומקרה", d: "מתאם, גורם שלישי, רגרסיה וניסויים", ic: "cause", sec: "think", b: function () { return nThink("cause", 6); } },
   bayes: { t: "עדכון אמונה", d: "שיעור בסיס ועוד ראיה חדשה: מה הסיכוי עכשיו?", ic: "bayes", sec: "think", b: function () { return [1, 2, 3, 4, 5].map(function () { return { type: "bayes" }; }); } },
@@ -50,7 +60,9 @@ function startPractice(key) {
   function again() { return { title: P.t, steps: P.b(), kind: "practice", again: again }; }
   startRun({ title: P.t, steps: steps, kind: "practice", again: key === "srs" ? null : again });
 }
-var DRILLS = ["words", "digits", "story", "grid", "pegs", "palace", "chunk"];
+/* the memory drill of the day. Digit span and the location sequence left the rotation (December 2026): they measure short-term
+   memory, but practising them does not improve memory in life (Melby-Lervåg, Redick & Hulme, 2016). They stay as measures. */
+var DRILLS = ["words", "story", "pegs", "palace", "chunk"];
 var DRILL_NAMES = { words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "גושים" };
 function todayDrill() { return DRILLS[dayNum() % DRILLS.length]; }
 function pairsReady() { return ST.pending && Date.now() - ST.pending.t >= 6 * 3600000; }
@@ -69,9 +81,10 @@ function buildDaily() {
   /* every third day one 90% range comes as multiple choice, and every other day one pastcasting question joins */
   if (d % 3 === 0) for (var q = 0; q < K.length; q++) if (K[q].type === "rng" && !K[q].c && mcqOK(K[q].i)) { K[q] = { type: "mcq", i: K[q].i }; break; }
   if (d % 2 === 1 && PAST.length) K.push({ type: "past", i: pickFrom("pc", PAST.length, 1)[0] });
-  K.splice(Math.min(2, K.length), 0, { type: pick(["dots", "lines", "angle", "time"]) });
+  /* the perception and time-sense questions left the daily session (December 2026). They stay in free practice and in the
+     monthly check. */
   K.forEach(function (s) { steps.push(s); });
-  if (drill !== "story") steps.push(drill === "digits" ? { type: "digits", mode: d % 2 ? "b" : "f" } : { type: drill });
+  if (drill !== "story") steps.push({ type: drill });
   var th = [];
   if (d % 3 === 0) th.push({ type: "fermi", i: pickFrom("f", FERMI.length, 1)[0] });
   else if (d % 3 === 1) th.push({ type: "bayes" });
@@ -119,7 +132,7 @@ VIEWS.today = function () {
     "</div>" + figsRow(o) + "</section>";
   var doneToday = ST.daily[dayNum()], due = srsDue().length, drill = todayDrill();
   var plan = dailyPlan();
-  var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], ["per", "תפיסה"], [drill === "story" ? "story" : PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
+  var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], [drill === "story" ? "story" : PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
   if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
   if (due) parts.push(["srs", Math.min(due, plan.srs) + " כרטיסי חזרה"]);
   h += '<section class="plate"><h3>האימון היומי</h3><p>כ-' + plan.min + ' דקות. כיול, זיכרון וחשיבה, מעורבבים, כי שזירה עובדת טוב יותר מתרגול חסום.</p>' +
@@ -164,14 +177,28 @@ VIEWS.mem = function () {
   var h = topBar() + '<h2 class="page-h">זיכרון</h2><p class="page-p">שיפור כללי של קידוד ושליפה, בשיטות שנבדקו במחקר. בלי הבטחות לקסמים: מה שמשתפר הוא האסטרטגיה, והיא עוברת איתכם לכל מקום.</p>';
   h += '<h2 class="sec">לטווח ארוך</h2><div class="rows">' + row("prac", "srs", "srs", PR.srs.t, PR.srs.d, "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev")) + row("prac", "story", "story", PR.story.t, PR.story.d, "") + row("prac", "words", "words", PR.words.t, PR.words.d, "") + "</div>";
   h += '<p class="note">' + (ST.pending ? (pairsReady() ? "זוגות המילים מהאימון הקודם מחכים לשליפה באימון היומי." : "זוגות המילים שלכם יחכו לשליפה באימון היומי הבא, אחרי 6 שעות לפחות.") : "בסוף כל אימון יומי תקבלו זוגות מילים לשלוף באימון הבא.") + "</p>";
-  h += '<h2 class="sec">זיכרון עבודה</h2><div class="rows">' + row("prac", "digits", "digits", PR.digits.t, PR.digits.d, f.best || b.best ? "שיא " + (f.best || "—") + " / " + (b.best || "—") : "") + row("prac", "chunk", "chunk", PR.chunk.t, PR.chunk.d, c.best ? "שיא " + c.best : "") + row("prac", "grid", "grid", PR.grid.t, PR.grid.d, g.best ? "שיא " + g.best : "") + "</div>";
   var np = pplState().list.length;
-  h += '<h2 class="sec">טכניקות</h2><div class="rows">' + row("people", "", "names", "לזכור אנשים", "שמות ופרטים של אנשים אמיתיים, ושגרה שתעבור אליכם", np ? plural(np, "אדם אחד", "אנשים") : "") + ["palace", "pegs"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") + "</div>";
+  h += '<h2 class="sec">טכניקות</h2><div class="rows">' + row("people", "", "names", "לזכור אנשים", "שמות ופרטים של אנשים אמיתיים, ושגרה שתעבור אליכם", np ? plural(np, "אדם אחד", "אנשים") : "") + ["palace", "pegs"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") +
+    row("prac", "chunk", "chunk", PR.chunk.t, PR.chunk.d, c.best ? "שיא " + c.best : "") + "</div>";
+  /* measures, not training: digit span and the location sequence */
+  h += '<h2 class="sec">מדידה</h2><div class="rows" data-meas>' + row("prac", "digits", "digits", PR.digits.t, PR.digits.d, f.best || b.best ? "שיא " + (f.best || "—") + " / " + (b.best || "—") : "") + row("prac", "grid", "grid", PR.grid.t, PR.grid.d, g.best ? "שיא " + g.best : "") + "</div>" +
+    '<p class="note" data-meas-note>שני המבחנים האלה מודדים איפה אתם עומדים בזיכרון לטווח קצר. הם לא אימון: תרגול חוזר משפר בעיקר את המבחן עצמו, ולא את הזיכרון בחיים, ולכן הם לא חלק מהאימון היומי. ההיסטוריה והשיאים שלכם נשמרים.<br>' + measureLine() + "</p>";
   h += '<h2 class="sec">שיעורים: זיכרון לטווח ארוך</h2>' + lessonRows("ltm") + '<h2 class="sec">שיעורים: זיכרון לטווח קצר וטכניקות</h2>' + lessonRows("stm");
   return h;
 };
+/* when digit span or the location sequence was last measured, and a gentle word about measuring once a month */
+function measureLast() {
+  var t = 0;
+  ["dsf", "dsb", "grid"].forEach(function (k) { var r = ST.mem[k], h = r && r.h; if (h && h.length && h[h.length - 1].t > t) t = h[h.length - 1].t; });
+  return t;
+}
+function measureLine() {
+  var t = measureLast(); if (!t) return "אם זה מעניין אתכם, מדידה אחת בחודש מספיקה כדי לראות אם משהו משתנה.";
+  var d = Math.max(0, dayNum() - dayNum(new Date(t))), when = d === 0 ? "היום" : d === 1 ? "אתמול" : "לפני " + d + " ימים";
+  return d >= 30 ? "המדידה האחרונה הייתה " + when + ". אם מתחשק, אפשר למדוד שוב." : "מדדתם " + when + ". מדידה אחת בחודש מספיקה.";
+}
 VIEWS.think = function () {
-  var h = topBar() + '<h2 class="page-h">חשיבה</h2><p class="page-p">הסתברות, מלכודות של האינטואיציה, הטיות, וסיבה מול מקרה. בכל שאלה יש רמז לפני התשובה והסבר אחריה.</p>';
+  var h = topBar() + '<h2 class="page-h">חשיבה</h2><p class="page-p">הסתברות, מתי לעצור ולבדוק תשובה מהירה, הטיות, וסיבה מול מקרה. בכל שאלה יש רמז לפני התשובה והסבר אחריה.</p>';
   h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["trap", "prob", "bayes", "bias", "cause", "fermi"].map(function (k) { var r = ST.think[k]; return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, r && r.n ? pct(r.ok / r.n) : ""); }).join("") + "</div>";
   h += '<h2 class="sec">שיעורים</h2>' + lessonRows("think");
   return h;
@@ -282,13 +309,28 @@ VIEWS.prog = function () {
     "<div><b>" + avgOf("story") + "</b><span>פרטים מסיפורים</span></div><div><b>" + (pplRec7() != null ? pct(pplRec7()) : "—") + "</b><span>שמות ופרטים של אנשים, אחרי שבוע</span></div>" +
     "<div><b>" + avgOf("palace") + "</b><span>ארמון זיכרון</span></div><div><b>" + avgOf("pegs") + "</b><span>יתדות</span></div></div></div>");
 
+  var TS = trapStats();
+  function trapCard() {
+    var kv = function (v, lab) { return "<div><b>" + v + "</b><span>" + lab + "</span></div>"; };
+    var note = "";
+    if (TS.fw.length >= 3 && TS.fr.length >= 3) {
+      note = TS.fwP >= TS.frP - .05 ? "הביטחון שלכם כמעט זהה כשהתשובה המהירה נכונה וכשהיא שגויה. כלומר, התחושה ״זה ברור״ לא מבדילה ביניהן. מה שכן מבדיל: בדיקה קצרה של התשובה, בכל שאלה עם מספרים."
+        : "כשהתשובה המהירה שגויה, הביטחון שלכם נמוך יותר מאשר כשהיא נכונה. זה סימן טוב: משהו בכם מרגיש שכדאי לבדוק. כדאי להקשיב לתחושה הזו.";
+    }
+    return '<div class="card" data-trapcard><h3>לעצור או לא?</h3><p class="cap">חלק מהשאלות הן מלכודות, וחלק רק נראות כמו מלכודות, אבל התשובה המהירה בהן נכונה. המטרה היא לא לחשוד בכל דבר, אלא לדעת מתי לבדוק.</p><div class="kv">' +
+      kv(TS.T.n ? pct(TS.T.k / TS.T.n) : "—", "דיוק במלכודות" + (TS.T.n ? " (" + TS.T.n + ")" : "")) +
+      kv(TS.F.n ? pct(TS.F.k / TS.F.n) : "—", "דיוק כשהתשובה המהירה נכונה" + (TS.F.n ? " (" + TS.F.n + ")" : "")) +
+      kv(TS.fwP != null ? "<bdi>" + pct(TS.fwP) + "</bdi>" : "—", "ביטחון ממוצע כשבחרתם בתשובה המהירה והיא הייתה שגויה" + (TS.fw.length ? " (" + TS.fw.length + ")" : "")) +
+      kv(TS.frP != null ? "<bdi>" + pct(TS.frP) + "</bdi>" : "—", "ביטחון ממוצע כשבחרתם בתשובה המהירה והיא הייתה נכונה" + (TS.fr.length ? " (" + TS.fr.length + ")" : "")) + "</div>" +
+      (note ? '<p class="note">' + note + "</p>" : '<p class="note">את הביטחון בתשובות המהירות אפשר לראות אחרי שלוש תשובות מכל סוג.</p>') + "</div>";
+  }
   var tt = Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return { lab: TTYPES[k], v: r && r.n ? r.ok / r.n : null, n: r && r.n ? r.n : 0, tip: "<b>" + TTYPES[k] + "</b>" + (r && r.n ? r.ok + " נכונות מתוך " + r.n : "") }; });
   var tr = ST.log.filter(function (e) { return e.k === "p" && e.s === "think"; }), dz = tr.filter(function (e) { return !e.ok && e.p >= .85; }).length;
   var fe = ST.fermi, tn = sum(tt.map(function (r) { return r.n; })), tok = sum(Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return r && r.n ? r.ok : 0; }));
   h += grp("think", "חשיבה", tn ? "<bdi>" + pct(tok / tn) + "</bdi> נכונות מתוך " + tn + " שאלות" : "יופיע אחרי שאלות החשיבה הראשונות",
     '<div class="card"><h3>חשיבה</h3><p class="cap">אחוז התשובות הנכונות לפי סוג שאלה.</p><div class="chart">' + hbarsSVG(tt) + '</div><div class="kv" style="margin-top:12px">' +
-    "<div><b>" + dz + "</b><span>״אזור מסוכן״: בטוחים מאוד וטעיתם, במלכודות</span></div>" +
-    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>");
+    "<div><b>" + dz + "</b><span>״אזור מסוכן״: בטוחים מאוד וטעיתם, בשאלות ״לעצור או לא?״</span></div>" +
+    "<div><b>" + (fe.length ? pct(mean(fe.map(function (x) { return x.h1; }))) + " ← " + pct(mean(fe.map(function (x) { return x.h2; }))) : "—") + "</b><span>פרמי: פגיעה לפני הפירוק ואחריו</span></div></div></div>" + trapCard());
 
   var t = dayNum(), start = t - 55 - ((new Date(t * 86400000).getUTCDay() + 1) % 7), cols = "", act = 0, past = 0, top = 0;
   for (var w = 0; w < 8; w++) { cols += '<div class="col">'; for (var d = 0; d < 7; d++) { var dn = start + w * 7 + d, n = ST.days[dn] || 0, lv = dn > t ? "fut" : n === 0 ? "" : n < 6 ? "l1" : n < 15 ? "l2" : n < 30 ? "l3" : "l4"; if (dn <= t) { past++; if (n) act++; if (n > top) top = n; } cols += '<i class="' + lv + '" title="' + dayKey(dn) + ": " + n + '"></i>'; } cols += "</div>"; }

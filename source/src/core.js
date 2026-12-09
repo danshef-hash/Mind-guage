@@ -377,6 +377,22 @@ function streak() {
   return n;
 }
 
+/* ============ "לעצור או לא?": traps and questions that only look like traps ============
+   Answers logged before December 2026 have no tr: all of them were traps. fq (the quick option was chosen) exists only
+   from then on, so the confidence figures count only newer answers. */
+function trapStats() {
+  var o = { T: { n: 0, k: 0 }, F: { n: 0, k: 0 }, fw: [], fr: [], over: 0 };
+  ST.log.forEach(function (e) {
+    if (e.k !== "p" || e.s !== "think" || e.tt !== "trap") return;
+    var g = e.tr === 0 ? o.F : o.T; g.n++; if (e.ok) g.k++;
+    if (e.fq === 1 && e.tr === 1) o.fw.push(e.p);
+    if (e.fq === 1 && e.tr === 0) o.fr.push(e.p);
+    if (e.tr === 0 && !e.ok) o.over++;
+  });
+  o.fwP = o.fw.length ? mean(o.fw) : null; o.frP = o.fr.length ? mean(o.fr) : null;
+  return o;
+}
+
 /* ============ insights ============ */
 function insights(max) {
   var out = [], all = calc(ST.log);
@@ -402,7 +418,9 @@ function insights(max) {
   }
   var tr = ST.log.filter(function (e) { return e.k === "p" && e.s === "think"; });
   var cw = tr.filter(function (e) { return !e.ok && e.p >= .85; }).length;
-  if (tr.length >= 6 && cw >= 2) out.push("במלכודות האינטואיציה היו <b>" + cw + "</b> תשובות שבהן הייתם בטוחים מאוד וטעיתם. זה ״האזור המסוכן״: כשתשובה קופצת מהר בשאלה עם מספרים, עצרו ובדקו.");
+  if (tr.length >= 6 && cw >= 2) out.push("בשאלות ״לעצור או לא?״ היו <b>" + cw + "</b> תשובות שבהן הייתם בטוחים מאוד וטעיתם. זה ״האזור המסוכן״: כשתשובה קופצת מהר בשאלה עם מספרים, עצרו ובדקו.");
+  var TS = trapStats();
+  if (TS.F.n >= 6 && TS.F.k / TS.F.n < .75) out.push("בשאלות שבהן התשובה המהירה נכונה, צדקתם רק ב-<b>" + pct(TS.F.k / TS.F.n) + "</b>. חשד בכל שאלה גורם להחליף תשובות נכונות. במקום לחפש טריק, בדקו את התשובה הראשונה: הציבו אותה בחזרה בשאלה.");
   var hd = diffStats(ST.log);
   if (hd.b[1].n >= 8 && hd.b[3].n >= 8) {
     var gE = (hd.b[1].meanP - hd.b[1].acc) * 100, gH = (hd.b[3].meanP - hd.b[3].acc) * 100;

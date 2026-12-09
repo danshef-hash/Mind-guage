@@ -164,12 +164,73 @@ function meanDiff(okv) {
 var dLow = meanDiff(0), dHigh = meanDiff(1);
 check("thinking: weak recent answers bring easier questions than strong ones", dHigh - dLow >= .3, dLow.toFixed(2) + " vs " + dHigh.toFixed(2));
 tx.ST.log = []; tx.ST.seen = {};
-var famIn = 0, bankN = 0, genN = 0, allN = 0, trapIdx = D.THINK.map(function (t, i) { return t.t === "trap" ? i : -1; }).filter(function (i) { return i >= 0; });
+/* "לעצור או לא?": real traps (some generated) and questions that only look like traps, where the quick answer is right */
+var famIn = 0, bankN = 0, genN = 0, allN = 0, fastN = 0, mixN = 0, fastGen = 0, setFast = [], trapIdx = D.THINK.map(function (t, i) { return t.t === "trap" && !t.fast ? i : -1; }).filter(function (i) { return i >= 0; });
 function isFam(i) { return D.FAMOUS_T.indexOf(i) >= 0 || !!D.THINK[i].f; }
 var famBase = trapIdx.filter(isFam).length / trapIdx.length;
-for (var r3 = 0; r3 < 400; r3++) tx.nThink("trap", 6).forEach(function (s) { allN++; if (s.gen) genN++; else { bankN++; if (isFam(s.i)) famIn++; } });
+for (var r3 = 0; r3 < 400; r3++) {
+  var nf6 = 0;
+  tx.nThink("trap", 6).forEach(function (s) {
+    mixN++;
+    if (!s.gen && D.THINK[s.i].fast) { fastN++; nf6++; return; }
+    if (s.gen && s.gen.fast) fastGen++;
+    allN++; if (s.gen) genN++; else { bankN++; if (isFam(s.i)) famIn++; }
+  });
+  setFast.push(nf6);
+}
 check("thinking: famous riddles come up less often than their share of the bank", famIn / bankN <= famBase * .8, Math.round(famIn / bankN * 100) + "% vs " + Math.round(famBase * 100) + "%");
-check("thinking: about 3 in 10 trap questions are generated (20%-40%)", genN / allN >= .2 && genN / allN <= .4, Math.round(genN / allN * 100) + "%");
+check("thinking: about 3 in 10 real trap questions are generated (20%-40%)", genN / allN >= .2 && genN / allN <= .4, Math.round(genN / allN * 100) + "%");
+check("stop or not: about half the questions are traps and half only look like traps (40%-60%)", fastN / mixN >= .4 && fastN / mixN <= .6, Math.round(fastN / mixN * 100) + "%");
+check("stop or not: a set of 6 is not always split 3 and 3, and almost never all of one kind", setFast.some(function (n) { return n !== 3; }) && setFast.filter(function (n) { return n === 0 || n === 6; }).length <= 4, setFast.slice(0, 12).join(","));
+check("stop or not: generated questions are always real traps", fastGen === 0);
+var oneF = 0; for (var r4 = 0; r4 < 600; r4++) { var s1 = tx.nThink("trap", 1)[0]; if (!s1.gen && D.THINK[s1.i].fast) oneF++; }
+check("stop or not: a single question (the daily session) is a trap about half the time (40%-60%)", oneF / 600 >= .4 && oneF / 600 <= .6, Math.round(oneF / 6) + "%");
+var FQ = D.THINK.filter(function (t) { return t.fast; });
+check("stop or not: at least 40 questions where the quick answer is right", FQ.length >= 40, FQ.length);
+check("stop or not: they are trap-type questions, with confidence, the right answer first, a difficulty 1-3", FQ.every(function (t) { return t.t === "trap" && t.c === 1 && t.a === 0 && t.o.length >= 3 && [1, 2, 3].indexOf(t.d) >= 0; }));
+check("stop or not: real traps keep the quick wrong answer second, never as the right answer", trapIdx.every(function (i) { return D.THINK[i].a !== 1 && D.THINK[i].o.length >= 2; }));
+var fqLong = longestShare(FQ.map(function (t) { return t.o; }), FQ.map(function (t) { return t.a; }));
+check("stop or not: the right answer is rarely the longest (<= 25%)", fqLong <= .25, Math.round(fqLong * 100) + "%");
+check("stop or not: every explanation says why the quick answer holds here", FQ.every(function (t) { return /התשובה המהירה/.test(t.e); }));
+check("stop or not: no hint says whether there is a trap", FQ.every(function (t) { return !/מלכודת|טריק|נכונה/.test(t.h); }));
+check("stop or not: the drill's name does not give the kind away", /trap: "לעצור או לא\?"/.test(fs.readFileSync(path.join(SRC, "data_think.js"), "utf8")));
+
+/* stop or not: what the progress screen counts, and which option is "the quick one" */
+var sx = { Math: Math, Date: Date };
+vm.createContext(sx);
+vm.runInContext(["sum", "mean"].map(function (n) { return grab(core, n); }).join("\n") + "\n" + grab(core, "trapStats") + "\n" + grab(steps, "quickOpt") +
+  "\nvar ST = { log: [] };", sx);
+check("stop or not: in a trap the quick option is the second, in a look-alike it is the right answer", vm.runInContext("quickOpt({ fast: 1, a: 0 }) === 0 && quickOpt({ a: 0 }) === 1", sx));
+vm.runInContext("ST.log = [{ k: 'p', s: 'think', tt: 'trap', p: .9, ok: 0 }, { k: 'p', s: 'think', tt: 'trap', p: .7, ok: 1 }," +
+  "{ k: 'p', s: 'think', tt: 'trap', tr: 1, fq: 1, p: .99, ok: 0 }, { k: 'p', s: 'think', tt: 'trap', tr: 1, fq: 0, p: .5, ok: 1 }," +
+  "{ k: 'p', s: 'think', tt: 'trap', tr: 0, fq: 1, p: .8, ok: 1 }, { k: 'p', s: 'think', tt: 'trap', tr: 0, fq: 0, p: .6, ok: 0 }, { k: 't', s: 'prob', ok: 1 }]", sx);
+var TSx = vm.runInContext("trapStats()", sx);
+check("stop or not: older answers without a kind count as traps", TSx.T.n === 4 && TSx.T.k === 2 && TSx.F.n === 2 && TSx.F.k === 1, JSON.stringify([TSx.T, TSx.F]));
+check("stop or not: confidence in a quick wrong answer counts only answers that recorded the choice", TSx.fw.length === 1 && Math.abs(TSx.fwP - .99) < 1e-9 && TSx.fr.length === 1 && Math.abs(TSx.frP - .8) < 1e-9 && TSx.over === 1);
+check("stop or not: every answer records whether it was a trap and whether the quick option was chosen", /le\.tr = it\.fast \? 0 : 1; le\.fq = choice === quickOpt\(it\) \? 1 : 0;/.test(steps));
+check("stop or not: the kind is shown only after answering", /\/\* after the answer, and only then: was this a trap\? \*\//.test(steps) && !/trapkind/.test(grab(steps, "fbHTML")));
+
+/* the daily session: digit span and the location sequence left the rotation, perception and time sense left the session */
+var drills = (viewsSrc.match(/var DRILLS = \[([^\]]*)\]/) || [])[1] || "";
+check("daily: digit span and the location sequence are no longer daily drills, the others stay", !/digits|grid/.test(drills) && ["words", "story", "pegs", "palace", "chunk"].every(function (d) { return drills.indexOf('"' + d + '"') >= 0; }), drills);
+var bd = grab(viewsSrc, "buildDaily");
+check("daily: no perception or time-sense question in the daily session", !/"dots"|"lines"|"angle"|"time"/.test(bd));
+check("daily: perception and time sense stay in free practice", /per: \{ t: "תפיסה"/.test(viewsSrc) && /time: \{ t: "תחושת זמן"/.test(viewsSrc) && /\["range", "bin", "mcq", "levels", "spies", "past", "per", "time", "selfpred"\]/.test(viewsSrc));
+check("daily: the monthly check still has dot counts and line comparisons", /dots/.test(fs.readFileSync(path.join(SRC, "bench.js"), "utf8")) && /lines/.test(fs.readFileSync(path.join(SRC, "bench.js"), "utf8")));
+check("today: the plan no longer lists perception", !/\["per", "תפיסה"\]/.test(viewsSrc.slice(viewsSrc.indexOf("VIEWS.today = function"), viewsSrc.indexOf("VIEWS.cal = function"))));
+
+/* the memory tab: a "measurement" group with an honest description, and when it was last measured */
+var mx = { Math: Math, Date: Date, TODAY: 21000 };
+vm.createContext(mx);
+vm.runInContext("var ST = { mem: {} }; function dayNum(d) { return d ? Math.floor(d.getTime() / 86400000) : TODAY; }\n" + grab(viewsSrc, "measureLast") + "\n" + grab(viewsSrc, "measureLine"), mx);
+check("measure: with no measurement yet, a gentle suggestion to measure once a month", /פעם בחודש|בחודש מספיקה/.test(vm.runInContext("measureLine()", mx)));
+vm.runInContext("ST.mem = { dsf: { best: 7, h: [{ v: 7, t: (TODAY - 40) * 86400000 }] }, grid: { best: 5, h: [{ v: 5, t: (TODAY - 3) * 86400000 }] } }", mx);
+check("measure: the newest of the measures counts, a few days ago", vm.runInContext("measureLine()", mx) === "מדדתם לפני 3 ימים. מדידה אחת בחודש מספיקה.", vm.runInContext("measureLine()", mx));
+vm.runInContext("ST.mem.grid.h[0].t = (TODAY - 31) * 86400000", mx);
+check("measure: after a month, an offer to measure again", /לפני 31 ימים\. אם מתחשק, אפשר למדוד שוב/.test(vm.runInContext("measureLine()", mx)));
+var memV = grab(viewsSrc, "VIEWS.mem = function ") || viewsSrc.slice(viewsSrc.indexOf("VIEWS.mem = function"), viewsSrc.indexOf("VIEWS.think = function"));
+check("memory tab: digit span and the location sequence sit under ״מדידה״, with an honest description", /מדידה<\/h2>/.test(memV) && /הם לא אימון/.test(memV) && memV.indexOf('row("prac", "digits"') > memV.indexOf("מדידה</h2>") && memV.indexOf('row("prac", "grid"') > memV.indexOf("מדידה</h2>"));
+check("memory tab: the records are still shown", /f\.best \|\| b\.best \? "שיא "/.test(memV) && /g\.best \? "שיא "/.test(memV));
 
 /* ---------- permanent question references (ids.js) and content fixes ---------- */
 var ix = { console: console, Math: Math, Date: Date, JSON: JSON };

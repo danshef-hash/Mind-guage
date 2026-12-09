@@ -242,7 +242,7 @@ function speedInfo() {
 }
 
 /* ---------- thinking types: weaker types appear more often ---------- */
-var TT_NAMES = { prob: "הסתברות", bias: "הטיות", cause: "סיבה ומקרה", trap: "מלכודות" };
+var TT_NAMES = { prob: "הסתברות", bias: "הטיות", cause: "סיבה ומקרה", trap: "לעצור או לא?" };
 function thinkStats() {
   var o = {};
   Object.keys(TT_NAMES).forEach(function (t) { o[t] = { n: 0, k: 0 }; });

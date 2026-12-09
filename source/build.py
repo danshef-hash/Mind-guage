@@ -5,8 +5,8 @@ import base64, json, os, re, shutil, asyncio, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
 DIST = os.path.join(ROOT, "dist")
-VERSION = "mg-2026-12-09b"
-JS_ORDER = ["dataguard.js", "data_cal.js", "data_think.js", "data_mem.js", "data_more.js", "data_mem2.js", "data_bank2.js", "data_bank3.js", "data_bank4.js", "data_bank5.js", "data_think2.js", "data_think3.js", "data_fermi2.js", "data_past.js", "data_diff.js", "data_src.js", "data_fixes.js", "data_acc.js", "data_ixbase.js", "lessons_a.js", "lessons_b.js", "lessons_c.js",
+VERSION = "mg-2026-12-10a"
+JS_ORDER = ["dataguard.js", "data_cal.js", "data_think.js", "data_mem.js", "data_more.js", "data_mem2.js", "data_bank2.js", "data_bank3.js", "data_bank4.js", "data_bank5.js", "data_think2.js", "data_think3.js", "data_think4.js", "data_fermi2.js", "data_past.js", "data_diff.js", "data_src.js", "data_fixes.js", "data_acc.js", "data_ixbase.js", "lessons_a.js", "lessons_b.js", "lessons_c.js",
             "ids.js", "core.js", "store.js", "learn.js", "gen.js", "game.js", "figs.js", "steps.js", "mem.js", "extra.js", "choice.js", "challenge.js", "people.js", "bench.js", "views.js", "main.js"]
 
 HEB_RANGE = "U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F"

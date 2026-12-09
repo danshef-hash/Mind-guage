@@ -62,7 +62,7 @@ function gameStats() {
     daily: Object.keys(ST.daily).length, srsOk: srsOk, dsf: memRec("dsf").best || 0, dsb: memRec("dsb").best || 0, chunk: memRec("chunk").best || 0, grid: memRec("grid").best || 0,
     palace: perfect("palace", 6), pegs: perfect("pegs", 6), story: perfect("story", 4), pairs: perfect("pairs", 6),
     wordsExact: ST.meta.filter(function (m) { return m.k === "words" && m.p === m.g; }).length,
-    trap: (ST.think.trap || {}).ok || 0, prob: (ST.think.prob || {}).ok || 0, fermi: ST.fermi.filter(function (f) { return f.h2; }).length, bayes: (ST.think.bayes || {}).ok || 0,
+    trap: Math.max(0, ((ST.think.trap || {}).ok || 0) - ((ST.think.str || {}).ok || 0)), prob: (ST.think.prob || {}).ok || 0, fermi: ST.fermi.filter(function (f) { return f.h2; }).length, bayes: (ST.think.bayes || {}).ok || 0,
     lcal: LESSONS.filter(function (l) { return l.sec === "cal"; }).every(function (l) { return ST.lessons[l.id]; }), lall: LESSONS.every(function (l) { return ST.lessons[l.id]; }),
     preds: (ST.preds || []).filter(function (p) { return p.res != null; }).length, duels: ST.duels || 0, lvl: levelOf(ST.xp || 0),
     S: S, lv3: !!(lvs[50] && lvs[80] && lvs[90]), plans: (ST.plans || []).filter(function (p) { return p.act != null; }).length, doms: Object.keys((ST.preds || []).reduce(function (m, p) { if (p.res != null && p.dm) m[p.dm] = 1; return m; }, {})).length
@@ -98,7 +98,7 @@ var ACH = [
   { id: "story", ic: "story", t: "קורא קשוב", d: "כל הפרטים נכונים בסיפור", ok: function (g) { return g.story; } },
   { id: "pairs", ic: "srs", t: "זיכרון של אתמול", d: "כל הזוגות נכונים בשליפה מהאימון הקודם", ok: function (g) { return g.pairs; } },
   { id: "meta3", ic: "words", t: "מכיר את הזיכרון שלו", d: "ניבוי מדויק של מספר המילים, 3 פעמים", ok: function (g) { return g.wordsExact >= 3; } },
-  { id: "trap10", ic: "trap", t: "לא נופל בפח", d: "10 מלכודות אינטואיציה נכונות", ok: function (g) { return g.trap >= 10; } },
+  { id: "trap10", ic: "trap", t: "לא נופל בפח", d: "10 תשובות נכונות בשאלות מלכודת", ok: function (g) { return g.trap >= 10; } },
   { id: "prob20", ic: "prob", t: "הסתברן", d: "20 שאלות הסתברות נכונות", ok: function (g) { return g.prob >= 20; } },
   { id: "fermi5", ic: "fermi", t: "פרמי היה גאה", d: "5 טווחים שפגעו אחרי פירוק לשלבים", ok: function (g) { return g.fermi >= 5; } },
   { id: "bayes10", ic: "bias", t: "בייסיאני", d: "10 עדכוני אמונה בטווח של 5 נקודות מהתשובה", ok: function (g) { return g.bayes >= 10; } },
