@@ -638,6 +638,33 @@ details.grp .gh{display:block;font-size:14px;color:var(--mute);margin-top:3px;li
 .bench-items li.hit svg{color:var(--teal)} .bench-items li.miss svg{color:var(--coral)}
 .bench-items li b{display:block;font-weight:600;font-size:15px;line-height:1.5}
 .bench-items li span{display:block;font-size:14px;color:var(--mute);line-height:1.5}
+/* daily challenge */
+.chal-plate h3{display:flex;align-items:center;gap:8px}
+.chal-plate h3 svg{width:20px;height:20px;color:var(--brass)}
+.chal-big{font-size:40px;font-weight:800;line-height:1;color:var(--text)}
+.sum-hero .chal-big{margin:8px 0 4px}
+.chal-done{display:flex;align-items:center;gap:14px;margin:6px 0 2px}
+.chal-done b{display:block}
+.chal-done small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
+.chal-marks{display:flex;gap:6px;justify-content:center;margin:12px 0 8px}
+.chal-plate .chal-marks{justify-content:flex-start}
+.chal-marks i{width:26px;height:26px;border-radius:7px;border:1px solid var(--rule);background:var(--panel2);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800;color:var(--ink)}
+.chal-marks i.g{background:var(--teal);border-color:var(--teal)}
+.chal-marks i.y{background:var(--brass);border-color:var(--brass)}
+.chal-marks i.r{background:var(--coral);border-color:var(--coral)}
+.chal-marks i.g::after{content:"✓"}
+.chal-marks i.y::after{content:"~"}
+.chal-marks i.r::after{content:"✕"}
+.chal-marks.sm{justify-content:flex-start;gap:3px;margin:0}
+.chal-marks.sm i{width:12px;height:12px;border-radius:3px}
+.chal-marks.sm i::after{content:none}
+.chal-bars{display:flex;gap:4px;align-items:flex-end;justify-content:space-between;margin:16px 0 6px;height:68px}
+.chal-bars span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
+.chal-bars b{width:100%;max-width:16px;border-radius:4px 4px 2px 2px;background:var(--rule)}
+.chal-bars span.on b{background:var(--teal)}
+.chal-bars span.neg b{background:var(--coral)}
+.chal-bars small{font-size:10.5px;color:var(--mute)}
+.chal-bars span.now small{color:var(--text);font-weight:700}
 </style>
 </head>
 <body>
@@ -4618,7 +4645,7 @@ var KEY = "mg1", ST, LS_CAP = 5000;
    there. LS_FAILED: the latest write there failed. BOOT_REP: what ids.js changed at load. */
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
-  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {},
+  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null },
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
@@ -4688,6 +4715,7 @@ function touchDay() { var k = dayNum(); ST.days[k] = (ST.days[k] || 0) + 1; }
 var LAST_CP = null;
 function logAns(e) {
   e.t = Date.now();
+  if (RUN && RUN.kind === "chal") e.dc = 1;
   var cp = null;
   if (e.k === "p" || e.k === "r" || e.k === "s" || e.k === "q") { cp = calPts(e); e.cp = cp; if (RUN) RUN.cp = (RUN.cp || 0) + cp; }
   LAST_CP = cp;
@@ -4983,6 +5011,8 @@ var IC = {
   x: '<path d="M7 7l10 10M17 7L7 17"/>',
   range: '<rect x="2.5" y="8" width="19" height="8" rx="2"/><path d="M6.5 8v3M10.5 8v4.5M14.5 8v3M18.5 8v4.5"/>',
   bin: '<path d="M3.5 8.5l2.8 2.8L11 6.5"/><path d="M14 13.5l6 6M20 13.5l-6 6"/>',
+  chal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/>',
+  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M8.3 10.8l7-3.6M8.3 13.2l7 3.6"/>',
   mcq: '<circle cx="5.5" cy="6.5" r="2"/><circle cx="5.5" cy="12" r="2"/><circle cx="5.5" cy="17.5" r="2"/><path d="M10.5 6.5h9M10.5 12h9M10.5 17.5h6"/>',
   past: '<path d="M3.6 12.6A8.5 8.5 0 1 0 6.2 5.8"/><path d="M3.2 4.2v4.6h4.6"/><path d="M12 7.8V12l3 2"/>',
   per: '<circle cx="6" cy="7" r="1.7"/><circle cx="13.5" cy="5" r="1.7"/><circle cx="18.5" cy="10.5" r="1.7"/><circle cx="9.5" cy="13" r="1.7"/><circle cx="15.5" cy="17.5" r="1.7"/><circle cx="6" cy="19" r="1.7"/>',
@@ -5501,9 +5531,9 @@ function learnHTML() {
   /* is it working */
   var TI = trendInfo();
   h += '<div class="card lrn"><h3>האם זה עובד?</h3><p class="cap">השוואה בין התשובות הראשונות שלכם לאחרונות. ״השתפר״ מופיע רק כשההבדל גדול מספיק כדי לא להיות מקרי.</p><div class="kv lkv">';
-  h += "<div><span>ביטחון יתר בטענות</span><b>" + (TI.b.need ? (TI.b.need === 1 ? "עוד תשובה אחת" : "עוד " + TI.b.need + " תשובות") : "<bdi>" + signed(TI.b.a.oc) + "</bdi> ← <bdi>" + signed(TI.b.b.oc) + "</bdi> נק׳, " + (TI.b.better ? "השתפר" : TI.b.worse ? "החמיר" : "בלי שינוי ברור")) + "</b></div>";
+  h += "<div><span>ביטחון יתר בטענות</span><b>" + (TI.b.need ? (TI.b.need === 1 ? "עוד תשובה אחת" : "עוד " + TI.b.need + " תשובות") : "<bdi dir='ltr'>" + signed(TI.b.a.oc) + "</bdi> ← <bdi dir='ltr'>" + signed(TI.b.b.oc) + "</bdi> נק׳, " + (TI.b.better ? "השתפר" : TI.b.worse ? "החמיר" : "בלי שינוי ברור")) + "</b></div>";
   h += "<div><span>פגיעה בטווחים של <bdi>90%</bdi></span><b>" + (TI.r.need ? (TI.r.need === 1 ? "עוד טווח אחד" : "עוד " + TI.r.need + " טווחים") : "<bdi>" + pct(TI.r.r1) + "</bdi> ← <bdi>" + pct(TI.r.r2) + "</bdi>, " + (TI.r.better ? "השתפר" : TI.r.worse ? "החמיר" : "בלי שינוי ברור")) + "</b></div>";
-  h += "<div><span>עם עזרה מול בלי עזרה</span><b>" + (TI.aid.w ? "<bdi>" + signed(TI.aid.w.oc) + "</bdi> מול <bdi>" + signed(TI.aid.wo.oc) + "</bdi> נק׳" : "צריך 15 תשובות מכל סוג (" + (TI.aid.n1 || 0) + " ו-" + (TI.aid.n0 || 0) + ")") + "</b></div></div>";
+  h += "<div><span>עם עזרה מול בלי עזרה</span><b>" + (TI.aid.w ? "<bdi dir='ltr'>" + signed(TI.aid.w.oc) + "</bdi> מול <bdi dir='ltr'>" + signed(TI.aid.wo.oc) + "</bdi> נק׳" : "צריך 15 תשובות מכל סוג (" + (TI.aid.n1 || 0) + " ו-" + (TI.aid.n0 || 0) + ")") + "</b></div></div>";
   if (TI.aid.w) h += '<div class="insight">' + (Math.abs(TI.aid.wo.oc) <= Math.abs(TI.aid.w.oc) + 5 ? "הכיול שלכם מחזיק גם בלי העזרה. זה הסימן שהמיומנות נלמדה, ולא רק נשענת על המספרים." : "בלי העזרה הכיול שלכם חלש יותר. כדאי להמשיך לתרגל, והעזרה תיחלש מעצמה כשכל רמה תהיה מכוילת.") + "</div>";
   h += "</div>";
 
@@ -5871,6 +5901,8 @@ var ACH = [
   { id: "daily10", ic: "today", t: "שגרה", d: "10 אימונים יומיים", ok: function (g) { return g.daily >= 10; } },
   { id: "st3", ic: "time", t: "שלושה ברצף", d: "תרגול 3 ימים ברצף", ok: function (g) { return g.streak >= 3; } },
   { id: "st7", ic: "time", t: "שבוע שלם", d: "תרגול 7 ימים ברצף", ok: function (g) { return g.streak >= 7; } },
+  { id: "ch1", ic: "chal", t: "האתגר הראשון", d: "סיום אתגר יומי אחד", ok: function () { return chalState().res.length >= 1; } },
+  { id: "ch7", ic: "chal", t: "שבוע של אתגרים", d: "אתגר יומי 7 ימים ברצף", ok: function () { return chalStreak() >= 7; } },
   { id: "st30", ic: "time", t: "חודש של כיול", d: "תרגול 30 ימים ברצף", ok: function (g) { return g.streak >= 30; } },
   { id: "r50", ic: "range", t: "מודד טווחים", d: "50 שאלות טווח", ok: function (g) { return g.R >= 50; } },
   { id: "r250", ic: "range", t: "מומחה טווחים", d: "250 שאלות טווח", ok: function (g) { return g.R >= 250; } },
@@ -6259,7 +6291,7 @@ function nextStep(r) {
   var st = RUN.steps[RUN.i];
   try { STEPS[st.type](st, $("#stepIn"), nextStep); } catch (e) { console.error(e); nextStep(); }
 }
-function exitRun() { clearTimers(); if (RUN) { RUN.tok++; save(); } RUN = null; }
+function exitRun() { clearTimers(); if (RUN) { if (RUN.kind === "chal") chalFinalize(); RUN.tok++; save(); } RUN = null; }
 
 /* ============ shared bits ============ */
 function kicker(icon, text) { return '<div class="kicker">' + ic(icon) + "<span>" + text + "</span></div>"; }
@@ -6969,6 +7001,7 @@ function finishRun() {
   $("#playBar").style.width = "100%";
   if (RUN.kind === "duel") { $("#playCnt").textContent = ""; finishDuel(el); return; }
   if (RUN.kind === "bench") { $("#playCnt").textContent = ""; finishBench(el); return; }
+  if (RUN.kind === "chal") { $("#playCnt").textContent = ""; finishChal(el); return; }
   var P = res.filter(function (r) { return r.k === "p"; }), R = res.filter(function (r) { return r.k === "r"; }),
     T = res.filter(function (r) { return r.k === "t" || (r.k === "p" && r.s === "think"); }), M = res.filter(function (r) { return r.k === "m"; }),
     S = res.filter(function (r) { return r.k === "srs"; });
@@ -6996,7 +7029,7 @@ function finishRun() {
   }
   learnRunEnd();
   if (RUN.kind === "daily") { if (!ST.daily[dayNum()]) award(50); ST.daily[dayNum()] = 1; }
-  if (RUN.cp != null && (calList.length || SP.length)) lines.push(["ניקוד כיול באימון", "<bdi>" + signed(RUN.cp) + "</bdi> נק׳"]);
+  if (RUN.cp != null && (calList.length || SP.length)) lines.push(["ניקוד כיול באימון", "<bdi dir='ltr'>" + signed(RUN.cp) + "</bdi> נק׳"]);
   if (RUN.xp) lines.push(["XP שנצבר", "<bdi>+" + RUN.xp + "</bdi>" + (RUN.lvlUp ? " (עליתם לרמה " + RUN.lvlUp + ")" : "")]);
   touchDay(); save();
   var ins;
@@ -7664,7 +7697,7 @@ STEPS.duelRound = function (st, el, done) {
       '<i class="ans ' + (picks[0].ok || picks[1].ok ? "hit" : "miss") + '" style="left:' + a + '%"></i><span class="ax" style="left:0%">' + sc.fmt(o.min) + '</span><span class="ax" style="left:100%">' + sc.fmt(o.max) + "</span></div></div>" +
       '<div class="ans" style="text-align:center;margin:4px 0 12px">התשובה: <b>' + ansTxt(it, st.i) + "</b></div>" +
       [0, 1].map(function (i) { return '<div class="dres p' + i + '"><span class="sw"></span><span class="nm">' + esc(D.names[i]) + '</span><span class="rg">בין <bdi>' + sc.fmt(picks[i].lo) + "</bdi> ל-<bdi>" + sc.fmt(picks[i].hi) + "</bdi>" + (picks[i].ok ? "" : ", החטיא") + "</span>" + ptsChip(pts[i]) + "</div>"; }).join("") +
-      '<div class="insight">' + (win == null ? "תיקו בסיבוב הזה." : "<b>" + esc(D.names[win]) + "</b> לוקח את הסיבוב.") + " " + esc(it[7]) + '</div><div class="dsc"><span>' + esc(D.names[0]) + ": <b><bdi>" + signed(D.sc[0]) + "</bdi></b></span><span>" + esc(D.names[1]) + ": <b><bdi>" + signed(D.sc[1]) + "</bdi></b></span></div>" +
+      '<div class="insight">' + (win == null ? "תיקו בסיבוב הזה." : "<b>" + esc(D.names[win]) + "</b> לוקח את הסיבוב.") + " " + esc(it[7]) + '</div><div class="dsc"><span>' + esc(D.names[0]) + ": <b><bdi dir='ltr'>" + signed(D.sc[0]) + "</bdi></b></span><span>" + esc(D.names[1]) + ": <b><bdi dir='ltr'>" + signed(D.sc[1]) + "</bdi></b></span></div>" +
       contBtn(st.k < 4 ? "לסיבוב הבא" : "לתוצאות");
     haptic("good");
     bindNext(el, function () { done(); });
@@ -7675,8 +7708,8 @@ function finishDuel(el) {
   var D = RUN.ctx.duel || { names: ["", ""], sc: [0, 0], rounds: [] }, w = D.sc[0] === D.sc[1] ? null : D.sc[0] > D.sc[1] ? 0 : 1;
   ST.duels = (ST.duels || 0) + 1; award(20); touchDay(); save();
   el.innerHTML = '<div class="sum-hero">' + ic("trophy") + "<h2>" + (w == null ? "תיקו!" : esc(D.names[w]) + " ניצח בדו־קרב") + "</h2><p>סכום נקודות הכיול בחמשת הסיבובים</p></div>" +
-    '<div class="lines">' + D.rounds.map(function (r, i) { return "<div><span>סיבוב " + (i + 1) + "</span><b><bdi>" + signed(r[0]) + "</bdi> מול <bdi>" + signed(r[1]) + "</bdi></b></div>"; }).join("") +
-    "<div><span>סך הכול</span><b>" + esc(D.names[0]) + " <bdi>" + signed(D.sc[0]) + "</bdi>, " + esc(D.names[1]) + " <bdi>" + signed(D.sc[1]) + "</bdi></b></div></div>" +
+    '<div class="lines">' + D.rounds.map(function (r, i) { return "<div><span>סיבוב " + (i + 1) + "</span><b><bdi dir='ltr'>" + signed(r[0]) + "</bdi> מול <bdi dir='ltr'>" + signed(r[1]) + "</bdi></b></div>"; }).join("") +
+    "<div><span>סך הכול</span><b>" + esc(D.names[0]) + " <bdi dir='ltr'>" + signed(D.sc[0]) + "</bdi>, " + esc(D.names[1]) + " <bdi dir='ltr'>" + signed(D.sc[1]) + "</bdi></b></div></div>" +
     '<div class="insight">בדו־קרב מנצח מי שהטווחים שלו משקפים בדיוק את מה שהוא יודע: צרים כשהוא בטוח, רחבים כשהוא לא. זה אותו ניקוד שמופיע בתרגול הרגיל.</div>' +
     '<div class="btn-row"><button class="btn soft" type="button" data-again>עוד דו־קרב</button><button class="btn" type="button" data-end>סיום</button></div>';
   el.querySelector("[data-end]").addEventListener("click", function () { closeLayer(); });
@@ -7865,7 +7898,7 @@ STEPS.mcq = function (st, el, done) {
     box.querySelectorAll("[data-oi]").forEach(function (x) { var k = +x.dataset.oi; if (k === right) x.classList.add("right"); else if (k === choice) x.classList.add("wrong"); });
     el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "צדקתם" : "טעיתם",
       "בחרתם בביטחון <bdi>" + Math.round(p * 100) + "%</bdi>." + (ok ? "" : " התשובה: " + ansTxt(it, st.i) + "."), esc(it[7]),
-      '<div class="s" style="margin-top:6px">ניקוד כיול לשאלה: <b><bdi>' + signed(pts || 0) + "</bdi></b>. ניחוש של 25% נותן 0, ו-99% עם תשובה נכונה נותן 25.</div>" +
+      '<div class="s" style="margin-top:6px">ניקוד כיול לשאלה: <b><bdi dir="ltr">' + signed(pts || 0) + "</bdi></b>. ניחוש של 25% נותן 0, ו-99% עם תשובה נכונה נותן 25.</div>" +
       (added ? '<div class="s">השאלה נוספה לחזרה המרווחת, כי היא הפתיעה אתכם.</div>' : "") + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
     bindNext(el, function () { learnDwell(it[0], t0); done({ k: "q", ok: ok, p: p, s: it[0] }); });
   }
@@ -7922,6 +7955,147 @@ function mcqCard() {
   return '<div class="card"><h3>בחירה מרובה עם ביטחון</h3><p class="cap">ארבע תשובות, ואחוז ביטחון מ-25%. מכויל זה כשבכל רמה אחוז הצדקתם קרוב לאחוז שבחרתם.</p>' +
     '<div class="kv"><div><b class="ltr">' + pct(m) + "</b><span>ביטחון ממוצע</span></div><div><b class='ltr'>" + pct(a) + "</b><span>צדקתם (" + Q.length + ")</span></div><div><b class='ltr'>" + signed((m - a) * 100) + "</b><span>ביטחון יתר</span></div></div>" +
     '<table class="tbl" style="margin-top:10px"><thead><tr><th>ביטחון</th><th>תשובות</th><th>צדקתם</th><th>טווח סביר</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+}
+
+/* ============ the daily challenge ============
+   Seven calibration questions, once a day, in the same order every day: 4 ranges at 90%, 2 true/false statements with
+   confidence and 1 multiple choice with confidence. One score a day, the sum of the calibration points (proper scores,
+   so honesty pays), and the same shape every day so days can be compared: personal best, the last 7 challenges, and a
+   streak of challenge days. Everything stays on the device; the result can be shared as text. */
+var CHAL_PAT = ["r", "b", "r", "q", "r", "b", "r"];
+function chalState() {
+  if (!ST.chal || typeof ST.chal !== "object") ST.chal = { res: [], cur: null };
+  if (!Array.isArray(ST.chal.res)) ST.chal.res = [];
+  return ST.chal;
+}
+function chalToday() { var t = dayNum(); return chalState().res.filter(function (r) { return r.d === t; })[0] || null; }
+function chalStreak() {
+  var days = {}, t = dayNum(); chalState().res.forEach(function (r) { days[r.d] = 1; });
+  var d = days[t] ? t : t - 1, n = 0; while (days[d]) { n++; d--; } return n;
+}
+function chalBest(excl) { var a = chalState().res.filter(function (r) { return r !== excl; }); return a.length ? Math.max.apply(null, a.map(function (r) { return r.pts; })) : null; }
+function chalAvg(n, excl) { var a = chalState().res.filter(function (r) { return r !== excl; }).slice(-n); return a.length ? Math.round(mean(a.map(function (r) { return r.pts; }))) : null; }
+
+function startChal() {
+  if (chalToday()) { render(); return; }
+  var r = pickBank("r", 4), b = pickBank("b", 2), q = pickBank("r", 1, mcqOK), steps = [], ri = 0, bi = 0;
+  CHAL_PAT.forEach(function (k) {
+    if (k === "r" && ri < r.length) steps.push({ type: "rng", i: r[ri++], c: .9 });
+    else if (k === "b" && bi < b.length) steps.push({ type: "bin", i: b[bi++] });
+    else if (k === "q" && q.length) steps.push({ type: "mcq", i: q[0] });
+  });
+  chalState().cur = { d: dayNum(), t0: Date.now(), n: steps.length }; save();
+  startRun({ title: "אתגר היום", steps: steps, kind: "chal" });
+}
+/* closes the challenge that is open: at its end, when it is left halfway (the answers given so far count, the rest score
+   nothing), or at the next start of the app. A challenge left before the first answer is not counted. */
+function chalFinalize() {
+  var C = chalState(), cur = C.cur; if (!cur) return null;
+  C.cur = null;
+  if (C.res.some(function (r) { return r.d === cur.d; })) { save(); return null; }
+  var n = cur.n || CHAL_PAT.length, E = ST.log.filter(function (e) { return e.dc && (e.t || 0) >= cur.t0; }).slice(0, n);
+  if (!E.length) { save(); return null; }
+  function kk(a) { return [a.filter(function (e) { return e.ok; }).length, a.length]; }
+  var res = {
+    d: cur.d, t: Date.now(), n: n, a: E.length, pts: sum(E.map(function (e) { return e.cp || 0; })),
+    m: E.map(function (e) { var p = e.cp || 0; return p >= 15 ? "g" : p >= 0 ? "y" : "r"; }).join("") + new Array(n - E.length + 1).join("-"),
+    R: kk(E.filter(function (e) { return e.k === "r"; })), B: kk(E.filter(function (e) { return e.k === "p"; })), Q: kk(E.filter(function (e) { return e.k === "q"; }))
+  };
+  C.res.push(res); if (C.res.length > 500) C.res = C.res.slice(-500);
+  save(); return res;
+}
+
+/* ---------- showing a result ---------- */
+var CHAL_MK = { g: ["g", "חזק"], y: ["y", "בינוני"], r: ["r", "הפסד נקודות"], "-": ["n", "לא נענתה"] };
+function chalMarks(m) {
+  var parts = m.split("");
+  return '<div class="chal-marks" role="img" aria-label="' + parts.map(function (c, i) { return "שאלה " + (i + 1) + ": " + CHAL_MK[c][1]; }).join(", ") + '">' +
+    parts.map(function (c) { return '<i class="' + CHAL_MK[c][0] + '"></i>'; }).join("") + "</div>";
+}
+/* the last 14 days, one bar a day; a day without a challenge stays empty */
+function chalBars() {
+  var t = dayNum(), by = {}, R = chalState().res; R.forEach(function (r) { by[r.d] = r; });
+  var mx = Math.max(1, Math.max.apply(null, R.slice(-60).map(function (r) { return Math.abs(r.pts); }).concat([1]))), cells = "", alt = [];
+  for (var d = t - 13; d <= t; d++) {
+    var r = by[d], dd = new Date(d * 86400000), lab = HEB_DAYS[dd.getUTCDay()];
+    if (r) alt.push(dd.getUTCDate() + "." + (dd.getUTCMonth() + 1) + ": " + r.pts);
+    cells += '<span class="' + (r ? (r.pts < 0 ? "neg" : "on") : "") + (d === t ? " now" : "") + '"><b style="height:' + (r ? Math.max(6, Math.round(44 * Math.abs(r.pts) / mx)) : 3) + 'px"></b><small>' + lab + "</small></span>";
+  }
+  return '<div class="chal-bars" role="img" aria-label="' + (alt.length ? "נקודות האתגר בשבועיים האחרונים: " + alt.join(", ") : "עוד אין אתגרים בשבועיים האחרונים") + '" style="direction:ltr">' + cells + "</div>";
+}
+function chalInsight(res) {
+  if (res.a < res.n) return "האתגר הופסק באמצע, ולכן השאלות שלא נענו קיבלו 0 נקודות.";
+  if (res.R[1] && res.R[0] <= res.R[1] - 2) return "רוב הנקודות הלכו בטווחים שפספסו. טווח קצת רחב יותר עולה מעט נקודות, ופספוס עולה הרבה.";
+  if (res.R[1] && res.R[0] === res.R[1] && res.m.split("").filter(function (c, i) { return CHAL_PAT[i] === "r" && c === "y"; }).length >= 2) return "כל הטווחים פגעו, אבל חלקם רחבים. כשאתם בטוחים יותר, אפשר לצמצם.";
+  if (res.B[1] && res.m.indexOf("r") >= 0 && res.B[0] < res.B[1]) return "טעות בביטחון גבוה עולה הרבה נקודות. 90% ו-99% שווים את זה רק כשטעות באמת תפתיע אתכם.";
+  return "אותו מבנה בכל יום, כך שהמספר הזה בר השוואה למחר. המגמה לאורך שבועות אומרת יותר מיום אחד.";
+}
+function chalLines(res) {
+  var best = chalBest(res), avg = chalAvg(7, res), sk = chalStreak(), L = [];
+  L.push(["טווחים של 90% שפגעו", res.R[0] + " מתוך " + res.R[1]]);
+  if (res.B[1]) L.push(["טענות נכונות", res.B[0] + " מתוך " + res.B[1]]);
+  if (res.Q[1]) L.push(["בחירה מרובה", res.Q[0] ? "צדקתם" : "טעיתם"]);
+  L.push(["השיא שלכם", best == null ? "זה האתגר הראשון" : res.pts > best ? "שיא חדש! הקודם: <bdi dir='ltr'>" + signed(best) + "</bdi>" : "<bdi dir='ltr'>" + signed(best) + "</bdi>"]);
+  if (avg != null) L.push(["ממוצע 7 האתגרים הקודמים", "<bdi dir='ltr'>" + signed(avg) + "</bdi>"]);
+  L.push(["רצף אתגרים", sk === 1 ? "יום אחד" : sk + " ימים"]);
+  return L;
+}
+function chalShareText(res) {
+  var dd = new Date(res.d * 86400000), E = { g: "🟩", y: "🟨", r: "🟥", "-": "⬜" };
+  return "Mind Gauge · אתגר היום · " + dd.getUTCDate() + "." + (dd.getUTCMonth() + 1) + "\n" + res.m.split("").map(function (c) { return E[c]; }).join("") + "\n" +
+    signed(res.pts) + " נקודות כיול · טווחים " + res.R[0] + "/" + res.R[1] + " · רצף " + chalStreak();
+}
+function chalShare(res) {
+  res = res || chalToday(); if (!res) return;
+  var txt = chalShareText(res);
+  if (navigator.share) { navigator.share({ text: txt }).catch(function () { }); return; }
+  try { navigator.clipboard.writeText(txt).then(function () { toastSheet("הועתק", "התוצאה הועתקה. אפשר להדביק אותה בכל הודעה."); }, function () { toastSheet("התוצאה שלכם", "<bdi style='white-space:pre-line'>" + esc(txt) + "</bdi>"); }); }
+  catch (e) { toastSheet("התוצאה שלכם", "<bdi style='white-space:pre-line'>" + esc(txt) + "</bdi>"); }
+}
+
+function finishChal(el) {
+  var res = chalFinalize() || chalToday();
+  award(15); touchDay(); learnRunEnd(); save();
+  if (!res) { closeLayer("play", true); return; }
+  var best = chalBest(res), rec = best != null && res.pts > best;
+  el.innerHTML = '<div class="sum-hero">' + ic("chal") + "<h2>" + (rec ? "שיא חדש!" : "האתגר של היום הושלם") + '</h2><div class="chal-big ltr">' + signed(res.pts) + "</div><p>נקודות כיול. האתגר הבא מחר.</p></div>" +
+    chalMarks(res.m) +
+    '<div class="lines">' + chalLines(res).map(function (l) { return "<div><span>" + l[0] + "</span><b>" + l[1] + "</b></div>"; }).join("") + "</div>" +
+    chalBars() + '<div class="insight">' + chalInsight(res) + "</div>" +
+    '<div class="btn-row"><button class="btn soft" type="button" data-share>' + ic("share") + "לשתף את התוצאה</button><button class=\"btn\" type=\"button\" data-end>סיום</button></div>";
+  el.querySelector("[data-share]").addEventListener("click", function () { chalShare(res); });
+  el.querySelector("[data-end]").addEventListener("click", function () { closeLayer("play", true); });
+  setTimeout(checkAch, 400);
+}
+
+/* ---------- the Today screen ---------- */
+function chalPlate() {
+  var res = chalToday(), sk = chalStreak(), best = chalBest(res);
+  var h = '<section class="plate chal-plate"><h3>' + ic("chal") + "אתגר היום</h3>";
+  if (res) {
+    h += '<div class="chal-done"><div class="chal-big ltr">' + signed(res.pts) + "</div><div><b>נקודות כיול היום</b><small>" +
+      (best == null ? "האתגר הראשון שלכם" : res.pts > best ? "שיא חדש" : "השיא: <bdi dir='ltr'>" + signed(best) + "</bdi>") + " · רצף: " + (sk === 1 ? "יום אחד" : sk + " ימים") + "</small></div></div>" +
+      chalMarks(res.m) + (res.a < res.n ? '<p class="note">הופסק אחרי ' + res.a + " מתוך " + res.n + " שאלות.</p>" : "") +
+      '<p class="note">האתגר הבא מחר.</p><button class="btn soft wide" type="button" data-a="chalshare">' + ic("share") + "לשתף את התוצאה</button>";
+  } else {
+    h += "<p>7 שאלות כיול, כ-3 דקות: 4 טווחים, 2 טענות ובחירה מרובה. ציון אחד ליום, ואותו מבנה בכל יום, כדי שתוכלו להשוות לעצמכם.</p>" +
+      (sk || best != null ? '<p class="note">' + (sk ? "רצף אתגרים: " + (sk === 1 ? "יום אחד" : sk + " ימים") + ". " : "") + (best != null ? "השיא שלכם: <bdi dir='ltr'>" + signed(best) + "</bdi>." : "") + "</p>" : "") +
+      '<button class="btn wide" type="button" data-a="chal">' + ic("chal") + "לאתגר של היום</button>";
+  }
+  return h + "</section>";
+}
+
+/* ---------- the progress screen ---------- */
+function chalCard() {
+  var R = chalState().res;
+  if (!R.length) return '<div class="card"><h3>אתגר היום</h3><div class="empty">עוד לא עשיתם אתגר. הוא מחכה במסך ״היום״.</div></div>';
+  var last = R.slice(-10).reverse();
+  return '<div class="card"><h3>אתגר היום</h3><p class="cap">7 שאלות בכל יום, באותו מבנה. המספר הוא סכום נקודות הכיול: טווח צר שפוגע וביטחון שמתאים למציאות מרוויחים, פספוס וביטחון יתר מפסידים.</p>' +
+    '<div class="kv"><div><b class="ltr">' + signed(chalBest()) + "</b><span>שיא</span></div><div><b class='ltr'>" + signed(chalAvg(7)) + "</b><span>ממוצע 7 אחרונים</span></div><div><b>" + chalStreak() + "</b><span>ימים ברצף</span></div><div><b>" + R.length + "</b><span>אתגרים</span></div></div>" +
+    chalBars() +
+    '<table class="tbl" style="margin-top:10px"><thead><tr><th>יום</th><th>נקודות</th><th>טווחים</th><th>סימון</th></tr></thead><tbody>' +
+    last.map(function (r) { var dd = new Date(r.d * 86400000); return "<tr><td>" + dd.getUTCDate() + "." + (dd.getUTCMonth() + 1) + "</td><td><bdi dir='ltr'>" + signed(r.pts) + "</bdi></td><td>" + r.R[0] + "/" + r.R[1] + "</td><td>" + chalMarks(r.m).replace('class="chal-marks"', 'class="chal-marks sm"') + "</td></tr>"; }).join("") +
+    "</tbody></table></div>";
 }
 
 /* ============ monthly calibration check ============
@@ -8043,8 +8217,8 @@ function finishBench(el) {
     ["טענות ותפיסה: ביטחון מול דיוק", "<bdi>" + pct(o.P.mp) + "</bdi> מול <bdi>" + pct(o.P.n ? o.P.k / o.P.n : 0) + "</bdi>"],
     ["ציון Brier", "<bdi>" + o.P.bs.toFixed(3) + "</bdi> (נמוך = טוב)"]
   ];
-  if (o.oc != null) lines.unshift(["פער הכיול בבדיקה", "<bdi>" + signed(o.oc) + "</bdi> (" + verdict(o.oc).t + ")"]);
-  if (prev && prev.oc != null && o.oc != null) lines.push(["בבדיקה הקודמת (" + monthTxt(prev.m) + ")", "<bdi>" + signed(prev.oc) + "</bdi>"]);
+  if (o.oc != null) lines.unshift(["פער הכיול בבדיקה", "<bdi dir='ltr'>" + signed(o.oc) + "</bdi> (" + verdict(o.oc).t + ")"]);
+  if (prev && prev.oc != null && o.oc != null) lines.push(["בבדיקה הקודמת (" + monthTxt(prev.m) + ")", "<bdi dir='ltr'>" + signed(prev.oc) + "</bdi>"]);
   el.innerHTML = '<div class="sum-hero">' + ic("target") + "<h2>הבדיקה החודשית הושלמה</h2><p>הבדיקה הבאה " + nextMonthTxt() + ".</p></div>" +
     '<div class="lines">' + lines.map(function (l) { return "<div><span>" + l[0] + "</span><b>" + l[1] + "</b></div>"; }).join("") + "</div>" +
     '<div class="insight">' + benchInsight(o) + " בבדיקה אחת יש רק 24 שאלות, ולכן התוצאה רועשת. המגמה לאורך כמה חודשים אומרת הרבה יותר.</div>" +
@@ -8071,7 +8245,7 @@ function benchCard() {
     if (R.length >= 2) {
       var a = R.slice(0, Math.ceil(R.length / 2)), b = R.slice(Math.ceil(R.length / 2)), pool = function (L) { var n = 0, s = 0; L.forEach(function (r) { if (r.oc != null) { var w = r.R.n + r.P.n; n += w; s += w * r.oc; } }); return n ? s / n : null; };
       var pa = pool(a), pb = pool(b);
-      if (pa != null && pb != null) h += '<p class="cap" style="margin-top:10px">החצי הראשון של הבדיקות: <bdi>' + signed(pa) + "</bdi>. החצי השני: <bdi>" + signed(pb) + "</bdi>. " + (Math.abs(pb) < Math.abs(pa) - 3 ? "הכיול משתפר." : Math.abs(pb) > Math.abs(pa) + 3 ? "הפער גדל, שווה לשים לב." : "בערך אותו דבר.") + "</p>";
+      if (pa != null && pb != null) h += '<p class="cap" style="margin-top:10px">החצי הראשון של הבדיקות: <bdi dir="ltr">' + signed(pa) + "</bdi>. החצי השני: <bdi dir='ltr'>" + signed(pb) + "</bdi>. " + (Math.abs(pb) < Math.abs(pa) - 3 ? "הכיול משתפר." : Math.abs(pb) > Math.abs(pa) + 3 ? "הפער גדל, שווה לשים לב." : "בערך אותו דבר.") + "</p>";
     }
   } else h += '<div class="empty">עוד לא נעשתה בדיקה.</div>';
   h += due ? '<button class="btn wide" type="button" data-a="bench" style="margin-top:12px">' + ic("target") + (R.length ? "לבדיקה של החודש" : "לבדיקה הראשונה") + "</button>"
@@ -8210,6 +8384,7 @@ VIEWS.today = function () {
     '<div class="parts">' + parts.map(function (p) { return "<span>" + ic(p[0]) + p[1] + "</span>"; }).join("") + "</div>" +
     '<button class="btn wide" type="button" data-a="daily">' + ic("play") + (doneToday ? "עוד אימון" : "להתחיל") + "</button>" +
     '<button class="btn ghost wide quickbtn" type="button" data-a="quick">' + ic("quick") + "אימון מהיר: 4 שאלות, כ-3 דקות</button></section>";
+  h += chalPlate();
   var sk = streak(), t = dayNum(), days = "";
   for (var i = 6; i >= 0; i--) { var dn = t - i, dd = new Date(dn * 86400000); days += '<i class="' + (ST.days[dn] ? "on" : "") + (i === 0 && !ST.days[dn] ? " now" : "") + '">' + HEB_DAYS[dd.getUTCDay()] + "</i>"; }
   h += '<div class="streak"><div><b>' + sk + "</b><small>" + (sk === 1 ? "יום ברצף" : "ימים ברצף") + '</small></div><div class="d" style="direction:ltr">' + days + "</div></div>";
@@ -8319,7 +8494,7 @@ VIEWS.prog = function () {
     "<div><b>" + (o.n90 ? pct(o.rate) : "—") + "</b><span>פגיעה בטווחי 90% (" + o.n90 + ")</span></div>" +
     "<div><b class='ltr'>" + (o.np ? o.brier.toFixed(3) : "—") + "</b><span>ציון Brier (נמוך = טוב)</span></div>" +
     "<div><b class='ltr'>" + (o.np ? signed(o.skill * 100) + "%" : "—") + "</b><span>מדד מיומנות מול ״תמיד 50%״</span></div></div></div>";
-  var deepHead = o.np ? "ציון Brier <bdi>" + o.brier.toFixed(3) + "</bdi>" + (o.np >= 20 && o.slope != null ? " · הבחנה <bdi>" + signed(o.slope * 100) + "</bdi>" : "") : "יופיע אחרי כמה תשובות ״נכון או לא״";
+  var deepHead = o.np ? "ציון Brier <bdi>" + o.brier.toFixed(3) + "</bdi>" + (o.np >= 20 && o.slope != null ? " · הבחנה <bdi dir='ltr'>" + signed(o.slope * 100) + "</bdi>" : "") : "יופיע אחרי כמה תשובות ״נכון או לא״";
   h += grp("deep", "כיול לעומק", deepHead, discCard(o) + numbers + levelsCard(o) + diffCard());
 
   var rows = Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }).concat([["per", "תפיסה"], ["time", "תחושת זמן"], ["fermi", "הערכות פרמי"], ["past", "תחזיות לאחור"], ["own", "תחזיות אישיות"], ["plan", "הערכות זמן למשימות"]]).map(function (c) {
@@ -8329,18 +8504,20 @@ VIEWS.prog = function () {
   });
   var shown = rows.filter(function (r) { return r.v != null; }), wait = rows.filter(function (r) { return r.v == null; });
   var far = shown.slice().sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); })[0];
-  h += grp("topic", "לפי נושא", far ? "הכי רחוק מהכיול: " + esc(far.lab) + " <bdi>" + signed(far.v) + "</bdi>" : "מופיע אחרי 4 תשובות לפחות בנושא",
+  h += grp("topic", "לפי נושא", far ? "הכי רחוק מהכיול: " + esc(far.lab) + " <bdi dir='ltr'>" + signed(far.v) + "</bdi>" : "מופיע אחרי 4 תשובות לפחות בנושא",
     '<div class="card"><h3>לפי נושא</h3><p class="cap">ימינה מהקו: ביטחון יתר. שמאלה: ביטחון חסר. מופיע אחרי 4 תשובות לפחות בנושא.</p>' +
     (shown.length ? '<div class="chart">' + divBarsSVG(shown) + "</div>" : '<div class="empty">אין עדיין נושא עם 4 תשובות.</div>') +
     (wait.length ? '<p class="note">עוד אין מספיק תשובות: ' + wait.map(function (r) { return esc(r.lab); }).join(", ") + ".</p>" : "") + "</div>");
 
   var Q = ST.log.filter(function (e) { return e.k === "q"; }), SP = ST.log.filter(function (e) { return e.k === "s" && e.ps; }), th = [];
-  if (Q.length >= 3) th.push("בחירה מרובה <bdi>" + signed((mean(Q.map(function (e) { return e.p; })) - mean(Q.map(function (e) { return e.ok ? 1 : 0; }))) * 100) + "</bdi>");
+  if (Q.length >= 3) th.push("בחירה מרובה <bdi dir='ltr'>" + signed((mean(Q.map(function (e) { return e.p; })) - mean(Q.map(function (e) { return e.ok ? 1 : 0; }))) * 100) + "</bdi>");
   if (SP.length >= 3) th.push("חלוקות: <bdi>" + pct(mean(SP.map(function (e) { return e.ps[e.j]; }))) + "</bdi> למקטע הנכון");
   h += grp("types", "סוגי תשובה", th.length ? th.join(" · ") : "חלוקת הסתברות ובחירה מרובה, אחרי 3 שאלות מכל סוג", spiesCard() + mcqCard());
 
   var BR = (ST.bench && ST.bench.res) || [], bl = BR[BR.length - 1];
   h += grp("bench", "בדיקות חודשיות", BR.length ? plural(BR.length, "בדיקה אחת", "בדיקות") + ", האחרונה <bdi>" + (bl.oc != null ? signed(bl.oc) : "—") + "</bdi>" : "עוד לא נעשתה בדיקה", benchCard());
+  var CR = chalState().res;
+  h += grp("chal", "אתגר היום", CR.length ? "שיא <bdi dir='ltr'>" + signed(chalBest()) + "</bdi> · ממוצע 7 אחרונים <bdi dir='ltr'>" + signed(chalAvg(7)) + "</bdi> · רצף " + chalStreak() : "עוד לא עשיתם אתגר", chalCard());
 
   var f = memRec("dsf"), b = memRec("dsb"), g = memRec("grid"), c = memRec("chunk");
   function avgOf(key) { var a = memList(key).slice(-10); return a.length ? pct(sum(a.map(function (x) { return x.g; })) / sum(a.map(function (x) { return x.n || 12; }))) : "—"; }
@@ -8479,7 +8656,7 @@ function openSheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + 
 function closeSheet() { history.back(); }
 function toastSheet(title, text) { openSheet("<h3>" + title + "</h3><p>" + text + '</p><button class="btn wide" type="button" data-sx>הבנתי</button>'); }
 function askExit() {
-  openSheet('<h3>לצאת מהאימון?</h3><p>התשובות שכבר נתתם נשמרו, והן כבר נכנסו לגרף הכיול.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>להמשיך</button><button class="btn" type="button" data-exit>לצאת</button></div>');
+  openSheet('<h3>לצאת מהאימון?</h3><p>התשובות שכבר נתתם נשמרו, והן כבר נכנסו לגרף הכיול.' + (RUN && RUN.kind === "chal" ? " אתגר היום יסתיים עכשיו: השאלות שעוד לא עניתם עליהן יקבלו 0 נקודות, ואין אתגר נוסף היום." : "") + '</p><div class="btn-row"><button class="btn soft" type="button" data-sx>להמשיך</button><button class="btn" type="button" data-exit>לצאת</button></div>');
 }
 function openSettings() {
   var th = ST.set.theme || "dark", reps = ST.reports || [], unsent = reps.filter(function (r) { return !r.sent; }), fl = (ST.flags.r || []).length + (ST.flags.b || []).length;
@@ -8571,7 +8748,7 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08m";
+var APP_VERSION = "2026.12.09a";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";
@@ -8651,7 +8828,9 @@ var ACT = {
   diff: function (v) { ST.set.diff = v; save(); haptic("tap"); render(); },
   learn: function () { if (STACK.indexOf("scrim") >= 0) { AFTER = function () { openPage("learn"); }; closeSheet(); } else openPage("learn"); },
   lrn: function (v, el) { learnAct(v, el); },
-  bench: function () { startBench(); }
+  bench: function () { startBench(); },
+  chal: function () { startChal(); },
+  chalshare: function () { chalShare(); }
 };
 
 /* tell the user, once, when a content fix changed their past answers */
@@ -8685,6 +8864,7 @@ function boot() {
   $("#scrim").addEventListener("click", function (e) { if (e.target.id === "scrim") closeSheet(); });
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", function () { history.back(); }); });
   watchMath($("#playBody")); watchMath($("#readBody")); watchMath($("#pageBody"));
+  if (ST.chal && ST.chal.cur) chalFinalize();
   render();
   save(); storeBoot(); bootNotes();
   if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () { }); });

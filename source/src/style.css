@@ -619,3 +619,30 @@ details.grp .gh{display:block;font-size:14px;color:var(--mute);margin-top:3px;li
 .bench-items li.hit svg{color:var(--teal)} .bench-items li.miss svg{color:var(--coral)}
 .bench-items li b{display:block;font-weight:600;font-size:15px;line-height:1.5}
 .bench-items li span{display:block;font-size:14px;color:var(--mute);line-height:1.5}
+/* daily challenge */
+.chal-plate h3{display:flex;align-items:center;gap:8px}
+.chal-plate h3 svg{width:20px;height:20px;color:var(--brass)}
+.chal-big{font-size:40px;font-weight:800;line-height:1;color:var(--text)}
+.sum-hero .chal-big{margin:8px 0 4px}
+.chal-done{display:flex;align-items:center;gap:14px;margin:6px 0 2px}
+.chal-done b{display:block}
+.chal-done small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
+.chal-marks{display:flex;gap:6px;justify-content:center;margin:12px 0 8px}
+.chal-plate .chal-marks{justify-content:flex-start}
+.chal-marks i{width:26px;height:26px;border-radius:7px;border:1px solid var(--rule);background:var(--panel2);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800;color:var(--ink)}
+.chal-marks i.g{background:var(--teal);border-color:var(--teal)}
+.chal-marks i.y{background:var(--brass);border-color:var(--brass)}
+.chal-marks i.r{background:var(--coral);border-color:var(--coral)}
+.chal-marks i.g::after{content:"✓"}
+.chal-marks i.y::after{content:"~"}
+.chal-marks i.r::after{content:"✕"}
+.chal-marks.sm{justify-content:flex-start;gap:3px;margin:0}
+.chal-marks.sm i{width:12px;height:12px;border-radius:3px}
+.chal-marks.sm i::after{content:none}
+.chal-bars{display:flex;gap:4px;align-items:flex-end;justify-content:space-between;margin:16px 0 6px;height:68px}
+.chal-bars span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
+.chal-bars b{width:100%;max-width:16px;border-radius:4px 4px 2px 2px;background:var(--rule)}
+.chal-bars span.on b{background:var(--teal)}
+.chal-bars span.neg b{background:var(--coral)}
+.chal-bars small{font-size:10.5px;color:var(--mute)}
+.chal-bars span.now small{color:var(--text);font-weight:700}

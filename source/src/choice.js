@@ -73,7 +73,7 @@ STEPS.mcq = function (st, el, done) {
     box.querySelectorAll("[data-oi]").forEach(function (x) { var k = +x.dataset.oi; if (k === right) x.classList.add("right"); else if (k === choice) x.classList.add("wrong"); });
     el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "צדקתם" : "טעיתם",
       "בחרתם בביטחון <bdi>" + Math.round(p * 100) + "%</bdi>." + (ok ? "" : " התשובה: " + ansTxt(it, st.i) + "."), esc(it[7]),
-      '<div class="s" style="margin-top:6px">ניקוד כיול לשאלה: <b><bdi>' + signed(pts || 0) + "</bdi></b>. ניחוש של 25% נותן 0, ו-99% עם תשובה נכונה נותן 25.</div>" +
+      '<div class="s" style="margin-top:6px">ניקוד כיול לשאלה: <b><bdi dir="ltr">' + signed(pts || 0) + "</bdi></b>. ניחוש של 25% נותן 0, ו-99% עם תשובה נכונה נותן 25.</div>" +
       (added ? '<div class="s">השאלה נוספה לחזרה המרווחת, כי היא הפתיעה אתכם.</div>' : "") + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
     bindNext(el, function () { learnDwell(it[0], t0); done({ k: "q", ok: ok, p: p, s: it[0] }); });
   }

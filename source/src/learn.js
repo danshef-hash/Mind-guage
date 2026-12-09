@@ -325,9 +325,9 @@ function learnHTML() {
   /* is it working */
   var TI = trendInfo();
   h += '<div class="card lrn"><h3>האם זה עובד?</h3><p class="cap">השוואה בין התשובות הראשונות שלכם לאחרונות. ״השתפר״ מופיע רק כשההבדל גדול מספיק כדי לא להיות מקרי.</p><div class="kv lkv">';
-  h += "<div><span>ביטחון יתר בטענות</span><b>" + (TI.b.need ? (TI.b.need === 1 ? "עוד תשובה אחת" : "עוד " + TI.b.need + " תשובות") : "<bdi>" + signed(TI.b.a.oc) + "</bdi> ← <bdi>" + signed(TI.b.b.oc) + "</bdi> נק׳, " + (TI.b.better ? "השתפר" : TI.b.worse ? "החמיר" : "בלי שינוי ברור")) + "</b></div>";
+  h += "<div><span>ביטחון יתר בטענות</span><b>" + (TI.b.need ? (TI.b.need === 1 ? "עוד תשובה אחת" : "עוד " + TI.b.need + " תשובות") : "<bdi dir='ltr'>" + signed(TI.b.a.oc) + "</bdi> ← <bdi dir='ltr'>" + signed(TI.b.b.oc) + "</bdi> נק׳, " + (TI.b.better ? "השתפר" : TI.b.worse ? "החמיר" : "בלי שינוי ברור")) + "</b></div>";
   h += "<div><span>פגיעה בטווחים של <bdi>90%</bdi></span><b>" + (TI.r.need ? (TI.r.need === 1 ? "עוד טווח אחד" : "עוד " + TI.r.need + " טווחים") : "<bdi>" + pct(TI.r.r1) + "</bdi> ← <bdi>" + pct(TI.r.r2) + "</bdi>, " + (TI.r.better ? "השתפר" : TI.r.worse ? "החמיר" : "בלי שינוי ברור")) + "</b></div>";
-  h += "<div><span>עם עזרה מול בלי עזרה</span><b>" + (TI.aid.w ? "<bdi>" + signed(TI.aid.w.oc) + "</bdi> מול <bdi>" + signed(TI.aid.wo.oc) + "</bdi> נק׳" : "צריך 15 תשובות מכל סוג (" + (TI.aid.n1 || 0) + " ו-" + (TI.aid.n0 || 0) + ")") + "</b></div></div>";
+  h += "<div><span>עם עזרה מול בלי עזרה</span><b>" + (TI.aid.w ? "<bdi dir='ltr'>" + signed(TI.aid.w.oc) + "</bdi> מול <bdi dir='ltr'>" + signed(TI.aid.wo.oc) + "</bdi> נק׳" : "צריך 15 תשובות מכל סוג (" + (TI.aid.n1 || 0) + " ו-" + (TI.aid.n0 || 0) + ")") + "</b></div></div>";
   if (TI.aid.w) h += '<div class="insight">' + (Math.abs(TI.aid.wo.oc) <= Math.abs(TI.aid.w.oc) + 5 ? "הכיול שלכם מחזיק גם בלי העזרה. זה הסימן שהמיומנות נלמדה, ולא רק נשענת על המספרים." : "בלי העזרה הכיול שלכם חלש יותר. כדאי להמשיך לתרגל, והעזרה תיחלש מעצמה כשכל רמה תהיה מכוילת.") + "</div>";
   h += "</div>";
 

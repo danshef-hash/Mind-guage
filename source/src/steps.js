@@ -24,7 +24,7 @@ function nextStep(r) {
   var st = RUN.steps[RUN.i];
   try { STEPS[st.type](st, $("#stepIn"), nextStep); } catch (e) { console.error(e); nextStep(); }
 }
-function exitRun() { clearTimers(); if (RUN) { RUN.tok++; save(); } RUN = null; }
+function exitRun() { clearTimers(); if (RUN) { if (RUN.kind === "chal") chalFinalize(); RUN.tok++; save(); } RUN = null; }
 
 /* ============ shared bits ============ */
 function kicker(icon, text) { return '<div class="kicker">' + ic(icon) + "<span>" + text + "</span></div>"; }
@@ -734,6 +734,7 @@ function finishRun() {
   $("#playBar").style.width = "100%";
   if (RUN.kind === "duel") { $("#playCnt").textContent = ""; finishDuel(el); return; }
   if (RUN.kind === "bench") { $("#playCnt").textContent = ""; finishBench(el); return; }
+  if (RUN.kind === "chal") { $("#playCnt").textContent = ""; finishChal(el); return; }
   var P = res.filter(function (r) { return r.k === "p"; }), R = res.filter(function (r) { return r.k === "r"; }),
     T = res.filter(function (r) { return r.k === "t" || (r.k === "p" && r.s === "think"); }), M = res.filter(function (r) { return r.k === "m"; }),
     S = res.filter(function (r) { return r.k === "srs"; });
@@ -761,7 +762,7 @@ function finishRun() {
   }
   learnRunEnd();
   if (RUN.kind === "daily") { if (!ST.daily[dayNum()]) award(50); ST.daily[dayNum()] = 1; }
-  if (RUN.cp != null && (calList.length || SP.length)) lines.push(["ניקוד כיול באימון", "<bdi>" + signed(RUN.cp) + "</bdi> נק׳"]);
+  if (RUN.cp != null && (calList.length || SP.length)) lines.push(["ניקוד כיול באימון", "<bdi dir='ltr'>" + signed(RUN.cp) + "</bdi> נק׳"]);
   if (RUN.xp) lines.push(["XP שנצבר", "<bdi>+" + RUN.xp + "</bdi>" + (RUN.lvlUp ? " (עליתם לרמה " + RUN.lvlUp + ")" : "")]);
   touchDay(); save();
   var ins;

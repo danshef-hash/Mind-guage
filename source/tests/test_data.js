@@ -379,6 +379,37 @@ vm.createContext(lb); vm.runInContext(grab(idsSrc, "logBank") + "\nthis.logBank 
 check("saved answers point at the right bank: multiple choice at range questions, pastcasting at its own bank",
   lb.logBank({ k: "q", s: "sci", i: 3 }) === "r" && lb.logBank({ k: "p", s: "past", i: 2 }) === "pc" && lb.logBank({ k: "p", s: "sci", i: 2 }) === "b" && lb.logBank({ k: "p", s: "own", i: 2 }) === null);
 
+/* ---------- daily challenge: one result a day, partial runs, streaks, share text ---------- */
+var chSrc = fs.readFileSync(path.join(SRC, "challenge.js"), "utf8"), chx = { Math: Math, Date: Date, TODAY: 20000 };
+vm.createContext(chx);
+vm.runInContext("var ST = { log: [], chal: { res: [], cur: null } }; function dayNum() { return TODAY; } function save() {} function sum(a) { return a.reduce(function (s, x) { return s + x; }, 0); } function mean(a) { return a.length ? sum(a) / a.length : 0; } function signed(v) { v = Math.round(v); return (v > 0 ? \"+\" : v < 0 ? \"−\" : \"\") + Math.abs(v); }\n" +
+  "var CHAL_PAT = [\"r\", \"b\", \"r\", \"q\", \"r\", \"b\", \"r\"];\n" +
+  ["chalState", "chalToday", "chalStreak", "chalBest", "chalAvg", "chalFinalize", "chalShareText"].map(function (n) { return grab(chSrc, n); }).join("\n"), chx);
+function chRun(cps, kinds, oks, t0) {
+  chx.ST.chal.cur = { d: chx.TODAY, t0: t0, n: 7 };
+  cps.forEach(function (cp, i) { chx.ST.log.push({ k: kinds[i], ok: oks[i], cp: cp, t: t0 + 1 + i, dc: 1 }); });
+  return vm.runInContext("chalFinalize()", chx);
+}
+var K7 = ["r", "p", "r", "q", "r", "p", "r"];
+chx.ST.log.push({ k: "r", ok: 1, cp: 20, t: 5 });  /* an answer from before the challenge, not part of it */
+var ch1 = chRun([18, 22, -30, 10, 5, -40, 16], K7, [1, 1, 0, 1, 1, 0, 1], 100);
+check("challenge: the score is the sum of the 7 answers' points, with a mark for each", ch1 && ch1.pts === 1 && ch1.m === "ggryyrg" && ch1.a === 7 && chx.ST.chal.cur === null, ch1 && ch1.pts + " " + ch1.m);
+check("challenge: hits are counted by kind (ranges, statements, multiple choice)", ch1.R.join() === "3,4" && ch1.B.join() === "1,2" && ch1.Q.join() === "1,1");
+check("challenge: a second result on the same day is not recorded", (chRun([25, 25, 25, 25, 25, 25, 25], K7, [1, 1, 1, 1, 1, 1, 1], 200) === null) && chx.ST.chal.res.length === 1);
+chx.TODAY = 20001; chx.ST.log = [];
+var ch2 = chRun([12, -5, 20], ["r", "p", "r"], [1, 0, 1], 300);
+check("challenge: left halfway, the answers given count and the rest are marked unanswered", ch2 && ch2.a === 3 && ch2.m === "yrg----" && ch2.pts === 27, ch2 && ch2.m);
+chx.TODAY = 20002; chx.ST.chal.cur = { d: 20002, t0: 400, n: 7 };
+check("challenge: left before the first answer, it is not counted", vm.runInContext("chalFinalize()", chx) === null && chx.ST.chal.res.length === 2 && chx.ST.chal.cur === null);
+check("challenge streak: yesterday's challenge keeps the streak alive until today's is done", vm.runInContext("chalStreak()", chx) === 2);
+chx.TODAY = 20004;
+check("challenge streak: a missed day starts it over", vm.runInContext("chalStreak()", chx) === 0);
+check("challenge: best and average skip the result being compared", vm.runInContext("chalBest(ST.chal.res[1])", chx) === 1 && vm.runInContext("chalBest()", chx) === 27 && vm.runInContext("chalAvg(7)", chx) === 14);
+chx.TODAY = 20001;
+var shTxt = vm.runInContext("chalShareText(ST.chal.res[1])", chx);
+check("challenge share text: date, one square per question, points, ranges and streak", /אתגר היום/.test(shTxt) && (shTxt.match(/🟩|🟨|🟥|⬜/gu) || []).length === 7 && /\+27 נקודות כיול/.test(shTxt) && /טווחים 2\/2/.test(shTxt), shTxt.replace(/\n/g, " | "));
+check("challenge: every saved state gets an empty challenge record", /chal: \{ res: \[\], cur: null \}/.test(core));
+
 if (process.env.MCSTAT) console.log("mcq ok " + Math.round(mcOK / D.RANGE.length * 100) + "% pos " + mcPos.join("/") + " exact " + Math.round(mcExact / mcN * 100) + "%");
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");
 console.log("thinking longest " + Math.round(tl * 100) + "%, lessons " + Math.round(ll * 100) + "%, stories " + Math.round(sl * 100) + "%, scale middle " + Math.round(mid * 100) + "%, true shown " + Math.round(tr / tot * 100) + "%");

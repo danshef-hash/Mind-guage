@@ -573,6 +573,36 @@ async def main():
             await pg.locator('#view details.grp[data-grp="types"] summary').click(); await pg.wait_for_timeout(200)
             check("progress shows the multiple choice card", await pg.locator("#view .card h3", has_text="בחירה מרובה עם ביטחון").count() == 1 and await pg.locator("#view .card h3", has_text="בחירה מרובה עם ביטחון").is_visible())
 
+            # daily challenge: 7 questions once a day, one score, then a done card with the result and a share button
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
+            check("today: the daily challenge card invites to start", await pg.locator('.chal-plate [data-a="chal"]').count() == 1)
+            await pg.locator('.chal-plate [data-a="chal"]').click(); await pg.wait_for_timeout(600)
+            check("daily challenge: opens as 'אתגר היום' with 7 questions", (await pg.locator("#playTtl").inner_text()) == "אתגר היום" and "7" in await pg.locator("#playCnt").inner_text(), await pg.locator("#playCnt").inner_text())
+            check("practice run completes: daily challenge", await drive(pg))
+            check("daily challenge: the result shows the score, 7 marks and a share button", await pg.locator("#playBody .chal-big").count() == 1 and await pg.locator("#playBody .chal-marks i").count() == 7 and await pg.locator("#playBody [data-share]").count() == 1)
+            st = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+            C = st.get("chal", {}); R0 = (C.get("res") or [{}])[-1]
+            DC = [e for e in st["log"] if e.get("dc")]
+            check("daily challenge: one result saved and closed, with the points of its 7 tagged answers", len(C.get("res", [])) == 1 and C.get("cur") is None and R0.get("a") == 7 and len(DC) == 7 and R0.get("pts") == sum(e.get("cp", 0) for e in DC), str(R0))
+            await pg.goto(URL); await pg.wait_for_timeout(500)
+            await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
+            check("today: after the challenge, the card shows today's score and no second start", await pg.locator(".chal-plate .chal-big").count() == 1 and await pg.locator('.chal-plate [data-a="chal"]').count() == 0 and await pg.locator('.chal-plate [data-a="chalshare"]').count() == 1)
+            await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+            await pg.locator('#view details.grp[data-grp="chal"] summary').click(); await pg.wait_for_timeout(200)
+            check("progress: the daily challenge group shows the history", await pg.locator('#view details.grp[data-grp="chal"] .tbl tbody tr').count() == 1)
+            # a challenge left halfway counts the answers given so far, and the day is closed
+            await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('mg1')); s.chal.res = []; localStorage.setItem('mg1', JSON.stringify(s)); }""")
+            await pg.goto(URL); await pg.wait_for_timeout(600)
+            await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
+            await pg.locator('.chal-plate [data-a="chal"]').click(); await pg.wait_for_timeout(600)
+            await drive(pg, 6)
+            await pg.goto(URL); await pg.wait_for_timeout(700)
+            await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
+            st = json.loads(await pg.evaluate("localStorage.getItem('mg1')")); R1 = (st.get("chal", {}).get("res") or [{}])[-1]
+            check("daily challenge left halfway: closed at the next start, answers given counted, the rest unanswered", st["chal"].get("cur") is None and 1 <= R1.get("a", 0) < 7 and R1.get("m", "").endswith("-"), str(R1))
+            check("today: a partial challenge says where it stopped", await pg.locator(".chal-plate .note", has_text="הופסק").count() == 1)
+
             await pg.goto(URL); await pg.wait_for_timeout(500)
             await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
             go = pg.locator('[data-a="daily"]')

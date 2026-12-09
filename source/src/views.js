@@ -129,6 +129,7 @@ VIEWS.today = function () {
     '<div class="parts">' + parts.map(function (p) { return "<span>" + ic(p[0]) + p[1] + "</span>"; }).join("") + "</div>" +
     '<button class="btn wide" type="button" data-a="daily">' + ic("play") + (doneToday ? "עוד אימון" : "להתחיל") + "</button>" +
     '<button class="btn ghost wide quickbtn" type="button" data-a="quick">' + ic("quick") + "אימון מהיר: 4 שאלות, כ-3 דקות</button></section>";
+  h += chalPlate();
   var sk = streak(), t = dayNum(), days = "";
   for (var i = 6; i >= 0; i--) { var dn = t - i, dd = new Date(dn * 86400000); days += '<i class="' + (ST.days[dn] ? "on" : "") + (i === 0 && !ST.days[dn] ? " now" : "") + '">' + HEB_DAYS[dd.getUTCDay()] + "</i>"; }
   h += '<div class="streak"><div><b>' + sk + "</b><small>" + (sk === 1 ? "יום ברצף" : "ימים ברצף") + '</small></div><div class="d" style="direction:ltr">' + days + "</div></div>";
@@ -238,7 +239,7 @@ VIEWS.prog = function () {
     "<div><b>" + (o.n90 ? pct(o.rate) : "—") + "</b><span>פגיעה בטווחי 90% (" + o.n90 + ")</span></div>" +
     "<div><b class='ltr'>" + (o.np ? o.brier.toFixed(3) : "—") + "</b><span>ציון Brier (נמוך = טוב)</span></div>" +
     "<div><b class='ltr'>" + (o.np ? signed(o.skill * 100) + "%" : "—") + "</b><span>מדד מיומנות מול ״תמיד 50%״</span></div></div></div>";
-  var deepHead = o.np ? "ציון Brier <bdi>" + o.brier.toFixed(3) + "</bdi>" + (o.np >= 20 && o.slope != null ? " · הבחנה <bdi>" + signed(o.slope * 100) + "</bdi>" : "") : "יופיע אחרי כמה תשובות ״נכון או לא״";
+  var deepHead = o.np ? "ציון Brier <bdi>" + o.brier.toFixed(3) + "</bdi>" + (o.np >= 20 && o.slope != null ? " · הבחנה <bdi dir='ltr'>" + signed(o.slope * 100) + "</bdi>" : "") : "יופיע אחרי כמה תשובות ״נכון או לא״";
   h += grp("deep", "כיול לעומק", deepHead, discCard(o) + numbers + levelsCard(o) + diffCard());
 
   var rows = Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }).concat([["per", "תפיסה"], ["time", "תחושת זמן"], ["fermi", "הערכות פרמי"], ["past", "תחזיות לאחור"], ["own", "תחזיות אישיות"], ["plan", "הערכות זמן למשימות"]]).map(function (c) {
@@ -248,18 +249,20 @@ VIEWS.prog = function () {
   });
   var shown = rows.filter(function (r) { return r.v != null; }), wait = rows.filter(function (r) { return r.v == null; });
   var far = shown.slice().sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); })[0];
-  h += grp("topic", "לפי נושא", far ? "הכי רחוק מהכיול: " + esc(far.lab) + " <bdi>" + signed(far.v) + "</bdi>" : "מופיע אחרי 4 תשובות לפחות בנושא",
+  h += grp("topic", "לפי נושא", far ? "הכי רחוק מהכיול: " + esc(far.lab) + " <bdi dir='ltr'>" + signed(far.v) + "</bdi>" : "מופיע אחרי 4 תשובות לפחות בנושא",
     '<div class="card"><h3>לפי נושא</h3><p class="cap">ימינה מהקו: ביטחון יתר. שמאלה: ביטחון חסר. מופיע אחרי 4 תשובות לפחות בנושא.</p>' +
     (shown.length ? '<div class="chart">' + divBarsSVG(shown) + "</div>" : '<div class="empty">אין עדיין נושא עם 4 תשובות.</div>') +
     (wait.length ? '<p class="note">עוד אין מספיק תשובות: ' + wait.map(function (r) { return esc(r.lab); }).join(", ") + ".</p>" : "") + "</div>");
 
   var Q = ST.log.filter(function (e) { return e.k === "q"; }), SP = ST.log.filter(function (e) { return e.k === "s" && e.ps; }), th = [];
-  if (Q.length >= 3) th.push("בחירה מרובה <bdi>" + signed((mean(Q.map(function (e) { return e.p; })) - mean(Q.map(function (e) { return e.ok ? 1 : 0; }))) * 100) + "</bdi>");
+  if (Q.length >= 3) th.push("בחירה מרובה <bdi dir='ltr'>" + signed((mean(Q.map(function (e) { return e.p; })) - mean(Q.map(function (e) { return e.ok ? 1 : 0; }))) * 100) + "</bdi>");
   if (SP.length >= 3) th.push("חלוקות: <bdi>" + pct(mean(SP.map(function (e) { return e.ps[e.j]; }))) + "</bdi> למקטע הנכון");
   h += grp("types", "סוגי תשובה", th.length ? th.join(" · ") : "חלוקת הסתברות ובחירה מרובה, אחרי 3 שאלות מכל סוג", spiesCard() + mcqCard());
 
   var BR = (ST.bench && ST.bench.res) || [], bl = BR[BR.length - 1];
   h += grp("bench", "בדיקות חודשיות", BR.length ? plural(BR.length, "בדיקה אחת", "בדיקות") + ", האחרונה <bdi>" + (bl.oc != null ? signed(bl.oc) : "—") + "</bdi>" : "עוד לא נעשתה בדיקה", benchCard());
+  var CR = chalState().res;
+  h += grp("chal", "אתגר היום", CR.length ? "שיא <bdi dir='ltr'>" + signed(chalBest()) + "</bdi> · ממוצע 7 אחרונים <bdi dir='ltr'>" + signed(chalAvg(7)) + "</bdi> · רצף " + chalStreak() : "עוד לא עשיתם אתגר", chalCard());
 
   var f = memRec("dsf"), b = memRec("dsb"), g = memRec("grid"), c = memRec("chunk");
   function avgOf(key) { var a = memList(key).slice(-10); return a.length ? pct(sum(a.map(function (x) { return x.g; })) / sum(a.map(function (x) { return x.n || 12; }))) : "—"; }
@@ -398,7 +401,7 @@ function openSheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + 
 function closeSheet() { history.back(); }
 function toastSheet(title, text) { openSheet("<h3>" + title + "</h3><p>" + text + '</p><button class="btn wide" type="button" data-sx>הבנתי</button>'); }
 function askExit() {
-  openSheet('<h3>לצאת מהאימון?</h3><p>התשובות שכבר נתתם נשמרו, והן כבר נכנסו לגרף הכיול.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>להמשיך</button><button class="btn" type="button" data-exit>לצאת</button></div>');
+  openSheet('<h3>לצאת מהאימון?</h3><p>התשובות שכבר נתתם נשמרו, והן כבר נכנסו לגרף הכיול.' + (RUN && RUN.kind === "chal" ? " אתגר היום יסתיים עכשיו: השאלות שעוד לא עניתם עליהן יקבלו 0 נקודות, ואין אתגר נוסף היום." : "") + '</p><div class="btn-row"><button class="btn soft" type="button" data-sx>להמשיך</button><button class="btn" type="button" data-exit>לצאת</button></div>');
 }
 function openSettings() {
   var th = ST.set.theme || "dark", reps = ST.reports || [], unsent = reps.filter(function (r) { return !r.sent; }), fl = (ST.flags.r || []).length + (ST.flags.b || []).length;

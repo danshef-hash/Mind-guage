@@ -117,8 +117,8 @@ function finishBench(el) {
     ["טענות ותפיסה: ביטחון מול דיוק", "<bdi>" + pct(o.P.mp) + "</bdi> מול <bdi>" + pct(o.P.n ? o.P.k / o.P.n : 0) + "</bdi>"],
     ["ציון Brier", "<bdi>" + o.P.bs.toFixed(3) + "</bdi> (נמוך = טוב)"]
   ];
-  if (o.oc != null) lines.unshift(["פער הכיול בבדיקה", "<bdi>" + signed(o.oc) + "</bdi> (" + verdict(o.oc).t + ")"]);
-  if (prev && prev.oc != null && o.oc != null) lines.push(["בבדיקה הקודמת (" + monthTxt(prev.m) + ")", "<bdi>" + signed(prev.oc) + "</bdi>"]);
+  if (o.oc != null) lines.unshift(["פער הכיול בבדיקה", "<bdi dir='ltr'>" + signed(o.oc) + "</bdi> (" + verdict(o.oc).t + ")"]);
+  if (prev && prev.oc != null && o.oc != null) lines.push(["בבדיקה הקודמת (" + monthTxt(prev.m) + ")", "<bdi dir='ltr'>" + signed(prev.oc) + "</bdi>"]);
   el.innerHTML = '<div class="sum-hero">' + ic("target") + "<h2>הבדיקה החודשית הושלמה</h2><p>הבדיקה הבאה " + nextMonthTxt() + ".</p></div>" +
     '<div class="lines">' + lines.map(function (l) { return "<div><span>" + l[0] + "</span><b>" + l[1] + "</b></div>"; }).join("") + "</div>" +
     '<div class="insight">' + benchInsight(o) + " בבדיקה אחת יש רק 24 שאלות, ולכן התוצאה רועשת. המגמה לאורך כמה חודשים אומרת הרבה יותר.</div>" +
@@ -145,7 +145,7 @@ function benchCard() {
     if (R.length >= 2) {
       var a = R.slice(0, Math.ceil(R.length / 2)), b = R.slice(Math.ceil(R.length / 2)), pool = function (L) { var n = 0, s = 0; L.forEach(function (r) { if (r.oc != null) { var w = r.R.n + r.P.n; n += w; s += w * r.oc; } }); return n ? s / n : null; };
       var pa = pool(a), pb = pool(b);
-      if (pa != null && pb != null) h += '<p class="cap" style="margin-top:10px">החצי הראשון של הבדיקות: <bdi>' + signed(pa) + "</bdi>. החצי השני: <bdi>" + signed(pb) + "</bdi>. " + (Math.abs(pb) < Math.abs(pa) - 3 ? "הכיול משתפר." : Math.abs(pb) > Math.abs(pa) + 3 ? "הפער גדל, שווה לשים לב." : "בערך אותו דבר.") + "</p>";
+      if (pa != null && pb != null) h += '<p class="cap" style="margin-top:10px">החצי הראשון של הבדיקות: <bdi dir="ltr">' + signed(pa) + "</bdi>. החצי השני: <bdi dir='ltr'>" + signed(pb) + "</bdi>. " + (Math.abs(pb) < Math.abs(pa) - 3 ? "הכיול משתפר." : Math.abs(pb) > Math.abs(pa) + 3 ? "הפער גדל, שווה לשים לב." : "בערך אותו דבר.") + "</p>";
     }
   } else h += '<div class="empty">עוד לא נעשתה בדיקה.</div>';
   h += due ? '<button class="btn wide" type="button" data-a="bench" style="margin-top:12px">' + ic("target") + (R.length ? "לבדיקה של החודש" : "לבדיקה הראשונה") + "</button>"

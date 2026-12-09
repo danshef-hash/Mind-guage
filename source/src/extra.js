@@ -228,7 +228,7 @@ STEPS.duelRound = function (st, el, done) {
       '<i class="ans ' + (picks[0].ok || picks[1].ok ? "hit" : "miss") + '" style="left:' + a + '%"></i><span class="ax" style="left:0%">' + sc.fmt(o.min) + '</span><span class="ax" style="left:100%">' + sc.fmt(o.max) + "</span></div></div>" +
       '<div class="ans" style="text-align:center;margin:4px 0 12px">התשובה: <b>' + ansTxt(it, st.i) + "</b></div>" +
       [0, 1].map(function (i) { return '<div class="dres p' + i + '"><span class="sw"></span><span class="nm">' + esc(D.names[i]) + '</span><span class="rg">בין <bdi>' + sc.fmt(picks[i].lo) + "</bdi> ל-<bdi>" + sc.fmt(picks[i].hi) + "</bdi>" + (picks[i].ok ? "" : ", החטיא") + "</span>" + ptsChip(pts[i]) + "</div>"; }).join("") +
-      '<div class="insight">' + (win == null ? "תיקו בסיבוב הזה." : "<b>" + esc(D.names[win]) + "</b> לוקח את הסיבוב.") + " " + esc(it[7]) + '</div><div class="dsc"><span>' + esc(D.names[0]) + ": <b><bdi>" + signed(D.sc[0]) + "</bdi></b></span><span>" + esc(D.names[1]) + ": <b><bdi>" + signed(D.sc[1]) + "</bdi></b></span></div>" +
+      '<div class="insight">' + (win == null ? "תיקו בסיבוב הזה." : "<b>" + esc(D.names[win]) + "</b> לוקח את הסיבוב.") + " " + esc(it[7]) + '</div><div class="dsc"><span>' + esc(D.names[0]) + ": <b><bdi dir='ltr'>" + signed(D.sc[0]) + "</bdi></b></span><span>" + esc(D.names[1]) + ": <b><bdi dir='ltr'>" + signed(D.sc[1]) + "</bdi></b></span></div>" +
       contBtn(st.k < 4 ? "לסיבוב הבא" : "לתוצאות");
     haptic("good");
     bindNext(el, function () { done(); });
@@ -239,8 +239,8 @@ function finishDuel(el) {
   var D = RUN.ctx.duel || { names: ["", ""], sc: [0, 0], rounds: [] }, w = D.sc[0] === D.sc[1] ? null : D.sc[0] > D.sc[1] ? 0 : 1;
   ST.duels = (ST.duels || 0) + 1; award(20); touchDay(); save();
   el.innerHTML = '<div class="sum-hero">' + ic("trophy") + "<h2>" + (w == null ? "תיקו!" : esc(D.names[w]) + " ניצח בדו־קרב") + "</h2><p>סכום נקודות הכיול בחמשת הסיבובים</p></div>" +
-    '<div class="lines">' + D.rounds.map(function (r, i) { return "<div><span>סיבוב " + (i + 1) + "</span><b><bdi>" + signed(r[0]) + "</bdi> מול <bdi>" + signed(r[1]) + "</bdi></b></div>"; }).join("") +
-    "<div><span>סך הכול</span><b>" + esc(D.names[0]) + " <bdi>" + signed(D.sc[0]) + "</bdi>, " + esc(D.names[1]) + " <bdi>" + signed(D.sc[1]) + "</bdi></b></div></div>" +
+    '<div class="lines">' + D.rounds.map(function (r, i) { return "<div><span>סיבוב " + (i + 1) + "</span><b><bdi dir='ltr'>" + signed(r[0]) + "</bdi> מול <bdi dir='ltr'>" + signed(r[1]) + "</bdi></b></div>"; }).join("") +
+    "<div><span>סך הכול</span><b>" + esc(D.names[0]) + " <bdi dir='ltr'>" + signed(D.sc[0]) + "</bdi>, " + esc(D.names[1]) + " <bdi dir='ltr'>" + signed(D.sc[1]) + "</bdi></b></div></div>" +
     '<div class="insight">בדו־קרב מנצח מי שהטווחים שלו משקפים בדיוק את מה שהוא יודע: צרים כשהוא בטוח, רחבים כשהוא לא. זה אותו ניקוד שמופיע בתרגול הרגיל.</div>' +
     '<div class="btn-row"><button class="btn soft" type="button" data-again>עוד דו־קרב</button><button class="btn" type="button" data-end>סיום</button></div>';
   el.querySelector("[data-end]").addEventListener("click", function () { closeLayer(); });

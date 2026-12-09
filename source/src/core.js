@@ -72,7 +72,7 @@ var KEY = "mg1", ST, LS_CAP = 5000;
    there. LS_FAILED: the latest write there failed. BOOT_REP: what ids.js changed at load. */
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
-  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {},
+  return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null },
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
@@ -142,6 +142,7 @@ function touchDay() { var k = dayNum(); ST.days[k] = (ST.days[k] || 0) + 1; }
 var LAST_CP = null;
 function logAns(e) {
   e.t = Date.now();
+  if (RUN && RUN.kind === "chal") e.dc = 1;
   var cp = null;
   if (e.k === "p" || e.k === "r" || e.k === "s" || e.k === "q") { cp = calPts(e); e.cp = cp; if (RUN) RUN.cp = (RUN.cp || 0) + cp; }
   LAST_CP = cp;
@@ -437,6 +438,8 @@ var IC = {
   x: '<path d="M7 7l10 10M17 7L7 17"/>',
   range: '<rect x="2.5" y="8" width="19" height="8" rx="2"/><path d="M6.5 8v3M10.5 8v4.5M14.5 8v3M18.5 8v4.5"/>',
   bin: '<path d="M3.5 8.5l2.8 2.8L11 6.5"/><path d="M14 13.5l6 6M20 13.5l-6 6"/>',
+  chal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/>',
+  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M8.3 10.8l7-3.6M8.3 13.2l7 3.6"/>',
   mcq: '<circle cx="5.5" cy="6.5" r="2"/><circle cx="5.5" cy="12" r="2"/><circle cx="5.5" cy="17.5" r="2"/><path d="M10.5 6.5h9M10.5 12h9M10.5 17.5h6"/>',
   past: '<path d="M3.6 12.6A8.5 8.5 0 1 0 6.2 5.8"/><path d="M3.2 4.2v4.6h4.6"/><path d="M12 7.8V12l3 2"/>',
   per: '<circle cx="6" cy="7" r="1.7"/><circle cx="13.5" cy="5" r="1.7"/><circle cx="18.5" cy="10.5" r="1.7"/><circle cx="9.5" cy="13" r="1.7"/><circle cx="15.5" cy="17.5" r="1.7"/><circle cx="6" cy="19" r="1.7"/>',

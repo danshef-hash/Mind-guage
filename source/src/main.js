@@ -1,5 +1,5 @@
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.08m";
+var APP_VERSION = "2026.12.09a";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";
@@ -79,7 +79,9 @@ var ACT = {
   diff: function (v) { ST.set.diff = v; save(); haptic("tap"); render(); },
   learn: function () { if (STACK.indexOf("scrim") >= 0) { AFTER = function () { openPage("learn"); }; closeSheet(); } else openPage("learn"); },
   lrn: function (v, el) { learnAct(v, el); },
-  bench: function () { startBench(); }
+  bench: function () { startBench(); },
+  chal: function () { startChal(); },
+  chalshare: function () { chalShare(); }
 };
 
 /* tell the user, once, when a content fix changed their past answers */
@@ -113,6 +115,7 @@ function boot() {
   $("#scrim").addEventListener("click", function (e) { if (e.target.id === "scrim") closeSheet(); });
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", function () { history.back(); }); });
   watchMath($("#playBody")); watchMath($("#readBody")); watchMath($("#pageBody"));
+  if (ST.chal && ST.chal.cur) chalFinalize();
   render();
   save(); storeBoot(); bootNotes();
   if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () { }); });
