@@ -550,11 +550,19 @@ async def main():
                 edges.add(await pg.locator("#playBody .ruler").inner_text())
             check("range scale is not always the same", len(edges) > 1)
 
-            for tab, v in (("cal", "range"), ("cal", "bin"), ("mem", "story"), ("think", "fermi"), ("mem", "words")):
+            for tab, v in (("cal", "range"), ("cal", "bin"), ("mem", "read"), ("think", "fermi"), ("mem", "words")):
                 await prac(tab, v)
                 check(f"practice run completes: {v}", await drive(pg))
             st = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
             check("word list length is saved", (st["mem"]["words"][-1] or {}).get("n") in (9, 12, 15, 18, 21))
+            RL = (st["mem"].get("read") or [{}])[-1]
+            check("reading: the result of the point, the why and the detail is saved, out of 3, with the text", RL.get("n") == 3 and 0 <= RL.get("g", -1) <= 3 and RL.get("id"), str(RL))
+            check("reading: the old stories are gone from the memory tab", await pg.locator('[data-a="prac"][data-v="story"]').count() == 0)
+            await prac("mem", "pegs")
+            check("practice run completes: pegs, with open recall", await drive(pg))
+            st = json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+            PG = (st["mem"].get("pegs") or [{}])[-1]
+            check("pegs: open recall with self-rating is saved and marked", PG.get("r") == 1 and PG.get("n") == 6, str(PG))
 
             # multiple choice with confidence: four numeric options, the right one marked, answers logged with their confidence
             await prac("cal", "mcq")
@@ -793,12 +801,18 @@ async def main():
             await pg.goto(URL); await pg.wait_for_timeout(500)
             await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
             check("today: the plan no longer lists perception", "תפיסה" not in await pg.locator(".plate .parts").first.inner_text())
+            await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('mg1')); s.pending = { pairs: [['פיל', 'גיטרה'], ['שעון', 'מטרייה'], ['תפוח', 'רכבת'], ['כובע', 'דג'], ['ספר', 'ענן'], ['מפתח', 'ירח']], t: Date.now() - 7 * 3600000 }; localStorage.setItem('mg1', JSON.stringify(s)); }""")
+            await pg.reload(); await pg.wait_for_timeout(700)
             go = pg.locator('[data-a="daily"]')
             if await go.count():
                 n0 = len((await mg())["log"])
                 await go.first.click(); await pg.wait_for_timeout(600)
+                await pg.locator("#playBody [data-next]").first.click(); await pg.wait_for_timeout(400)
+                check("yesterday's pairs: recalled openly, with the answer shown only after trying", await pg.locator("#playBody [data-show]").count() == 1 and await pg.locator("#playBody [data-oi]").count() == 0 and "גיטרה" not in await pg.locator("#playBody").inner_text())
                 check("daily training completes", await drive(pg))
                 D0 = (await mg())["log"][n0:]
+                PR0 = ((await mg())["mem"].get("pairs") or [{}])[-1]
+                check("yesterday's pairs: the open recall result is saved and marked", PR0.get("r") == 1 and PR0.get("n") == 6, str(PR0))
                 check("daily training: no perception or time-sense question", D0 and not [e for e in D0 if e.get("s") in ("per", "time")], str([e.get("s") for e in D0]))
 
             # offline: the service worker serves the app with no network

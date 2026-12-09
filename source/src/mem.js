@@ -37,6 +37,30 @@ function mcqSeq(el, qs, head, onDone) {
   }
   show();
 }
+/* open recall with self-rating, in place of choosing among four (December 2026): try to recall, show the answer, rate
+   yourself, as in the spaced repetition and "לזכור אנשים". qs: [{ q (html), a (text) }]. onDone gets the score: 1 for
+   "זכרתי", 1/2 for "בערך" */
+var RECALL_G = [[0, "לא זכרתי"], [1, "בערך"], [2, "זכרתי"]];
+function gradeRow(labels) { return '<div class="tf" style="grid-template-columns:repeat(3,1fr)">' + (labels || RECALL_G).map(function (g) { return '<button type="button" data-g="' + g[0] + '">' + g[1] + "</button>"; }).join("") + "</div>"; }
+function recallSeq(el, qs, head, onDone) {
+  var i = 0, score = 0;
+  function show() {
+    if (!RUN) return;
+    if (i >= qs.length) { onDone(score); return; }
+    var q = qs[i];
+    el.innerHTML = head + '<div class="dotsrow" style="justify-content:flex-start;margin-bottom:12px">' + qs.map(function (_, k) { return '<i class="' + (k < i ? "on" : "") + '"></i>'; }).join("") + "</div>" +
+      '<p class="qtext sm">' + q.q + '</p><p class="inst">נסו להיזכר בעצמכם, ורק אז הציגו את התשובה.</p><div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + "להציג תשובה</button></div></div>";
+    el.querySelector("[data-show]").addEventListener("click", function () {
+      var f = el.querySelector("[data-f]");
+      f.innerHTML = '<div class="fb good recall-ans" style="border-color:var(--rule2)"><div class="ans" style="font-size:20px;margin:0">' + esc(q.a) + '</div></div><p class="inst" style="margin:14px 0 8px">כמה טוב זכרתם?</p>' + gradeRow();
+      f.querySelectorAll("[data-g]").forEach(function (b) {
+        b.addEventListener("click", function () { if (f.dataset.done) return; f.dataset.done = 1; var g = +b.dataset.g; score += g / 2; haptic(g === 2 ? "good" : g === 0 ? "bad" : "tap"); i++; show(); });
+      });
+    });
+  }
+  show();
+}
+function scTxt(sc) { return trimz(sc.toFixed(1)); }
 function optsWith(correct, pool, n) { var o = [correct], rest = shuffle(pool.filter(function (x) { return x !== correct; })); for (var i = 0; o.length < n && i < rest.length; i++) if (o.indexOf(rest[i]) < 0) o.push(rest[i]); return { opts: o, a: 0 }; }
 function resultHTML(big, lbl, extra) { return '<div class="result"><div class="big">' + big + '</div><div class="lbl">' + lbl + "</div></div>" + (extra || ""); }
 
@@ -247,6 +271,49 @@ STEPS.storyQ = function (st, el, done) {
   });
 };
 
+/* ---------- what you remember of what you read (in place of the stories) ----------
+   A short useful text, a break, then open recall: the point in one sentence of your own, the why, and the detail that
+   matters. Each is shown after you try, and rated by you. */
+STEPS.readText = function (st, el, done) {
+  var R = READS[st.r], head = kicker("story", "טקסט קצר");
+  RUN.ctx.readT = Date.now();
+  el.innerHTML = head + '<p class="inst">קראו בתשומת לב. ' + (st.later ? "בסוף האימון" : "אחרי הפסקה קצרה") + ' תנסו להיזכר בעיקר, בלמה ובפרט שחשוב, בלי לחזור לטקסט.</p><div class="story read"><small class="rk">' + esc(READ_KINDS[R.k]) + "</small><h3>" + esc(R.t) + "</h3>" + esc(R.x) + "</div>" +
+    '<div class="btn-row"><button class="btn wide" type="button" data-next disabled>קראתי</button></div>';
+  var b = el.querySelector("[data-next]");
+  later(function () { b.disabled = false; }, 8000);
+  b.addEventListener("click", function () { if (st.later) done(); else distractor(el, 25, function () { done(); }); }, { once: true });
+};
+STEPS.readQ = function (st, el, done) {
+  var R = READS[st.r], head = kicker("story", "מה זוכרים מ״" + esc(R.t) + "״"), g = [], mins = RUN.ctx.readT ? Math.round((Date.now() - RUN.ctx.readT) / 60000) : 0;
+  var parts = [{ q: "מה העיקר כאן? כתבו משפט אחד, במילים שלכם.", a: R.g, gist: 1 }, { q: R.w[0], a: R.w[1] }, { q: R.d[0], a: R.d[1] }], i = 0;
+  function show() {
+    if (!RUN) return;
+    if (i >= parts.length) return end();
+    var P = parts[i];
+    el.innerHTML = head + '<div class="dotsrow" style="justify-content:flex-start;margin-bottom:12px">' + parts.map(function (_, k) { return '<i class="' + (k < i ? "on" : "") + '"></i>'; }).join("") + "</div>" +
+      '<p class="lab-s">' + (P.gist ? "העיקר" : i === 1 ? "הלמה" : "הפרט שחשוב") + '</p><p class="qtext sm">' + esc(P.q) + "</p>" +
+      (P.gist ? '<textarea class="ftext" rows="3" data-gist placeholder="במשפט אחד" aria-label="העיקר במשפט אחד"></textarea>' : '<p class="inst">נסו להיזכר בעצמכם, ורק אז הציגו את התשובה.</p>') +
+      '<div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + (P.gist ? "להשוות לעיקר" : "להציג תשובה") + "</button></div></div>";
+    el.querySelector("[data-show]").addEventListener("click", function () {
+      var ta = el.querySelector("[data-gist]"); if (ta) ta.readOnly = true;
+      var f = el.querySelector("[data-f]");
+      f.innerHTML = '<div class="fb good recall-ans" style="border-color:var(--rule2)">' + (P.gist ? '<div class="s" style="margin:0 0 4px">העיקר, במשפט אחד</div>' : "") + '<p style="margin:0">' + esc(P.a) + '</p></div><p class="inst" style="margin:14px 0 8px">' + (P.gist ? "כמה קרוב היה המשפט שלכם?" : "כמה טוב זכרתם?") + "</p>" +
+        gradeRow(P.gist ? [[0, "רחוק"], [1, "חלקית"], [2, "תפסתי"]] : null);
+      f.querySelectorAll("[data-g]").forEach(function (b) {
+        b.addEventListener("click", function () { if (f.dataset.done) return; f.dataset.done = 1; g.push(+b.dataset.g); haptic("tap"); i++; show(); });
+      });
+    });
+  }
+  function end() {
+    var sc = sum(g) / 2;
+    pushCap(memList("read"), { g: sc, n: 3, id: R.id, m: mins, t: Date.now() }); touchDay(); save();
+    el.innerHTML = head + resultHTML(scTxt(sc) + "<small style='font-size:22px;color:var(--mute)'> / 3</small>", "מה שנזכרתם" + (mins >= 2 ? ", אחרי כ-" + mins + " דקות" : ""),
+      '<p class="note">' + (g[0] < 2 ? "את העיקר כדאי לנסח לעצמכם כבר בזמן הקריאה: ״מה הטקסט הזה רוצה שאדע?״. " : "") + "שליפה פתוחה, שבה מנסים להיזכר לפני שרואים את התשובה, מחזקת את הזיכרון יותר מבחירה מתוך אפשרויות, במיוחד כשמקבלים משוב אחריה.</p>") + contBtn();
+    bindNext(el, function () { done({ k: "m", label: "מה שנזכרתם מהטקסט", val: scTxt(sc) + " מתוך 3" }); });
+  }
+  show();
+};
+
 /* ---------- pegs ---------- */
 STEPS.pegs = function (st, el, done) {
   var items = sample(NOUNS, 10), head = kicker("pegs", "שיטת היתדות"), i = 0;
@@ -261,12 +328,12 @@ STEPS.pegs = function (st, el, done) {
   }
   function quiz() {
     var idx = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), qs = [];
-    idx.slice(0, 4).forEach(function (k) { var o = optsWith(items[k], items, 4); qs.push({ q: "מה היה במקום " + (k + 1) + "?", opts: o.opts, a: 0 }); });
-    idx.slice(4, 6).forEach(function (k) { var nums = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], o = optsWith(String(k + 1), nums, 4); qs.push({ q: "באיזה מקום היה ״" + esc(items[k]) + "״?", opts: o.opts, a: 0 }); });
-    mcqSeq(el, qs, head, function (sc) {
-      pushCap(memList("pegs"), { g: sc, n: qs.length, t: Date.now() }); touchDay(); save();
-      el.innerHTML = head + resultHTML(sc + "<small style='font-size:22px;color:var(--mute)'> / " + qs.length + "</small>", "תשובות נכונות", '<p class="note">היתרון של יתדות: אפשר לשלוף ישירות לפי מספר. בהתחלה זה איטי. אחרי כמה תרגולים התמונות נבנות כמעט מעצמן.</p>') + contBtn();
-      bindNext(el, function () { done({ k: "m", label: "יתדות", val: sc + " מתוך " + qs.length }); });
+    idx.slice(0, 4).forEach(function (k) { qs.push({ q: "מה היה במקום " + (k + 1) + "?", a: items[k] }); });
+    idx.slice(4, 6).forEach(function (k) { qs.push({ q: "באיזה מקום היה ״" + esc(items[k]) + "״?", a: "במקום " + (k + 1) + " (" + PEGS[k][0] + ")" }); });
+    recallSeq(el, qs, head, function (sc) {
+      pushCap(memList("pegs"), { g: sc, n: qs.length, r: 1, t: Date.now() }); touchDay(); save();
+      el.innerHTML = head + resultHTML(scTxt(sc) + "<small style='font-size:22px;color:var(--mute)'> / " + qs.length + "</small>", "מה ששלפתם מהזיכרון", '<p class="note">היתרון של יתדות: אפשר לשלוף ישירות לפי מספר. בהתחלה זה איטי. אחרי כמה תרגולים התמונות נבנות כמעט מעצמן.</p>') + contBtn();
+      bindNext(el, function () { done({ k: "m", label: "יתדות", val: scTxt(sc) + " מתוך " + qs.length }); });
     });
   }
 };
@@ -290,11 +357,11 @@ STEPS.palace = function (st, el, done) {
     bindNext(el, function () { clearTimeout(t); i++; card(); });
   }
   function quiz() {
-    var L = loci(), idx = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 6), qs = idx.map(function (k) { var o = optsWith(items[k], items, 4); return { q: "מה היה ב" + esc(L[k]) + "?", opts: o.opts, a: 0 }; });
-    mcqSeq(el, qs, head, function (sc) {
-      pushCap(memList("palace"), { g: sc, n: qs.length, t: Date.now() }); touchDay(); save();
-      el.innerHTML = head + resultHTML(sc + "<small style='font-size:22px;color:var(--mute)'> / " + qs.length + "</small>", "תשובות נכונות", '<p class="note">נסו עכשיו ללכת במסלול בדמיון מההתחלה ועד הסוף, ולהיזכר בכל עשרת הפריטים לפי הסדר. אחרי כמה ימים של תרגול, זה נעשה מהיר באופן מפתיע.</p>') + contBtn();
-      bindNext(el, function () { done({ k: "m", label: "ארמון זיכרון", val: sc + " מתוך " + qs.length }); });
+    var L = loci(), idx = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 6), qs = idx.map(function (k) { return { q: "מה היה ב" + esc(L[k]) + "? (תחנה " + (k + 1) + ")", a: items[k] }; });
+    recallSeq(el, qs, head, function (sc) {
+      pushCap(memList("palace"), { g: sc, n: qs.length, r: 1, t: Date.now() }); touchDay(); save();
+      el.innerHTML = head + resultHTML(scTxt(sc) + "<small style='font-size:22px;color:var(--mute)'> / " + qs.length + "</small>", "מה ששלפתם מהזיכרון", '<p class="note">נסו עכשיו ללכת במסלול בדמיון מההתחלה ועד הסוף, ולהיזכר בכל עשרת הפריטים לפי הסדר. אחרי כמה ימים של תרגול, זה נעשה מהיר באופן מפתיע.</p>') + contBtn();
+      bindNext(el, function () { done({ k: "m", label: "ארמון זיכרון", val: scTxt(sc) + " מתוך " + qs.length }); });
     });
   }
   intro();
@@ -304,13 +371,13 @@ STEPS.palace = function (st, el, done) {
 STEPS.pairsRecall = function (st, el, done) {
   var pend = ST.pending; if (!pend) { done(); return; }
   var hrs = Math.round((Date.now() - pend.t) / 3600000), seconds = pend.pairs.map(function (p) { return p[1]; }), head = kicker("srs", "שליפה מהאימון הקודם");
-  var qs = shuffle(pend.pairs).map(function (p) { var o = optsWith(p[1], seconds, 4); return { q: "מה היה הזוג של <b>״" + esc(p[0]) + "״</b>?", opts: o.opts, a: 0 }; });
+  var qs = shuffle(pend.pairs).map(function (p) { return { q: "מה היה הזוג של <b>״" + esc(p[0]) + "״</b>?", a: p[1] }; });
   el.innerHTML = head + '<p class="qtext sm">באימון הקודם, לפני כ-' + (hrs >= 24 ? Math.round(hrs / 24) + " " + (Math.round(hrs / 24) === 1 ? "יום" : "ימים") : hrs + " שעות") + ', שיננתם ' + pend.pairs.length + ' זוגות מילים. בואו נראה מה נשאר.</p><p class="inst">זו שליפה אחרי זמן: הסוג שבונה זיכרון לטווח ארוך.</p>' + contBtn("להתחיל");
   bindNext(el, function () {
-    mcqSeq(el, qs, head, function (sc) {
-      pushCap(memList("pairs"), { g: sc, n: qs.length, h: hrs, t: Date.now() }); ST.pending = null; touchDay(); save();
-      el.innerHTML = head + resultHTML(sc + "<small style='font-size:22px;color:var(--mute)'> / " + qs.length + "</small>", "זוגות שזכרתם אחרי " + (hrs >= 24 ? Math.round(hrs / 24) + " " + (Math.round(hrs / 24) === 1 ? "יום" : "ימים") : hrs + " שעות"), '<p class="note">זוגות שקישרתם בתמונה חיה נשארים הרבה יותר מזוגות ששיננתם בחזרה. אם שכחתם, זה בדיוק המידע שעוזר: בפעם הבאה, השקיעו עוד שנייה בתמונה.</p>') + contBtn();
-      bindNext(el, function () { done({ k: "m", label: "זוגות מהאימון הקודם", val: sc + " מתוך " + qs.length }); });
+    recallSeq(el, qs, head, function (sc) {
+      pushCap(memList("pairs"), { g: sc, n: qs.length, h: hrs, r: 1, t: Date.now() }); ST.pending = null; touchDay(); save();
+      el.innerHTML = head + resultHTML(scTxt(sc) + "<small style='font-size:22px;color:var(--mute)'> / " + qs.length + "</small>", "זוגות שזכרתם אחרי " + (hrs >= 24 ? Math.round(hrs / 24) + " " + (Math.round(hrs / 24) === 1 ? "יום" : "ימים") : hrs + " שעות"), '<p class="note">זוגות שקישרתם בתמונה חיה נשארים הרבה יותר מזוגות ששיננתם בחזרה. אם שכחתם, זה בדיוק המידע שעוזר: בפעם הבאה, השקיעו עוד שנייה בתמונה.</p>') + contBtn();
+      bindNext(el, function () { done({ k: "m", label: "זוגות מהאימון הקודם", val: scTxt(sc) + " מתוך " + qs.length }); });
     });
   });
 };

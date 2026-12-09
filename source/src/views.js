@@ -39,7 +39,9 @@ var PR = {
   time: { t: "תחושת זמן", d: "כמה זמן עבר? טווח של 90%", ic: "time", sec: "cal", b: function () { return [1, 2, 3, 4].map(function () { return { type: "time" }; }); } },
   selfpred: { t: "ניבוי עצמי", d: "נבאו בכמה מתוך 5 טענות תצדקו", ic: "target", sec: "cal", b: function () { var s = [{ type: "selfpred" }]; pickBank("b", 5).forEach(function (i) { s.push({ type: "bin", i: i, sp: 1 }); }); s.push({ type: "selfres" }); return s; } },
   srs: { t: "חזרה מרווחת", d: "עובדות שהפתיעו אתכם ומושגים מהשיעורים", ic: "srs", sec: "ltm", b: function () { return srsDue().slice(0, 20).map(function (id) { return { type: "srs", id: id }; }); } },
-  story: { t: "סיפור ופרטים", d: "קוראים סיפור קצר, ועונים אחרי הפסקה", ic: "story", sec: "ltm", b: function () { var s = pickFrom("st", STORIES.length, 1)[0]; return [{ type: "storyRead", s: s }, { type: "storyQ", s: s }]; } },
+  /* "מה זוכרים ממה שקוראים" took the place of "סיפור ופרטים" (December 2026). The stories stay in the bank (STORIES) and no
+     longer come up; their history stays in the progress screen. */
+  read: { t: "מה זוכרים ממה שקוראים", d: "טקסט קצר ושימושי, ואחר כך שליפה פתוחה: העיקר, הלמה והפרט שחשוב", ic: "story", sec: "ltm", b: function () { var r = pickFrom("rd", READS.length, 1)[0]; return [{ type: "readText", r: r }, { type: "readQ", r: r }]; } },
   words: { t: "רשימת מילים", d: "9 עד 21 מילים לפי ההצלחה שלכם, עם ניבוי של כמה תזכרו", ic: "words", sec: "ltm", b: function () { return [{ type: "words" }]; } },
   digits: { t: "טווח ספרות", d: "מדידה: כמה ספרות אתם זוכרים, קדימה ובסדר הפוך", ic: "digits", sec: "stm", b: function () { return [{ type: "digits" }]; } },
   chunk: { t: "מספרים ארוכים בגושים", d: "לזכור יותר ספרות בעזרת קיבוץ", ic: "chunk", sec: "stm", b: function () { return [{ type: "chunk" }]; } },
@@ -64,8 +66,8 @@ function startPractice(key) {
 }
 /* the memory drill of the day. Digit span and the location sequence left the rotation (December 2026): they measure short-term
    memory, but practising them does not improve memory in life (Melby-Lervåg, Redick & Hulme, 2016). They stay as measures. */
-var DRILLS = ["words", "story", "pegs", "palace", "chunk"];
-var DRILL_NAMES = { words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "גושים" };
+var DRILLS = ["words", "read", "pegs", "palace", "chunk"];
+var DRILL_NAMES = { read: "טקסט ושליפה", words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "גושים" };
 function todayDrill() { return DRILLS[dayNum() % DRILLS.length]; }
 /* one thinking step for the daily session: "bias" is a decision of your own now, not a naming question */
 function thinkOne(t) { return t === "bias" ? (bmePlan(1)[0] || nThink("bias", 1)[0]) : nThink(t, 1)[0]; }
@@ -73,7 +75,7 @@ function pairsReady() { return ST.pending && Date.now() - ST.pending.t >= 6 * 36
 function buildDaily() {
   var steps = [], d = dayNum(), drill = todayDrill(), story = null;
   if (pairsReady()) steps.push({ type: "pairsRecall" });
-  if (drill === "story") { story = pickFrom("st", STORIES.length, 1)[0]; steps.push({ type: "storyRead", s: story, later: true }); }
+  if (drill === "read") { story = pickFrom("rd", READS.length, 1)[0]; steps.push({ type: "readText", r: story, later: true }); }
   /* the recipe follows what the app learned (learn.js): focus on the biggest calibration gap, and the session length */
   var plan = dailyPlan(), r = pickBank("r", plan.nr), b = pickBank("b", plan.nb);
   var RS = r.map(function (ri, k) {
@@ -88,7 +90,7 @@ function buildDaily() {
   /* the perception and time-sense questions left the daily session (December 2026). They stay in free practice and in the
      monthly check. */
   K.forEach(function (s) { steps.push(s); });
-  if (drill !== "story") steps.push({ type: drill });
+  if (drill !== "read") steps.push({ type: drill });
   var th = [];
   if (d % 3 === 0) th.push({ type: "fermi", i: pickFrom("f", FERMI.length, 1)[0] });
   else if (d % 3 === 1) th.push({ type: "bayes" });
@@ -96,7 +98,7 @@ function buildDaily() {
   th.push(nThink("trap", 1)[0]);
   if (plan.think > 2) th.push(thinkOne(pickThinkType(["prob", "bias", "cause"])));
   th.slice(0, plan.think).forEach(function (s) { steps.push(s); });
-  if (story != null) steps.push({ type: "storyQ", s: story });
+  if (story != null) steps.push({ type: "readQ", r: story });
   srsDue().slice(0, plan.srs).forEach(function (id) { steps.push({ type: "srs", id: id }); });
   if (!ST.pending || steps[0].type === "pairsRecall") steps.push({ type: "pairsLearn" });
   return { title: "אימון יומי", steps: steps, kind: "daily" };
@@ -136,7 +138,7 @@ VIEWS.today = function () {
     "</div>" + figsRow(o) + "</section>";
   var doneToday = ST.daily[dayNum()], due = srsDue().length, drill = todayDrill();
   var plan = dailyPlan();
-  var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], [drill === "story" ? "story" : PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
+  var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], [PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
   if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
   if (due) parts.push(["srs", Math.min(due, plan.srs) + " כרטיסי חזרה"]);
   h += '<section class="plate"><h3>האימון היומי</h3><p>כ-' + plan.min + ' דקות. כיול, זיכרון וחשיבה, מעורבבים, כי שזירה עובדת טוב יותר מתרגול חסום.</p>' +
@@ -179,7 +181,7 @@ VIEWS.cal = function () {
 VIEWS.mem = function () {
   var due = srsDue().length, f = memRec("dsf"), b = memRec("dsb"), g = memRec("grid"), c = memRec("chunk");
   var h = topBar() + '<h2 class="page-h">זיכרון</h2><p class="page-p">שיפור כללי של קידוד ושליפה, בשיטות שנבדקו במחקר. בלי הבטחות לקסמים: מה שמשתפר הוא האסטרטגיה, והיא עוברת איתכם לכל מקום.</p>';
-  h += '<h2 class="sec">לטווח ארוך</h2><div class="rows">' + row("prac", "srs", "srs", PR.srs.t, PR.srs.d, "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev")) + row("prac", "story", "story", PR.story.t, PR.story.d, "") + row("prac", "words", "words", PR.words.t, PR.words.d, "") + "</div>";
+  h += '<h2 class="sec">לטווח ארוך</h2><div class="rows">' + row("prac", "srs", "srs", PR.srs.t, PR.srs.d, "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev")) + row("prac", "read", "story", PR.read.t, PR.read.d, "") + row("prac", "words", "words", PR.words.t, PR.words.d, "") + "</div>";
   h += '<p class="note">' + (ST.pending ? (pairsReady() ? "זוגות המילים מהאימון הקודם מחכים לשליפה באימון היומי." : "זוגות המילים שלכם יחכו לשליפה באימון היומי הבא, אחרי 6 שעות לפחות.") : "בסוף כל אימון יומי תקבלו זוגות מילים לשלוף באימון הבא.") + "</p>";
   var np = pplState().list.length;
   h += '<h2 class="sec">טכניקות</h2><div class="rows">' + row("people", "", "names", "לזכור אנשים", "שמות ופרטים של אנשים אמיתיים, ושגרה שתעבור אליכם", np ? plural(np, "אדם אחד", "אנשים") : "") + ["palace", "pegs"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") +
@@ -310,7 +312,7 @@ VIEWS.prog = function () {
     "<div><b>" + (c.best || "—") + "</b><span>ספרות במספר ארוך</span></div><div><b>" + (g.best || "—") + "</b><span>רצף מיקומים</span></div>" +
     wordsKV(mw) +
     "<div><b>" + avgOf("pairs") + "</b><span>זוגות שנשמרו לאימון הבא</span></div>" +
-    "<div><b>" + avgOf("story") + "</b><span>פרטים מסיפורים</span></div><div><b>" + (pplRec7() != null ? pct(pplRec7()) : "—") + "</b><span>שמות ופרטים של אנשים, אחרי שבוע</span></div>" +
+    "<div><b>" + avgOf("read") + "</b><span>מה שנזכרתם מטקסטים (שליפה פתוחה)</span></div><div><b>" + avgOf("story") + "</b><span>פרטים מסיפורים</span></div><div><b>" + (pplRec7() != null ? pct(pplRec7()) : "—") + "</b><span>שמות ופרטים של אנשים, אחרי שבוע</span></div>" +
     "<div><b>" + avgOf("palace") + "</b><span>ארמון זיכרון</span></div><div><b>" + avgOf("pegs") + "</b><span>יתדות</span></div></div></div>");
 
   var TS = trapStats();

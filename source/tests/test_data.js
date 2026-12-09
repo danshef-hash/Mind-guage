@@ -212,7 +212,7 @@ check("stop or not: the kind is shown only after answering", /\/\* after the ans
 
 /* the daily session: digit span and the location sequence left the rotation, perception and time sense left the session */
 var drills = (viewsSrc.match(/var DRILLS = \[([^\]]*)\]/) || [])[1] || "";
-check("daily: digit span and the location sequence are no longer daily drills, the others stay", !/digits|grid/.test(drills) && ["words", "story", "pegs", "palace", "chunk"].every(function (d) { return drills.indexOf('"' + d + '"') >= 0; }), drills);
+check("daily: digit span and the location sequence are no longer daily drills, the others stay", !/digits|grid/.test(drills) && ["words", "read", "pegs", "palace", "chunk"].every(function (d) { return drills.indexOf('"' + d + '"') >= 0; }), drills);
 var bd = grab(viewsSrc, "buildDaily");
 check("daily: no perception or time-sense question in the daily session", !/"dots"|"lines"|"angle"|"time"/.test(bd));
 check("daily: perception and time sense stay in free practice", /per: \{ t: "תפיסה"/.test(viewsSrc) && /time: \{ t: "תחושת זמן"/.test(viewsSrc) && /\["range", "bin", "mcq", "levels", "spies", "past", "per", "time", "selfpred"\]/.test(viewsSrc));
@@ -291,6 +291,24 @@ check("biases on you: effects average only measured decisions, with the start an
 check("biases on you: old states get an empty record", /bme: \{ open: \{\}, res: \[\], seen: \{\}, nm: \{\} \}/.test(core));
 check("biases on you: the practice and the daily session use decisions, the older questions only name them", /bias: \{ t: "הטיות עליכם"[^\n]*bmePlan\(4\)/.test(viewsSrc) && /function thinkOne\(t\) \{ return t === "bias" \? \(bmePlan\(1\)\[0\]/.test(viewsSrc) && !/nThink\(pickThinkType/.test(grab(viewsSrc, "buildDaily")));
 check("biases on you: the decision is labelled neutrally, without the word bias", /kicker\("bias", "החלטה שלכם"\)/.test(bmeSrc));
+
+/* ---------- what you remember of what you read, and open recall in place of choosing among four ---------- */
+var rx = { Math: Math };
+vm.createContext(rx);
+vm.runInContext(fs.readFileSync(path.join(SRC, "data_read.js"), "utf8") + ";this.R = READS; this.K = READ_KINDS;", rx);
+var RD = rx.R, memSrc = fs.readFileSync(path.join(SRC, "mem.js"), "utf8");
+check("reading: about 30 short texts with unique ids and titles", RD.length >= 30 && dups(RD.map(function (r) { return r.id; })).length === 0 && dups(RD.map(function (r) { return r.t; })).length === 0, RD.length);
+var rdBad = RD.filter(function (r) { var w = r.x.split(/\s+/).length; return !rx.K[r.k] || w < 50 || w > 130 || !r.g || r.g.length > 160 || !(r.w && r.w[0] && r.w[1]) || !(r.d && r.d[0] && r.d[1]) || !/\?״?$/.test(r.w[0]); });
+check("reading: every text is short (50-130 words), with the point in one sentence, a why question and a detail question", !rdBad.length, rdBad.map(function (r) { return r.id + ":" + r.x.split(/\s+/).length; }).join(" "));
+var kinds = {}; RD.forEach(function (r) { kinds[r.k] = (kinds[r.k] || 0) + 1; });
+check("reading: explanations, instructions and research findings, at least 8 of each", ["ex", "how", "res"].every(function (k) { return kinds[k] >= 8; }), JSON.stringify(kinds));
+check("reading: the why questions ask why", RD.every(function (r) { return /^למה|למה /.test(r.w[0]); }));
+check("reading: research findings name who found them, with a year", RD.filter(function (r) { return r.k === "res"; }).every(function (r) { return /\(\d{4}\)|ב-\d{4}/.test(r.x); }));
+check("reading: the old stories stay in the bank, and no longer come up in practice or in the daily session", D.STORIES.length >= 60 && !/STORIES/.test(grab(viewsSrc, "buildDaily")) && !/storyRead|storyQ/.test(viewsSrc));
+check("reading: the daily drill rotation has the reading drill in place of the story", /var DRILLS = \["words", "read", "pegs", "palace", "chunk"\]/.test(viewsSrc));
+check("open recall: pegs, the memory palace and yesterday's pairs no longer choose among four", ["STEPS.pegs", "STEPS.palace", "STEPS.pairsRecall"].every(function (n) { var i = memSrc.indexOf(n + " = function"), j = memSrc.indexOf("\nSTEPS.", i + 10); var body = memSrc.slice(i, j < 0 ? undefined : j); return i >= 0 && /recallSeq\(/.test(body) && !/mcqSeq\(|optsWith\(/.test(body); }));
+check("open recall: answers are shown only after trying, then rated as in the spaced repetition", /data-show>/.test(grab(memSrc, "recallSeq")) && /score \+= g \/ 2/.test(grab(memSrc, "recallSeq")) && /\[0, "לא זכרתי"\], \[1, "בערך"\], \[2, "זכרתי"\]/.test(memSrc));
+check("open recall: results are marked as open recall, so they can be told apart from the older multiple choice", (memSrc.match(/r: 1, t: Date\.now\(\)/g) || []).length === 3);
 
 /* ---------- permanent question references (ids.js) and content fixes ---------- */
 var ix = { console: console, Math: Math, Date: Date, JSON: JSON };
