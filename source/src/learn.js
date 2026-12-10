@@ -36,7 +36,7 @@ function abUpd(T, y, bd) {
 }
 function abilityPass(scale, since) {
   var out = { r: {}, b: {}, g: { r: { m: LOGIT70, v: 1, n: 0 }, b: { m: LOGIT70, v: 1, n: 0 } }, n: 0, ll: 0, scale: scale };
-  ST.log.forEach(function (e) {
+  calLog().forEach(function (e) {
     if ((e.t || 0) <= since) return;
     var y = knowY(e); if (y == null) return;
     var bank = e.k === "p" ? "b" : "r", bd = scale * (diffOf(bank, e.i) - 2), G = out.g[bank];
@@ -90,7 +90,7 @@ function topicW(cat) {
 /* ---------- calibration bias per confidence level (drives the daily focus) ---------- */
 function recentCal() {
   var since = LS().rs.focus || 0;
-  return ST.log.filter(function (e) { return (e.t || 0) > since && (e.k === "r" || (e.k === "p" && e.s !== "think")); }).slice(-400);
+  return calLog().filter(function (e) { return (e.t || 0) > since && (e.k === "r" || (e.k === "p" && e.s !== "think")); }).slice(-400);
 }
 function learnBias() {
   var L = LS(), rec = recentCal(), lv = {};
@@ -153,7 +153,7 @@ function dailyPlan() {
 }
 
 /* ---------- help at the moment of decision, and how it fades ---------- */
-function recentKnow(kind) { var since = LS().rs.focus || 0; return ST.log.filter(function (e) { return (e.t || 0) > since && e.k === kind && CATS[e.s]; }).slice(-400); }
+function recentKnow(kind) { var since = LS().rs.focus || 0; return calLog().filter(function (e) { return (e.t || 0) > since && e.k === kind && CATS[e.s]; }).slice(-400); }
 function mirrorStats() {
   var P = recentKnow("p"), m = {};
   CONF2.forEach(function (c) {
@@ -195,7 +195,7 @@ function coachText(c) {
   return base + "לפי התשובות שלכם, טווח רחב " + f + " היה מביא אתכם ל-<bdi>" + cp + "%</bdi>.";
 }
 function topicCal(cat) {
-  var since = LS().rs.focus || 0, P = ST.log.filter(function (e) { return (e.t || 0) > since && e.k === "p" && e.s === cat; }).slice(-200);
+  var since = LS().rs.focus || 0, P = calLog().filter(function (e) { return (e.t || 0) > since && e.k === "p" && e.s === cat; }).slice(-200);
   var n = P.length, k = P.filter(function (e) { return e.ok; }).length, mp = n ? mean(P.map(function (e) { return e.p; })) : 0, wi = wilson(k, n);
   return { n: n, acc: n ? k / n : 0, mp: mp, st: n < 10 ? "few" : mp > wi[1] ? "over" : mp < wi[0] ? "under" : "ok", gap: n ? Math.round((mp - k / n) * 100) : 0 };
 }
@@ -206,7 +206,7 @@ function topicNote(cat) {
 }
 function topicNoteR(cat) {
   if (!LS().on.coach) return "";
-  var since = LS().rs.focus || 0, R = ST.log.filter(function (e) { return (e.t || 0) > since && e.k === "r" && e.s === cat && (e.c || .9) === .9; }).slice(-100);
+  var since = LS().rs.focus || 0, R = calLog().filter(function (e) { return (e.t || 0) > since && e.k === "r" && e.s === cat && (e.c || .9) === .9; }).slice(-100);
   if (R.length < 8) return "";
   var k = R.filter(function (e) { return e.ok; }).length, wi = wilson(k, R.length);
   return .9 > wi[1] ? "בנושא הזה הטווחים של <bdi>90%</bdi> שלכם פגעו רק ב-<bdi>" + pct(k / R.length) + "</bdi> מתוך " + R.length + "." : "";
@@ -217,12 +217,12 @@ function ocOf(P) { var n = P.length; if (!n) return null; var acc = P.filter(fun
 /* ---------- is it working: calibration early versus recent ---------- */
 function twoProp(k1, n1, k2, n2) { var p = (k1 + k2) / (n1 + n2), se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2)); return se ? (k2 / n2 - k1 / n1) / se : 0; }
 function trendInfo() {
-  var P = ST.log.filter(function (e) { return e.k === "p" && CATS[e.s]; }), out = {};
+  var P = calLog().filter(function (e) { return e.k === "p" && CATS[e.s]; }), out = {};
   if (P.length >= 100) {
     var a = ocOf(P.slice(0, 50)), b = ocOf(P.slice(-50)), se = 100 * Math.sqrt((a.acc * (1 - a.acc) + b.acc * (1 - b.acc)) / 50);
     out.b = { a: a, b: b, better: Math.abs(b.oc) < Math.abs(a.oc) - 1.65 * se, worse: Math.abs(b.oc) > Math.abs(a.oc) + 1.65 * se };
   } else out.b = { need: 100 - P.length };
-  var R = ST.log.filter(function (e) { return e.k === "r" && CATS[e.s] && (e.c || .9) === .9; });
+  var R = calLog().filter(function (e) { return e.k === "r" && CATS[e.s] && (e.c || .9) === .9; });
   if (R.length >= 60) {
     var h1 = R.slice(0, 30).filter(function (e) { return e.ok; }).length, h2 = R.slice(-30).filter(function (e) { return e.ok; }).length, z = twoProp(h1, 30, h2, 30);
     var d1 = Math.abs(h1 / 30 - .9), d2 = Math.abs(h2 / 30 - .9);
@@ -234,7 +234,7 @@ function trendInfo() {
 }
 /* answer speed: are fast answers less accurate? */
 function speedInfo() {
-  var P = ST.log.filter(function (e) { return e.k === "p" && CATS[e.s] && e.ms > 0; }).slice(-300);
+  var P = calLog().filter(function (e) { return e.k === "p" && CATS[e.s] && e.ms > 0; }).slice(-300);
   if (P.length < 45) return { need: 45 - P.length };
   var s = P.slice().sort(function (a, b) { return a.ms - b.ms; }), t = Math.floor(s.length / 3), F = s.slice(0, t), S = s.slice(-t);
   var kf = F.filter(function (e) { return e.ok; }).length, ks = S.filter(function (e) { return e.ok; }).length;

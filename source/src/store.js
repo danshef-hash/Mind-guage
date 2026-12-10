@@ -138,5 +138,11 @@ window.DG_APP = {
     try { ls = p.keys && p.keys.mg1 ? JSON.parse(p.keys.mg1).sid || null : null; } catch (e) { }
     IDB.ready = false; clearTimeout(MIR_T);
     return idbPut("state", { st: full, sid: fs, lsFail: ls && ls !== fs ? ls : null, t: Date.now(), n: -1 });
+  },
+  /* a backup file was made: the reminder on the Today screen goes away, and a backup started from it is confirmed */
+  backedUp: function () {
+    var how = BK_CARD; BK_CARD = null;
+    if (how) queueToast("check", "הגיבוי נשמר", how === "share" ? "הקובץ נשלח. אפשר לשחזר ממנו בכל טלפון, בהגדרות, ב״גיבוי ושחזור״." : "הקובץ נשמר בתיקיית ההורדות. אפשר לשחזר ממנו בהגדרות, ב״גיבוי ושחזור״.");
+    if (TAB === "today") render();
   }
 };

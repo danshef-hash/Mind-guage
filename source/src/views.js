@@ -131,7 +131,7 @@ function lessonRows(sec) {
 function nextLesson() { for (var i = 0; i < LESSONS.length; i++) if (!ST.lessons[LESSONS[i].id]) return LESSONS[i]; return null; }
 
 VIEWS.today = function () {
-  var o = calc(ST.log), vd = verdict(o.oc), enough = o.n >= 10, oc = enough ? o.oc : null;
+  var o = calc(calLog()), vd = verdict(o.oc), enough = o.n >= 10, oc = enough ? o.oc : null;
   var h = topBar() + levelStrip();
   h += '<section class="hero" aria-label="מד הביטחון">' + gaugeSVG(oc) + '<div class="read">' +
     (oc != null ? '<div class="big ltr">' + signed(oc) + '</div><div class="lbl">' + (Math.abs(oc) <= 5 ? "נקודות מהכיול המושלם" : oc > 0 ? "נקודות ביטחון יתר" : "נקודות ביטחון חסר") + '</div><span class="verdict ' + vd.c + '">' + vd.t + "</span>"
@@ -142,6 +142,9 @@ VIEWS.today = function () {
   /* "הרשימה שלי": a list placed earlier waits for its check at the next visit, with no notifications */
   if (listReady(lc)) h += '<section class="plate listplate" data-listcard><h3>' + ic(lc.m === "pegs" ? "pegs" : "palace") + "הרשימה שלכם מחכה</h3><p>לפני " + listAgo(lc.t) + " הנחתם " + lc.it.length + " פריטים " + listOnto(lc) + ". בלי להציץ: מה נשאר? דקה או שתיים.</p>" +
     '<button class="btn wide" type="button" data-a="listcheck">' + ic("eye") + "לבדוק מה נשאר</button></section>";
+  /* a backup reminder, with no notifications, and until a first monthly check is made, the opening check */
+  if (bkDue()) h += bkPlate();
+  if (benchNone()) h += basePlate();
   var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], [PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
   if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
   if (due) parts.push(["srs", Math.min(due, plan.srs) + " כרטיסי חזרה"]);
@@ -156,7 +159,7 @@ VIEWS.today = function () {
   for (var i = 6; i >= 0; i--) { var dn = t - i, dd = new Date(dn * 86400000); days += '<i class="' + (ST.days[dn] ? "on" : "") + (i === 0 && !ST.days[dn] ? " now" : "") + '">' + HEB_DAYS[dd.getUTCDay()] + "</i>"; }
   h += '<div class="streak"><div><b>' + sk + "</b><small>" + (sk === 1 ? "יום ברצף" : "ימים ברצף") + '</small></div><div class="d" style="direction:ltr">' + days + "</div></div>";
   h += '<h2 class="sec">להמשיך</h2><div class="rows">';
-  if (benchDue() && ST.log.length >= 20) h += row("bench", "", "target", "בדיקת הכיול החודשית", "24 שאלות בלי עזרה ובלי משוב, כ-8 דקות. אותה בדיקה בכל חודש", "", '<span class="badge">חדש</span>');
+  if (!benchNone() && benchDue() && ST.log.length >= 20) h += row("bench", "", "target", "בדיקת הכיול החודשית", "24 שאלות בלי עזרה ובלי משוב, כ-8 דקות. אותה בדיקה בכל חודש", "", '<span class="badge">חדש</span>');
   var pd = predsDue().length; if (pd) h += row("journal", "", "journal", "תחזיות שמחכות להכרעה", "הגיע הזמן לבדוק מה קרה בפועל", "", '<span class="badge">' + pd + "</span>");
   if (!ST.lessons.c1) h += row("lesson", "c1", "lesson", "מתחילים כאן: מה זה כיול?", "למה זה לא מבחן ידע, ולמה זה חשוב", "");
   h += row("prac", "srs", "srs", "חזרה מרווחת", due ? "כרטיסים שמחכים לשליפה היום" : "אין כרטיסים לחזרה היום", "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev"));
@@ -166,7 +169,7 @@ VIEWS.today = function () {
   return h;
 };
 VIEWS.cal = function () {
-  var o = calc(ST.log.filter(function (e) { return e.s !== "think"; })), cats = catsOn();
+  var o = calc(calLog().filter(function (e) { return e.s !== "think"; })), cats = catsOn();
   var h = topBar() + '<h2 class="page-h">כיול</h2><p class="page-p">לדעת כמה אתם יודעים. התרגולים כאן בודקים את ההתאמה בין הביטחון שלכם לבין המציאות, לא את כמות הידע. גם ״אין לי מושג״ יכול להיות תשובה מכוילת.</p>';
   h += '<div class="hero" style="padding:4px 14px 14px">' + figsRow(o).replace('class="figs"', 'class="figs" style="border-top:0"') + "</div>";
   h += '<h2 class="sec">תרגול</h2><div class="rows">' + ["range", "bin", "mcq", "levels", "spies", "past", "per", "time", "selfpred"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") + "</div>";
@@ -242,24 +245,66 @@ function dirLine(D) {
   return '<b data-dir="steady">יציב.</b> הפער הממוצע בחמשת האימונים האחרונים הוא ' + B + " נקודות, בערך כמו בחמשת שלפניהם (" + A + ")" + side + ".";
 }
 function benchLine() {
-  var R = (ST.bench && ST.bench.res) || [], last = R[R.length - 1], due = benchDue();
-  var t = last ? "בדיקה חודשית אחרונה (" + monthTxt(last.m) + "): <bdi>" + (last.oc != null ? signed(last.oc) : "—") + "</bdi>" + (last.oc != null ? ", " + verdict(last.oc).t : "") + "." : "עוד לא נעשתה בדיקה חודשית. היא בודקת את הכיול בלי עזרה ובלי משוב.";
+  var R = (ST.bench && ST.bench.res) || [], last = R[R.length - 1], due = benchDue(), base = benchBase(), C = benchCmp(base, last);
+  var t = last ? "בדיקה חודשית אחרונה (" + monthTxt(last.m) + "): <bdi>" + (last.oc != null ? signed(last.oc) : "—") + "</bdi>" + (last.oc != null ? ", " + verdict(last.oc).t : "") + "." + (last === base ? " זו גם נקודת ההתחלה שלכם: הבדיקות הבאות יושוו אליה." : "")
+    : "עוד לא נעשתה בדיקה חודשית. היא בודקת את הכיול בלי עזרה ובלי משוב, והראשונה תהיה נקודת ההתחלה שלכם.";
   return '<p class="sum-bench">' + ic("target") + "<span>" + t + "</span></p>" +
-    (due && ST.log.length >= 20 ? '<button class="btn soft wide" type="button" data-a="bench">' + ic("target") + (R.length ? "לבדיקה של החודש" : "לבדיקה הראשונה") + "</button>" : "");
+    (C ? '<p class="sum-bench sum-base" data-cmp="' + C.st + '">' + ic("flag") + "<span>" + benchCmpTxt(C) + "</span></p>" : "") +
+    (due && (ST.log.length >= 20 || !R.length) ? '<button class="btn soft wide" type="button" data-a="bench">' + ic("target") + (R.length ? "לבדיקה של החודש" : "לבדיקת הפתיחה") + "</button>" : "");
+}
+/* the one line about answers to questions met before (rpStats, core.js); nothing when there are none */
+function rpLine() {
+  var R = rpStats(); if (!R.n && !R.skip) return "";
+  var t = R.n ? "שאלות שחזרו: <b>" + plural(R.n, "תשובה אחת", "תשובות") + "</b>, <b><bdi>" + pct(R.k / R.n) + "</bdi></b> מהן פגעו (נכונה או בתוך הטווח). לא נספרות במדדים שלמעלה, כי אולי זכרתם את התשובה." : "";
+  if (R.skip) t += R.n ? " דילגתם על " + (R.skip === 1 ? "שאלה אחת" : R.skip + " שאלות") + " כי זכרתם." : "דילגתם על " + (R.skip === 1 ? "שאלה אחת שחזרה" : R.skip + " שאלות שחזרו") + ", כי זכרתם את התשובה.";
+  return '<p class="sum-rp" data-rp>' + ic("srs") + "<span>" + t + "</span></p>";
+}
+/* ---------- a backup reminder on the Today screen, with no notifications ----------
+   Shown when there is something to lose (BK_MIN answers or more), no backup file was made in the last BK_DAYS days
+   (DataGuard's dg:lastBackup, or this app's own export), and "not now" was not chosen in the last BK_QUIET days.
+   "Back up now" makes DataGuard's backup file; when the phone can share files, sharing it is offered too. The status in
+   the settings is unchanged. */
+var BK_DAYS = 14, BK_QUIET = 7, BK_MIN = 50, BK_CARD = null;
+function bkLast() {
+  var dg = window.DG && DG.last ? DG.last() : +(lsGet("dg:lastBackup") || 0);
+  return Math.max(dg || 0, (ST.bk && ST.bk.x) || 0);
+}
+function bkDue() {
+  var q = (ST.bk && ST.bk.q) || 0, t = bkLast();
+  return ST.log.length >= BK_MIN && (!t || Date.now() - t >= BK_DAYS * 864e5) && dayNum() >= q;
+}
+function bkPlate() {
+  var t = bkLast(), d = t ? Math.floor((Date.now() - t) / 864e5) : 0, share = !!(window.DG && DG.canShare && DG.canShare());
+  return '<section class="plate bkplate" data-bkcard aria-labelledby="bkh"><h3 id="bkh">' + ic("down") + "כדאי לגבות את ההתקדמות</h3><p>" +
+    (t ? "הגיבוי האחרון לקובץ היה לפני " + d + " ימים." : "עוד לא נעשה גיבוי לקובץ.") + " ההתקדמות שמורה רק בטלפון, ויש בה כבר <bdi>" + group(ST.log.length) + "</bdi> תשובות. אם נתוני האתר יימחקו, רק קובץ גיבוי יחזיר אותן. זה לוקח כמה שניות.</p>" +
+    '<div class="btn-row"><button class="btn" type="button" data-a="bkup">' + ic("down") + 'לגבות עכשיו</button><button class="btn soft" type="button" data-a="bklater">לא עכשיו</button></div>' +
+    (share ? '<button class="link" type="button" data-a="bkshare">' + ic("share") + "או לשתף את הקובץ, למשל לדרייב או לוואטסאפ לעצמי</button>" : "") + "</section>";
+}
+function bkNow(share) {
+  if (!window.DG || !DG.backup) { if (window.DG) DG.open(); return; }
+  BK_CARD = share ? "share" : "dl";
+  if (share) DG.share(); else DG.backup();
+}
+function bkLater() { if (!ST.bk || typeof ST.bk !== "object") ST.bk = { q: 0, x: 0 }; ST.bk.q = dayNum() + BK_QUIET; save(); haptic("tap"); render(); }
+/* until a first monthly check is made: the opening check, the starting point every later check is compared with */
+function basePlate() {
+  return '<section class="plate baseplate" data-baseplate aria-labelledby="baseh"><h3 id="baseh">' + ic("target") + "בדיקת פתיחה</h3><p>" +
+    (ST.log.length >= 20 ? "עוד לא נעשתה בדיקת כיול מסודרת. " : "לפני שמתחילים להתאמן: ") + "24 שאלות, כ-8 דקות, בלי עזרה ובלי משוב עד הסוף. זו נקודת ההתחלה שלכם: כל בדיקה חודשית אחריה תושווה אליה, כדי לראות אם הכיול באמת משתפר.</p>" +
+    '<button class="btn wide" type="button" data-a="bench">' + ic("target") + "לבדיקת הפתיחה</button></section>";
 }
 function sumCard() {
-  var o = calc(ST.log), oc = o.n >= 10 ? o.oc : null, vd = verdict(oc), ses = ST.sessions.slice(-20);
+  var o = calc(calLog()), oc = o.n >= 10 ? o.oc : null, vd = verdict(oc), ses = ST.sessions.slice(-20);
   var h = '<section class="card sumcard" aria-labelledby="sumh"><h3 id="sumh">איפה אתם עומדים</h3>';
   h += oc != null ? '<div class="sum-top"><b class="big ltr">' + signed(oc) + '</b><div><span class="verdict ' + vd.c + '">' + vd.t + '</span><span class="lbl">' + (Math.abs(oc) <= 5 ? "נקודות מהכיול המושלם" : oc > 0 ? "נקודות ביטחון יתר" : "נקודות ביטחון חסר") + "</span></div></div>"
     : '<div class="sum-top"><b class="big sm">המד מתכייל</b><div><span class="lbl">' + (o.n ? "עוד " + (10 - o.n) + " תשובות והמספר יופיע כאן" : "אחרי 10 תשובות יופיע כאן אם יש לכם ביטחון יתר או חסר") + "</span></div></div>";
-  h += figsRow(o);
+  h += figsRow(o) + rpLine();
   h += '<h4 class="sum-h">לאן אתם מתקדמים</h4><p class="dir">' + dirLine(progDir()) + "</p>";
   h += ses.length >= 2 ? '<div class="chart">' + trendSVG(ses.map(function (s) { var d = new Date(s.t); return { v: s.oc, d: d.getDate() + "." + (d.getMonth() + 1) }; })) + '</div><p class="cap tr-cap">מגמה לאורך האימונים: מד הביטחון בכל אימון. הרצועה הירקרקה היא אזור הכיול (±5).</p>'
     : '<p class="cap tr-cap">מגמה לאורך האימונים: הגרף יופיע אחרי שני אימונים לפחות.</p>';
   return h + benchLine() + "</section>";
 }
 VIEWS.prog = function () {
-  var all = ST.log.filter(function (e) { return e.s !== "think"; }), o = calc(all);
+  var all = calLog().filter(function (e) { return e.s !== "think"; }), o = calc(all);
   var h = topBar() + '<h2 class="page-h">התקדמות</h2><p class="page-p">כל הנתונים נשמרים רק במכשיר הזה.</p>' + sumCard();
   /* the calibration chart */
   h += '<div class="card calcard"><h3>גרף הכיול שלכם</h3><p class="cap">כל נקודה היא רמת ביטחון שבחרתם. נקודה מתחת לקו האלכסוני: צדקתם פחות ממה שהצהרתם.</p>' +
@@ -284,7 +329,7 @@ VIEWS.prog = function () {
   h += grp("deep", "כיול לעומק", deepHead, discCard(o) + numbers + levelsCard(o) + diffCard());
 
   var rows = Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }).concat([["per", "תפיסה"], ["time", "תחושת זמן"], ["fermi", "הערכות פרמי"], ["past", "תחזיות לאחור"], ["own", "תחזיות אישיות"], ["plan", "הערכות זמן למשימות"]]).map(function (c) {
-    var x = calc(ST.log.filter(function (e) { return e.s === c[0]; }));
+    var x = calc(calLog().filter(function (e) { return e.s === c[0]; }));
     var tip = "<b>" + c[1] + "</b>" + (x.nr ? "טווחים: " + pct(x.rateAll) + " בפנים (" + x.nr + "), יעד " + pct(x.target) : "") + (x.nr && x.np ? "<br>" : "") + (x.np ? "ביטחון " + pct(x.meanP) + ", דיוק " + pct(x.acc) + " (" + x.np + ")" : "");
     return { lab: c[1], v: x.n >= 4 ? x.oc : null, tip: tip };
   });
@@ -295,7 +340,7 @@ VIEWS.prog = function () {
     (shown.length ? '<div class="chart">' + divBarsSVG(shown) + "</div>" : '<div class="empty">אין עדיין נושא עם 4 תשובות.</div>') +
     (wait.length ? '<p class="note">עוד אין מספיק תשובות: ' + wait.map(function (r) { return esc(r.lab); }).join(", ") + ".</p>" : "") + "</div>");
 
-  var Q = ST.log.filter(function (e) { return e.k === "q"; }), SP = ST.log.filter(function (e) { return e.k === "s" && e.ps; }), th = [];
+  var Q = calLog().filter(function (e) { return e.k === "q"; }), SP = calLog().filter(function (e) { return e.k === "s" && e.ps; }), th = [];
   if (Q.length >= 3) th.push("בחירה מרובה <bdi dir='ltr'>" + signed((mean(Q.map(function (e) { return e.p; })) - mean(Q.map(function (e) { return e.ok ? 1 : 0; }))) * 100) + "</bdi>");
   if (SP.length >= 3) th.push("חלוקות: <bdi>" + pct(mean(SP.map(function (e) { return e.ps[e.j]; }))) + "</bdi> למקטע הנכון");
   h += grp("types", "סוגי תשובה", th.length ? th.join(" · ") : "חלוקת הסתברות ובחירה מרובה, אחרי 3 שאלות מכל סוג", spiesCard() + mcqCard());
@@ -341,7 +386,7 @@ VIEWS.prog = function () {
   }
   var tt = Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return { lab: TTYPES[k], v: r && r.n ? r.ok / r.n : null, n: r && r.n ? r.n : 0, tip: "<b>" + TTYPES[k] + "</b>" + (r && r.n ? r.ok + " נכונות מתוך " + r.n : "") }; });
   var tr = ST.log.filter(function (e) { return e.k === "p" && e.s === "think"; }), dz = tr.filter(function (e) { return !e.ok && e.p >= .85; }).length;
-  var fe = ST.fermi, tn = sum(tt.map(function (r) { return r.n; })), tok = sum(Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return r && r.n ? r.ok : 0; }));
+  var fe = ST.fermi.filter(function (x) { return !x.rp; }), tn = sum(tt.map(function (r) { return r.n; })), tok = sum(Object.keys(TTYPES).map(function (k) { var r = ST.think[k]; return r && r.n ? r.ok : 0; }));
   h += grp("think", "חשיבה", tn ? "<bdi>" + pct(tok / tn) + "</bdi> נכונות מתוך " + tn + " שאלות" : "יופיע אחרי שאלות החשיבה הראשונות",
     '<div class="card"><h3>חשיבה</h3><p class="cap">אחוז התשובות הנכונות לפי סוג שאלה.</p><div class="chart">' + hbarsSVG(tt) + '</div><div class="kv" style="margin-top:12px">' +
     "<div><b>" + dz + "</b><span>״אזור מסוכן״: בטוחים מאוד וטעיתם, בשאלות ״לעצור או לא?״</span></div>" +
@@ -376,7 +421,7 @@ function discCard(o) {
     (sl < 4 ? "כרגע הביטחון שלכם כמעט לא משתנה בין תשובות נכונות לשגויות. זה המקום לשפר: לשאול ״מה בדיוק אני יודע כאן?״ לפני שבוחרים אחוז." : sl < 10 ? "יש הבחנה, אבל היא עדיין קטנה. נסו להשתמש בכל הסקאלה: 50% כשבאמת אין לכם מושג, ו-90% ומעלה רק כשאתם באמת יודעים." : "יש לכם הבחנה טובה: הביטחון שלכם עולה כשאתם באמת יודעים.") + "</p></div>";
 }
 function diffCard() {
-  var d = diffStats(ST.log), any = [1, 2, 3].some(function (k) { return d.b[k].n >= 5; });
+  var d = diffStats(calLog()), any = [1, 2, 3].some(function (k) { return d.b[k].n >= 5; });
   var cap = '<p class="cap">אפקט ״קשה–קל״: אצל רוב האנשים, בשאלות קשות הביטחון גבוה מהדיוק, ובשאלות קלות הוא דווקא נמוך ממנו. לכל טענה במאגר נקבעה רמת קושי מראש.</p>';
   if (!any) return '<div class="card"><h3>לפי רמת קושי</h3>' + cap + '<div class="empty">יופיע אחרי 5 טענות לפחות באחת הרמות.</div></div>';
   var rows = [1, 2, 3].map(function (k) { var x = d.b[k]; return { lab: DIFF_LAB[k], n: x.n >= 5 ? x.n : 0, conf: x.meanP, acc: x.acc }; });
@@ -390,7 +435,7 @@ function levelsCard(o) {
     '<div class="chart">' + levelsSVG(rows) + "</div>" + (any ? "" : '<p class="note">את טווחי ה-50% וה-80% מתרגלים ב״טווחים ברמות שונות״ בלשונית כיול, ולפעמים גם באימון היומי.</p>') + "</div>";
 }
 function spiesCard() {
-  var S = ST.log.filter(function (e) { return e.k === "s" && e.ps; });
+  var S = calLog().filter(function (e) { return e.k === "s" && e.ps; });
   var cap = '<p class="cap">בחלוקת הסתברות אתם נותנים אחוז לכל מקטע. כאן בודקים אם האחוזים האלה מכוילים: כשנתתם למקטע בערך 30%, האם התשובה הייתה בו בערך ב-30% מהפעמים?</p>';
   if (S.length < 3) return '<div class="card"><h3>חלוקת הסתברות</h3>' + cap + '<div class="empty">יופיע אחרי 3 שאלות של ״חלוקת הסתברות״.</div></div>';
   var B = [[0, .125, "0–10%"], [.125, .325, "15–30%"], [.325, .575, "35–55%"], [.575, 1.01, "60% ומעלה"]].map(function (b) {
@@ -535,6 +580,8 @@ function doExport() {
     var blob = new Blob([JSON.stringify(ST)], { type: "application/json" }), a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "mind-gauge-backup-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    /* a backup of this app counts for the reminder on the Today screen */
+    if (!ST.bk || typeof ST.bk !== "object") ST.bk = { q: 0, x: 0 }; ST.bk.x = Date.now(); save();
   } catch (e) { toastSheet("הייצוא לא הצליח", "הדפדפן לא אפשר להוריד את הקובץ. נסו שוב מדפדפן Chrome."); }
 }
 function doImport() {

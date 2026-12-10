@@ -51,10 +51,12 @@ function gameStats() {
   ST.log.forEach(function (e) {
     if (e.k === "s") S++;
     if (e.k === "r") lvs[Math.round(rngLevel(e) * 100)] = 1;
-    if (e.k === "p") { P++; if (e.p >= .9) { if (e.ok) { run++; if (run > bestRun) bestRun = run; } else run = 0; } }
-    if (e.k === "r") { R++; var c = e.cp != null ? e.cp : calPts(e); if (e.ok && c > bestR) bestR = c; }
+    /* counts include every answer; the quality marks (a run of sure answers, a narrow range that hit) skip answers to a
+       question met before, as the calibration measures do */
+    if (e.k === "p") { P++; if (e.p >= .9 && !e.rp) { if (e.ok) { run++; if (run > bestRun) bestRun = run; } else run = 0; } }
+    if (e.k === "r") { R++; var c = e.cp != null ? e.cp : calPts(e); if (e.ok && !e.rp && c > bestR) bestR = c; }
   });
-  var o = calc(ST.log.filter(function (e) { return e.s !== "think"; }));
+  var o = calc(calLog().filter(function (e) { return e.s !== "think"; }));
   function perfect(k, min) { return memList(k).some(function (x) { return x.n && x.n >= min && x.g === x.n; }); }
   var srsOk = sum(Object.keys(ST.srs).map(function (k) { return Math.max(0, (ST.srs[k].n || 0) - (ST.srs[k].l || 0)); }));
   return {
@@ -62,7 +64,7 @@ function gameStats() {
     daily: Object.keys(ST.daily).length, srsOk: srsOk, dsf: memRec("dsf").best || 0, dsb: memRec("dsb").best || 0, chunk: memRec("chunk").best || 0, grid: memRec("grid").best || 0,
     palace: perfect("palace", 6), pegs: perfect("pegs", 6), story: perfect("story", 4), pairs: perfect("pairs", 6),
     wordsExact: ST.meta.filter(function (m) { return m.k === "words" && m.p === m.g; }).length,
-    trap: Math.max(0, ((ST.think.trap || {}).ok || 0) - ((ST.think.str || {}).ok || 0)), prob: (ST.think.prob || {}).ok || 0, fermi: ST.fermi.filter(function (f) { return f.h2; }).length, bayes: (ST.think.bayes || {}).ok || 0,
+    trap: Math.max(0, ((ST.think.trap || {}).ok || 0) - ((ST.think.str || {}).ok || 0)), prob: (ST.think.prob || {}).ok || 0, fermi: ST.fermi.filter(function (f) { return f.h2 && !f.rp; }).length, bayes: (ST.think.bayes || {}).ok || 0,
     lcal: LESSONS.filter(function (l) { return l.sec === "cal"; }).every(function (l) { return ST.lessons[l.id]; }), lall: LESSONS.every(function (l) { return ST.lessons[l.id]; }),
     preds: (ST.preds || []).filter(function (p) { return p.res != null; }).length, duels: ST.duels || 0, lvl: levelOf(ST.xp || 0),
     S: S, lv3: !!(lvs[50] && lvs[80] && lvs[90]), plans: (ST.plans || []).filter(function (p) { return p.act != null; }).length, doms: Object.keys((ST.preds || []).reduce(function (m, p) { if (p.res != null && p.dm) m[p.dm] = 1; return m; }, {})).length
@@ -176,7 +178,8 @@ function openAch(id) {
 function weekStats(fromDay, toDay) {
   var a = fromDay * 86400000, b = (toDay + 1) * 86400000;
   var L = ST.log.filter(function (e) { var d = dayNum(new Date(e.t)); return d >= fromDay && d <= toDay; });
-  var o = calc(L.filter(function (e) { return e.s !== "think"; })), days = 0;
+  /* the counts and points include every answer; the hit rate and the gauge skip answers to a question met before */
+  var o = calc(L.filter(function (e) { return e.s !== "think" && !e.rp; })), days = 0;
   for (var d = fromDay; d <= toDay; d++) if (ST.days[d]) days++;
   var pts = sum(L.map(function (e) { return e.cp != null ? e.cp : calPts(e); }));
   return { n: L.length, rate: o.n90 ? o.rate : null, nr: o.nr, oc: o.n >= 5 ? o.oc : null, days: days, pts: pts };

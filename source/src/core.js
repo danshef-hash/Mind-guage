@@ -73,16 +73,17 @@ var KEY = "mg1", ST, LS_CAP = 5000;
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
   return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] }, bme: { open: {}, res: [], seen: {}, nm: {} },
-    lists: { cur: null, res: [], ab: { n: 0, y: 0 } }, nums: { list: [] }, lifep: { last: -99, n: 0, made: 0 },
+    lists: { cur: null, res: [], ab: { n: 0, y: 0 } }, nums: { list: [] }, lifep: { last: -99, n: 0, made: 0 }, rpk: 0, bk: { q: 0, x: 0 }, rpf: [],
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
 }
 /* fill fields that older versions did not have. ix and fixes are left out on purpose: a state without them predates
-   them, and ids.js reads that as "saved by v3.5 or earlier" */
+   them, and ids.js reads that as "saved by v3.5 or earlier". rpf too: a state without it predates stage E, and ids.js
+   fills it once from the Fermi questions met so far (rpBoot) */
 function normState(S) {
   var f = fresh();
-  for (var k in f) if (!(k in S) && k !== "ix" && k !== "fixes") S[k] = f[k];
+  for (var k in f) if (!(k in S) && k !== "ix" && k !== "fixes" && k !== "rpf") S[k] = f[k];
   if (!S.set || typeof S.set !== "object") S.set = {};
   for (var s in f.set) if (!(s in S.set)) S.set[s] = f.set[s];
   if (!Array.isArray(S.log)) S.log = [];
@@ -155,6 +156,44 @@ function logAns(e) {
 function haptic(kind) {
   if (!ST.set.haptic || !navigator.vibrate) return;
   try { navigator.vibrate(kind === "bad" ? [16, 50, 16] : kind === "tap" ? 6 : 14); } catch (e) { }
+}
+
+/* ============ knowledge questions met before ============
+   A bank starts over once its questions run out (pickBank, pickFrom), so after a few months questions come back. An answer
+   to a question that was already answered is marked rp: 1. The question is known by its fingerprint (ids.js), not by its
+   place in the bank, so a moved or reworded question keeps its history. Ranges, multiple choice and probability splits are
+   made from the same range questions, so a question met in one of them counts as met in the others. Answers marked rp stay
+   out of every calibration measure (calLog), since remembering an answer is not calibration; the progress screen shows them
+   on a line of their own. */
+var RP_BANKS = { r: 1, b: 1, pc: 1, f: 1 }, RP_C = { st: null, n: -1, t: 0, f: null, k: null };
+function rpBank(e) { var b = logBank(e); return b && RP_BANKS[b] ? b : null; }
+/* "bank:fingerprint" of every knowledge question answered so far, recomputed when the log changes */
+function rpKeys() {
+  var L = ST.log, t = L.length ? L[L.length - 1].t || 0 : 0;
+  if (RP_C.st === ST && RP_C.L === L && RP_C.n === L.length && RP_C.t === t && RP_C.f === ST.rpf) return RP_C.k;
+  var cur = contentIx(), k = {}, al = ixAlias().f || {}, inF = {};
+  L.forEach(function (e) { var b = rpBank(e), fp = b && cur[b][e.i]; if (fp) k[b + ":" + fp] = 1; });
+  cur.f.forEach(function (fp) { inF[fp] = 1; });
+  (ST.rpf || []).forEach(function (fp) { for (var n = 0; n < 8 && fp && !inF[fp]; n++) fp = al[fp]; if (fp) k["f:" + fp] = 1; });
+  RP_C = { st: ST, L: L, n: L.length, t: t, f: ST.rpf, k: k };
+  return k;
+}
+function rpSeen(bank, i) { var fp = (contentIx()[bank] || [])[i]; return !!fp && !!rpKeys()[bank + ":" + fp]; }
+/* the answers every calibration measure counts: all but answers to a question met before */
+var CAL_C = { st: null, L: null, n: -1, t: 0, out: null };
+function calLog() {
+  var L = ST.log, t = L.length ? L[L.length - 1].t || 0 : 0;
+  if (CAL_C.st === ST && CAL_C.L === L && CAL_C.n === L.length && CAL_C.t === t) return CAL_C.out;
+  var out = L.filter(function (e) { return !e.rp; });
+  CAL_C = { st: ST, L: L, n: L.length, t: t, out: out };
+  return out;
+}
+/* the separate line on the progress screen: answers to questions met before, how many hit (inside the range, right, or
+   the most likely bin was right), and how many were skipped because the answer was remembered */
+function rpStats() {
+  var R = ST.log.filter(function (e) { return e.rp; }), k = 0;
+  R.forEach(function (e) { if (e.k === "s" ? !!(e.ps && e.ps[e.j] === Math.max.apply(null, e.ps)) : !!e.ok) k++; });
+  return { n: R.length, k: k, skip: ST.rpk || 0 };
 }
 
 /* pick unseen items from a bank, cycling when exhausted */
@@ -397,7 +436,7 @@ function trapStats() {
 
 /* ============ insights ============ */
 function insights(max) {
-  var out = [], all = calc(ST.log);
+  var out = [], CL = calLog(), all = calc(CL);
   if (all.n90 >= 8) {
     if (all.rate < 0.8) {
       var z = invNorm((1 + Math.max(all.rate, 0.05)) / 2), f = 1.645 / z;
@@ -411,7 +450,7 @@ function insights(max) {
     var lo = all.bins[0];
     if (lo.n >= 6 && lo.acc > 0.66) out.push("כשאתם אומרים ״50%״ אתם צודקים ב-<b>" + pct(lo.acc) + "</b>. אתם יודעים יותר ממה שנדמה לכם: נסו להעז ל-60% או 70%.");
   }
-  var cs = Object.keys(CATS).map(function (k) { var c = calc(ST.log.filter(function (e) { return e.s === k; })); c.k = k; return c; }).filter(function (c) { return c.n >= 6 && c.oc != null; });
+  var cs = Object.keys(CATS).map(function (k) { var c = calc(CL.filter(function (e) { return e.s === k; })); c.k = k; return c; }).filter(function (c) { return c.n >= 6 && c.oc != null; });
   if (cs.length >= 2) {
     cs.sort(function (a, b) { return b.oc - a.oc; });
     if (cs[0].oc > 8) out.push("הביטחון היתר הגדול ביותר שלכם הוא בנושא <b>" + CATS[cs[0].k] + "</b>. שם כדאי להאט ולשאול ״למה אני עלול לטעות?״.");
@@ -423,7 +462,7 @@ function insights(max) {
   if (tr.length >= 6 && cw >= 2) out.push("בשאלות ״לעצור או לא?״ היו <b>" + cw + "</b> תשובות שבהן הייתם בטוחים מאוד וטעיתם. זה ״האזור המסוכן״: כשתשובה קופצת מהר בשאלה עם מספרים, עצרו ובדקו.");
   var TS = trapStats();
   if (TS.F.n >= 6 && TS.F.k / TS.F.n < .75) out.push("בשאלות שבהן התשובה המהירה נכונה, צדקתם רק ב-<b>" + pct(TS.F.k / TS.F.n) + "</b>. חשד בכל שאלה גורם להחליף תשובות נכונות. במקום לחפש טריק, בדקו את התשובה הראשונה: הציבו אותה בחזרה בשאלה.");
-  var hd = diffStats(ST.log);
+  var hd = diffStats(CL);
   if (hd.b[1].n >= 8 && hd.b[3].n >= 8) {
     var gE = (hd.b[1].meanP - hd.b[1].acc) * 100, gH = (hd.b[3].meanP - hd.b[3].acc) * 100;
     if (gH - gE >= 10) out.push("אפקט ״קשה–קל״ מופיע אצלכם: בטענות הקשות הביטחון גבוה מהדיוק ב-<b><bdi>" + Math.round(gH) + "</bdi></b> נקודות, ובקלות " + (gE < -3 ? "הוא דווקא <b>נמוך</b> מהדיוק" : "הפער קטן") + ". כששאלה מרגישה קשה, הורידו את הביטחון צעד אחד.");

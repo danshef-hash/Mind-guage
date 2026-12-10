@@ -45,7 +45,7 @@ var MCQ_OK = {};
 function mcqOK(i) { if (!(i in MCQ_OK)) MCQ_OK[i] = !!(RANGE[i] && mcqOpts(RANGE[i], i)); return MCQ_OK[i]; }
 
 STEPS.mcq = function (st, el, done) {
-  var it = RANGE[st.i], opts = mcqOpts(it, st.i), choice = null, tShow = Date.now();
+  var it = RANGE[st.i], opts = mcqOpts(it, st.i), choice = null, tShow = Date.now(), rp = rpMark(st, "r");
   if (!opts) { done({ k: "x" }); return; }
   /* % and degrees stick to the number, inside the same direction-isolated run; other units follow after a space */
   var tight = /^(%|°)/.test(it[3] || ""), u = it[3] && !tight ? " " + esc(it[3]) : "", tn = topicNoteR(it[0]);
@@ -54,6 +54,7 @@ STEPS.mcq = function (st, el, done) {
     (tn ? '<p class="coach">' + ic("target") + "<span>" + tn + "</span></p>" : "") +
     '<div class="opts" data-o>' + opts.map(function (v, k) { return '<button class="opt" type="button" data-oi="' + k + '"><span class="k">' + "אבגד"[k] + '</span><span>' + optTxt(v) + "</span></button>"; }).join("") +
     '</div><div data-c></div><div data-f></div>';
+  rpDecorate(st, el, done);
   var cbox = el.querySelector("[data-c]"), set = confSet(4);
   el.querySelectorAll("[data-oi]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -65,7 +66,8 @@ STEPS.mcq = function (st, el, done) {
   function answer(p) {
     if (el.dataset.done) return; el.dataset.done = 1;
     var right = opts.indexOf(it[2]), ok = choice === right;
-    logAns({ k: "q", s: it[0], p: p, ok: ok ? 1 : 0, i: st.i, n: 4, ms: Date.now() - tShow });
+    var le = { k: "q", s: it[0], p: p, ok: ok ? 1 : 0, i: st.i, n: 4, ms: Date.now() - tShow }; if (rp) le.rp = 1;
+    logAns(le); rpDone(el);
     var pts = LAST_CP, added = !ok && p >= .7, t0 = Date.now();
     if (added) { srsAdd("r:" + st.i); save(); }
     haptic(ok ? "good" : "bad"); cbox.innerHTML = "";
@@ -75,26 +77,28 @@ STEPS.mcq = function (st, el, done) {
       "בחרתם בביטחון <bdi>" + Math.round(p * 100) + "%</bdi>." + (ok ? "" : " התשובה: " + ansTxt(it, st.i) + "."), esc(it[7]),
       '<div class="s" style="margin-top:6px">ניקוד כיול לשאלה: <b><bdi dir="ltr">' + signed(pts || 0) + "</bdi></b>. ניחוש של 25% נותן 0, ו-99% עם תשובה נכונה נותן 25.</div>" +
       (added ? '<div class="s">השאלה נוספה לחזרה המרווחת, כי היא הפתיעה אתכם.</div>' : "") + yearNote("r", st.i)) + repLink("r", st.i) + contBtn();
-    bindNext(el, function () { learnDwell(it[0], t0); done({ k: "q", ok: ok, p: p, s: it[0] }); });
+    bindNext(el, function () { learnDwell(it[0], t0); done({ k: "q", ok: ok, p: p, s: it[0], rp: rp ? 1 : 0 }); });
   }
 };
 
 /* ============ calibration: forecasting events that already happened (pastcasting) ============
    A real question as it looked on a given date, with what was known then. The answer is graded like a true/false
    statement (Brier), and goes into the calibration chart. Remembering the outcome spoils the question, so it can be
-   skipped without counting. */
+   skipped without counting, once per step. The other question is one never answered before when there is one (rpNext).
+   A question answered before is marked as such, and its button also names remembering the last answer. */
 STEPS.past = function (st, el, done) {
-  var it = PAST[st.i], choice = null, tShow = Date.now();
+  var it = PAST[st.i], choice = null, tShow = Date.now(), rp = rpMark(st, "pc");
   el.innerHTML = kicker("past", "תחזית לאחור, " + esc(PAST_CATS[it.c] || "")) + '<p class="asof">' + ic("time") + "<span>נכון ל<b>" + esc(monthTxt(it.d)) + "</b></span></p>" +
     '<p class="pastx">' + esc(it.x) + '</p><p class="qtext sm">' + esc(it.q) + '</p><p class="inst">דמיינו שהיום הוא התאריך שלמעלה. כן או לא, ואחר כך כמה אתם בטוחים.</p>' +
     '<div class="tf"><button type="button" data-tf="1">' + ic("check") + 'כן</button><button type="button" data-tf="0">' + ic("x") + 'לא</button></div><div data-c></div><div data-f></div>' +
-    '<button class="link" type="button" data-known style="margin-top:14px">אני זוכר/ת מה קרה. לשאלה אחרת, בלי ניקוד</button>';
+    '<button class="link" type="button" data-known style="margin-top:14px">' + (rp ? "אני זוכר/ת מה קרה, או את התשובה מהפעם הקודמת. לשאלה אחרת, בלי ניקוד" : "אני זוכר/ת מה קרה. לשאלה אחרת, בלי ניקוד") + "</button>";
+  rpDecorate(st, el, done);
   var cbox = el.querySelector("[data-c]");
   el.querySelector("[data-known]").addEventListener("click", function () {
     if (el.dataset.done) return; el.dataset.done = 1;
     ST.pastKnown = (ST.pastKnown || 0) + 1; save();
-    var nx = pickFrom("pc", PAST.length, 1)[0];
-    if (nx != null && nx !== st.i && !st.alt) { el.dataset.done = ""; STEPS.past({ type: "past", i: nx, alt: 1 }, el, done); }
+    var nx = st.alt ? null : rpNext({ type: "past", i: st.i });
+    if (nx) { el.dataset.done = ""; if (RUN && RUN.steps[RUN.i] === st) RUN.steps[RUN.i] = nx; STEPS.past(nx, el, done); }
     else done({ k: "x" });
   });
   el.querySelectorAll("[data-tf]").forEach(function (b) {
@@ -108,19 +112,20 @@ STEPS.past = function (st, el, done) {
   function answer(p) {
     if (el.dataset.done) return; el.dataset.done = 1;
     var ok = choice === !!it.y;
-    logAns({ k: "p", s: "past", p: p, ok: ok ? 1 : 0, i: st.i, ch: choice ? 1 : 0, ms: Date.now() - tShow });
+    var le = { k: "p", s: "past", p: p, ok: ok ? 1 : 0, i: st.i, ch: choice ? 1 : 0, ms: Date.now() - tShow }; if (rp) le.rp = 1;
+    logAns(le);
     haptic(ok ? "good" : "bad"); cbox.innerHTML = "";
     var kn = el.querySelector("[data-known]"); if (kn) kn.remove();
     el.querySelector("[data-f]").innerHTML = fbHTML(ok, ok ? "צדקתם" : "טעיתם",
       "עניתם ״" + (choice ? "כן" : "לא") + "״ בביטחון <bdi>" + Math.round(p * 100) + "%</bdi>. מה שקרה: <b>" + (it.y ? "כן" : "לא") + "</b>.", esc(it.e),
       (it.m ? '<div class="s" style="margin-top:6px"><b>מה העריכו אז:</b> ' + esc(it.m) + "</div>" : "") + '<div class="s" style="margin-top:6px">' + brierTxt(p, ok) + "</div>") + contBtn();
-    bindNext(el, function () { done({ k: "p", ok: ok, p: p, s: "past" }); });
+    bindNext(el, function () { done({ k: "p", ok: ok, p: p, s: "past", rp: rp ? 1 : 0 }); });
   }
 };
 
 /* ---------- progress: multiple choice by confidence level ---------- */
 function mcqCard() {
-  var Q = ST.log.filter(function (e) { return e.k === "q"; });
+  var Q = calLog().filter(function (e) { return e.k === "q"; });
   if (Q.length < 3) return "";
   var lv = confSet(4), m = mean(Q.map(function (e) { return e.p; })), a = mean(Q.map(function (e) { return e.ok ? 1 : 0; }));
   var rows = lv.map(function (c) {

@@ -702,3 +702,21 @@ details.grp .gh{display:block;font-size:14px;color:var(--mute);margin-top:3px;li
 .nm-big{font-size:28px!important;font-weight:800!important;letter-spacing:2px;font-variant-numeric:tabular-nums}
 .lifepred .ftext{margin-top:2px}
 .lifepred .pgrid{grid-template-columns:repeat(5,1fr)}
+/* stage E: questions met before, the backup reminder, the opening check */
+.rptag{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--mute);background:var(--panel2);border:1px solid var(--rule);border-radius:999px;padding:5px 12px;margin:-2px 0 12px}
+.rptag svg{width:16px;height:16px;flex:none;color:var(--brass)}
+.rpnote{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule)}
+.rpnote p{margin:0 0 10px;font-size:14.5px;color:var(--mute);line-height:1.55}
+.rpnote .btn{font-weight:600}
+.sum-rp{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;font-size:14.5px;color:var(--mute);line-height:1.5}
+.sum-rp svg{flex:none;width:18px;height:18px;color:var(--brass);margin-top:2px}
+.sum-rp b{color:var(--text)}
+.sum-base{border-top:0;padding-top:0;margin-top:8px}
+.bkplate h3,.baseplate h3{display:flex;align-items:center;gap:8px}
+.bkplate h3 svg,.baseplate h3 svg{width:22px;height:22px;flex:none;color:var(--brass)}
+.bkplate .btn-row{margin-top:4px}
+.bkplate .btn-row .btn{white-space:nowrap;padding:0 14px}
+.bkplate .btn-row .btn:first-child{flex:3}
+.bkplate .btn-row .btn:last-child{flex:2}
+.bkplate .link{margin-top:6px}
+.basetag{display:inline-block;font-size:12.5px;font-weight:700;color:var(--brass2);border:1px solid var(--rule2);border-radius:999px;padding:1px 9px;margin-top:3px}

@@ -336,6 +336,9 @@ def seed_rich():
         {"m": "2026-10", "t": now - 60 * 86400000, "R": {"k": 6, "n": 8}, "P": {"mp": .78, "k": 11, "n": 16, "bs": .21}, "oc": 9.4},
         {"m": "2026-11", "t": now - 30 * 86400000, "R": {"k": 7, "n": 8}, "P": {"mp": .76, "k": 12, "n": 16, "bs": .19}, "oc": 4.1}]}
     st["xp"] = 2400
+    # answers to questions met before (stage E): kept out of every measure, shown on one line of the summary
+    for i in range(6): L.append({"k": "r", "s": cats[i % 6], "ok": i % 2, "w": .2, "i": 100 + i, "rp": 1, "t": now - 1000 - i})
+    st["rpk"] = 2
     return st
 
 
@@ -378,7 +381,7 @@ CONTRAST = r"""(sels) => {
   return out;
 }"""
 CONTRAST_SELS = [".sumcard h3", ".sumcard .lbl", ".sumcard .verdict", ".sumcard .figs b", ".sumcard .figs span", ".sumcard .sum-h", ".sumcard .dir",
-                 ".sumcard .tr-cap", ".sumcard .sum-bench span", "details.grp .gt h3", "details.grp .gh", ".grp-note", "h2.sec", ".calcard .lgd span",
+                 ".sumcard .tr-cap", ".sumcard .sum-bench span", ".sumcard .sum-rp span", "details.grp .gt h3", "details.grp .gh", ".grp-note", "h2.sec", ".calcard .lgd span",
                  "details.more summary"]
 WRITE_SPY = """() => { window.__w = 0; window.__iw = 0;
   const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (k === 'mg1') window.__w++; return o.apply(this, arguments); };
@@ -636,6 +639,160 @@ async def life_checks(b, URL):
     await tap('#readBody [data-go="lists"]', 700)
     check("lesson m7: the button opens my list", (await pg.locator("#pageTtl").inner_text()) == "הרשימה שלי")
     check("from life: no page errors", not errs, "; ".join(errs[:3]))
+    await ctx.close()
+
+
+MET_ALL = """() => { const s = JSON.parse(localStorage.getItem('mg1')), n = k => s.ix[k].split(',').length, t0 = Date.now() - 400 * 86400000;
+  s.seen = { r: [...Array(n('r')).keys()], b: [...Array(n('b')).keys()], pc: [...Array(n('pc')).keys()], f: [...Array(n('f')).keys()] };
+  for (let i = 0; i < n('r'); i++) s.log.push({ k: 'r', s: 'il', ok: 1, w: .2, i: i, t: t0 + i });
+  for (let i = 0; i < n('b'); i++) s.log.push({ k: 'p', s: 'il', p: .7, ok: 1, i: i, t: t0 + 1000 + i });
+  for (let i = 0; i < n('pc'); i++) s.log.push({ k: 'p', s: 'past', p: .7, ok: 1, i: i, t: t0 + 3000 + i });
+  delete s.rpf; s.log.sort((a, b) => a.t - b.t); localStorage.setItem('mg1', JSON.stringify(s)); }"""
+
+
+async def stage_e_checks(b, URL):
+    """Stage E: questions met before (marked, kept out of calibration, skippable), the backup reminder, the opening check."""
+    ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, accept_downloads=True)
+    pg = await ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    async def mg(): return json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+    async def put(st):
+        await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", st); await pg.reload(); await pg.wait_for_timeout(900)
+    async def prac(tab, v):
+        await pg.goto(URL); await pg.wait_for_timeout(500)
+        await pg.click(f'[data-tab="{tab}"]'); await pg.wait_for_timeout(250)
+        await pg.locator(f'[data-a="prac"][data-v="{v}"]').first.click(); await pg.wait_for_timeout(600)
+    async def tag(): return await pg.locator("#playBody [data-rptag]").count()
+    async def skip(): return await pg.locator("#playBody [data-rpskip]").count()
+    await pg.goto(URL); await pg.wait_for_timeout(600)
+    today = await pg.evaluate("Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000)")
+
+    # --- a question met for the first time: no mark and no skip
+    await put(seed())
+    await prac("cal", "range")
+    check("repeats: a question met for the first time has no mark and no way to skip it", await tag() == 0 and await skip() == 0)
+    for v in ("bin", "mcq", "past"):
+        await prac("cal", v)
+        if v == "past":
+            check("repeats: pastcasting met for the first time keeps its usual button", await tag() == 0 and "מהפעם הקודמת" not in await pg.locator("#playBody [data-known]").inner_text())
+        else:
+            check(f"repeats: no mark on a first showing ({v})", await tag() == 0 and await skip() == 0)
+
+    # --- every range question, statement and pastcasting question answered once, and every bank started over
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+    await pg.evaluate(MET_ALL); await pg.reload(); await pg.wait_for_timeout(1500)
+    S = await mg()
+    check("repeats: an older state gets its Fermi questions met so far, once", len(S.get("rpf", [])) == len(S["ix"]["f"].split(",")), len(S.get("rpf", [])))
+    await pg.click('[data-tab="today"]'); await pg.wait_for_timeout(300)
+    gauge0 = await pg.locator("#view .hero .big").inner_text()
+    await prac("cal", "range")
+    check("repeats: a question met before is marked, and offers 'I remember the answer from last time'", await tag() == 1 and await skip() == 1 and "מהפעם הקודמת" in await pg.locator("#playBody [data-rpskip]").inner_text())
+    sk = pg.locator("#playBody [data-rpskip]"); bb = await sk.bounding_box()
+    check("repeats: the skip button is a full touch target", bb and bb["height"] >= 48, str(bb))
+    q0 = await pg.locator("#playBody .qtext").inner_text(); n0 = len((await mg())["log"]); c0 = await pg.locator("#playCnt").inner_text()
+    await sk.click(); await pg.wait_for_timeout(400)
+    S = await mg(); q1 = await pg.locator("#playBody .qtext").inner_text()
+    check("repeats: skipping brings another range question, scores nothing and keeps the count", q1 != q0 and len(S["log"]) == n0 and S.get("rpk") == 1 and await pg.locator("#playCnt").inner_text() == c0 and await pg.locator("#playBody .ruler, #playBody .rng2").count() >= 1, f"{q0[:30]} | {q1[:30]}")
+    check("practice run completes: ranges met before", await drive(pg))
+    new = (await mg())["log"][n0:]
+    check("repeats: every answer to a question met before is marked, with its question", len(new) == 8 and all(e.get("rp") == 1 and isinstance(e.get("i"), int) for e in new), str([(e.get("rp"), e.get("i")) for e in new])[:120])
+    summ = await pg.locator("#playBody").inner_text()
+    check("repeats: the run summary counts them on a line of their own, out of the calibration lines", "תשובות לשאלות שחזרו" in summ and "טווחים שפגעו" not in summ, summ[:160])
+    await pg.goto(URL); await pg.wait_for_timeout(600)
+    check("repeats: the gauge on the Today screen does not move with answers to questions met before", await pg.locator("#view .hero .big").inner_text() == gauge0, gauge0)
+    for v, sel in (("bin", "[data-tf]"), ("mcq", "[data-oi]"), ("spies", "[data-sp]")):
+        await prac("cal", v)
+        ok_tag = await tag() == 1 and await skip() == 1 and await pg.locator("#playBody " + sel).count() > 0
+        n1 = len((await mg())["log"])
+        done = await drive(pg)
+        new = (await mg())["log"][n1:]
+        check(f"repeats: marked, skippable and logged as such ({v})", ok_tag and done and new and all(e.get("rp") == 1 for e in new), f"{ok_tag} {done} {len(new)}")
+    await prac("cal", "past")
+    kn = await pg.locator("#playBody [data-known]").inner_text()
+    check("repeats: pastcasting met before is marked, with one button that names the last answer", await tag() == 1 and await skip() == 0 and "מהפעם הקודמת" in kn, kn)
+    await prac("think", "fermi")
+    check("repeats: a Fermi question met before the update is marked (its round of the bank stands in)", await tag() == 1 and await skip() == 1)
+    n1 = len((await mg())["log"])
+    check("practice run completes: Fermi met before", await drive(pg))
+    F = [e for e in (await mg())["log"][n1:] if e.get("s") == "fermi"]
+    check("repeats: Fermi answers carry their question and the mark", len(F) == 6 and all(e.get("rp") == 1 and isinstance(e.get("i"), int) for e in F), str(F)[:160])
+    # the daily challenge: the same score, every answer marked
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+    await pg.locator('.chal-plate [data-a="chal"]').click(); await pg.wait_for_timeout(600)
+    check("repeats: the daily challenge marks repeats too", await tag() == 1 and await skip() == 1)
+    check("practice run completes: daily challenge with questions met before", await drive(pg))
+    S = await mg(); R0 = (S.get("chal", {}).get("res") or [{}])[-1]; DC = [e for e in S["log"] if e.get("dc")]
+    check("repeats: the challenge score is unchanged (every answer counts), and its answers are marked", R0.get("a") == 7 and len(DC) == 7 and all(e.get("rp") == 1 for e in DC) and R0.get("pts") == sum(e.get("cp", 0) for e in DC), str(R0)[:120])
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+    await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+    rl = pg.locator("#view .sumcard [data-rp]")
+    rt = await rl.inner_text() if await rl.count() else ""
+    nrp = len([e for e in S["log"] if e.get("rp")])
+    check("progress: one line counts answers to questions met before, with their hit rate and the skips", await rl.count() == 1 and str(nrp) in rt and "%" in rt and "דילגתם" in rt and "לא נספרות" in rt, rt[:160])
+
+    # --- the backup reminder
+    await put(seed())
+    card = pg.locator("#view [data-bkcard]")
+    check("backup reminder: on the Today screen when there is no backup file and enough answers", await card.count() == 1 and "עוד לא נעשה גיבוי" in await card.inner_text())
+    await pg.locator('#view [data-a="bklater"]').click(); await pg.wait_for_timeout(300)
+    S = await mg()
+    check("backup reminder: 'not now' hides it for 7 days", await card.count() == 0 and S.get("bk", {}).get("q") == today + 7, str(S.get("bk")))
+    await pg.reload(); await pg.wait_for_timeout(800)
+    check("backup reminder: still quiet after a restart", await card.count() == 0)
+    await pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('mg1')); s.bk.q = %d; localStorage.setItem('mg1', JSON.stringify(s)); }" % today); await pg.reload(); await pg.wait_for_timeout(800)
+    check("backup reminder: back after the quiet days", await card.count() == 1)
+    for theme in ("dark", "light"):
+        if theme == "light":
+            await pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('mg1')); s.set.theme = 'light'; localStorage.setItem('mg1', JSON.stringify(s)); }"); await pg.reload(); await pg.wait_for_timeout(800)
+        small = await pg.evaluate("""Array.from(document.querySelectorAll('#view [data-bkcard] button, #view [data-baseplate] button')).filter(e => e.offsetParent)
+            .map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 20), Math.round(r.height)]; }).filter(x => x[1] < 48)""")
+        cr = await pg.evaluate(CONTRAST, ["[data-bkcard] h3", "[data-bkcard] p", "[data-bkcard] .btn", "[data-baseplate] h3", "[data-baseplate] p"])
+        bad = [x for x in cr if x["r"] < 4.5]
+        check(f"backup reminder and opening check ({theme}): 48px buttons and contrast of at least 4.5:1", not small and len(cr) >= 5 and not bad, str(small[:2]) + str(bad[:2]))
+    async with pg.expect_download() as dl:
+        await pg.locator('#view [data-a="bkup"]').click()
+    fp = await (await dl.value).path(); bk = json.load(open(fp, encoding="utf8")); await pg.wait_for_timeout(500)
+    last = await pg.evaluate("+localStorage.getItem('dg:lastBackup')")
+    toast = await pg.locator("#toast").inner_text()
+    check("backup reminder: 'back up now' makes DataGuard's backup file, with every answer", bk.get("app") == "danshef-apps-backup" and len(json.loads(bk["extra"]["mg1"])["log"]) == len((await mg())["log"]))
+    check("backup reminder: the backup is recorded, the card goes away and the user is told", last > 0 and await card.count() == 0 and "הגיבוי נשמר" in toast, toast[:60])
+    await pg.locator('[data-a="settings"]').click(); await pg.wait_for_timeout(400)
+    stl = await pg.locator("#sheet [data-dgstat]").inner_text()
+    check("backup reminder: the settings show the same status as before, now with today's backup", "גיבוי אחרון: היום" in stl, stl)
+    await pg.locator("#sheet [data-sx]").last.click(); await pg.wait_for_timeout(300)
+    for days, want in ((13, 0), (15, 1)):
+        await pg.evaluate("d => localStorage.setItem('dg:lastBackup', String(Date.now() - d * 86400000))", days); await pg.reload(); await pg.wait_for_timeout(800)
+        txt = await card.inner_text() if await card.count() else ""
+        check(f"backup reminder: {days} days after the last backup file it is {'shown' if want else 'not shown'}", await card.count() == want and (not want or "לפני 15 ימים" in txt), txt[:60])
+    st = seed(); st["log"] = st["log"][:40]
+    await pg.evaluate("() => localStorage.removeItem('dg:lastBackup')"); await put(st)
+    check("backup reminder: not with only a few answers", await card.count() == 0)
+
+    # --- the opening check, on a fresh install
+    ctx2 = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    p2 = await ctx2.new_page(); p2.on("pageerror", lambda e: errs.append(str(e)))
+    await p2.goto(URL); await p2.wait_for_timeout(900)
+    bp = p2.locator("#view [data-baseplate]")
+    check("opening check: offered on the Today screen before anything else is done, as the only way to the check", await bp.count() == 1 and await p2.locator('#view [data-a="bench"]').count() == 1 and "נקודת ההתחלה" in await bp.inner_text())
+    await bp.locator('[data-a="bench"]').click(); await p2.wait_for_timeout(600)
+    check("opening check: opens as 'בדיקת פתיחה'", (await p2.locator("#playTtl").inner_text()) == "בדיקת פתיחה" and "בדיקת פתיחה" in await p2.locator("#playBody .kicker").first.inner_text())
+    check("opening check: the run completes", await drive(p2))
+    hd = await p2.locator("#playBody .sum-hero").inner_text()
+    S2 = json.loads(await p2.evaluate("localStorage.getItem('mg1')")); res = (S2.get("bench") or {}).get("res") or [{}]
+    check("opening check: saved as the starting point, and the summary says so", len(res) == 1 and res[0].get("base") == 1 and "בדיקת הפתיחה הושלמה" in hd and "נקודת ההתחלה" in hd, hd[:80])
+    await p2.locator("#playBody [data-end]").click(); await p2.wait_for_timeout(500)
+    check("opening check: no longer offered once done", await p2.locator("#view [data-baseplate]").count() == 0 and await p2.locator('#view [data-a="bench"]').count() == 0)
+    await p2.click('[data-tab="prog"]'); await p2.wait_for_timeout(400)
+    check("opening check: the progress summary says the last check is the starting point", "נקודת ההתחלה" in await p2.locator("#view .sumcard").inner_text())
+    await ctx2.close()
+    # two checks: the latest is compared with the starting point, which is tagged in the table
+    await put(seed_rich()); await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+    cmp = pg.locator("#view .sumcard [data-cmp]")
+    ct = await cmp.inner_text() if await cmp.count() else ""
+    check("opening check: the progress summary compares the latest check with the starting point, honestly", await cmp.count() == 1 and "אוקטובר 2026" in ct and await cmp.get_attribute("data-cmp") == "same" and "הרעש" in ct, ct[:120])
+    await pg.locator('#view details.grp[data-grp="bench"] summary').click(); await pg.wait_for_timeout(200)
+    check("opening check: the starting point is tagged in the table of checks", await pg.locator('#view details.grp[data-grp="bench"] .basetag').count() == 1)
+    check("stage E: no page errors", not errs, "; ".join(errs[:3]))
     await ctx.close()
 
 
@@ -990,6 +1147,7 @@ async def main():
             await bench_checks(b, URL)
             await prog_checks(b, URL)
             await life_checks(b, URL)
+            await stage_e_checks(b, URL)
             await b.close()
     finally:
         srv.terminate()

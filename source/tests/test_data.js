@@ -690,6 +690,116 @@ var DOMK = vm.runInContext("DOMS.map(function (d) { return d[0]; })", lpx);
 check("life prediction: ideas for one week, each with a known domain", vm.runInContext("WEEK_IDEAS", lpx).every(function (x) { return DOMK.indexOf(x[0]) >= 0 && x[1].length > 10; }) && vm.runInContext("WEEK_IDEAS.length", lpx) >= 8);
 check("life prediction: only in the daily summary, in place of the bridge, short and optional", /var lp = RUN\.kind === "daily" && lifePredDue\(\);/.test(steps) && /lp \? lifePredHTML\(\) : '<div class="insight bridge">/.test(steps) && /data-lpskip>לא הפעם/.test(exSrc));
 
+/* ---------- stage E: questions met before, a backup reminder, the opening check ---------- */
+var coreE = fs.readFileSync(path.join(SRC, "core.js"), "utf8"), stepsE = fs.readFileSync(path.join(SRC, "steps.js"), "utf8"), choiceE = fs.readFileSync(path.join(SRC, "choice.js"), "utf8");
+var viewsE = fs.readFileSync(path.join(SRC, "views.js"), "utf8"), learnE = fs.readFileSync(path.join(SRC, "learn.js"), "utf8"), gameE = fs.readFileSync(path.join(SRC, "game.js"), "utf8");
+var benchE = fs.readFileSync(path.join(SRC, "bench.js"), "utf8"), dgE = fs.readFileSync(path.join(SRC, "dataguard.js"), "utf8"), storeE = fs.readFileSync(path.join(SRC, "store.js"), "utf8");
+var rpx = { console: console, Math: Math, Date: Date, JSON: JSON };
+rpx.lessonById = function (id) { return rpx.LESSONS.filter(function (l) { return l.id === id; })[0]; };
+vm.createContext(rpx);
+vm.runInContext(dataFiles.map(function (f) { return fs.readFileSync(path.join(SRC, f), "utf8"); }).join("\n") + "\n" + fs.readFileSync(path.join(SRC, "ids.js"), "utf8") + "\n" +
+  "var RP_BANKS = { r: 1, b: 1, pc: 1, f: 1 }, RP_C = { st: null }, CAL_C = { st: null }, ST = { log: [] };\n" +
+  ["rpBank", "rpKeys", "rpSeen", "calLog", "rpStats"].map(function (n) { return grab(coreE, n); }).join("\n") + "\nthis.CX = contentIx();", rpx);
+var CX = rpx.CX;
+check("repeats: Fermi ranges with a question point at the Fermi bank, older ones without it point nowhere",
+  lb.logBank({ k: "r", s: "fermi", i: 4, ph: 1 }) === "f" && lb.logBank({ k: "r", s: "fermi", ph: 2 }) === null && lb.logBank({ k: "r", s: "per", i: 2 }) === null);
+rpx.ST = { log: [{ k: "q", s: "sci", i: 5, p: .7, ok: 1, t: 1 }, { k: "p", s: "il", i: 9, p: .8, ok: 0, t: 2 }, { k: "p", s: "past", i: 3, p: .6, ok: 1, t: 3 }, { k: "t", s: "prob", i: 7, ok: 1, t: 4 }, { k: "r", s: "fermi", i: 2, ok: 1, ph: 1, t: 5 }], rpf: [] };
+check("repeats: a question met as multiple choice counts as met for ranges and probability splits (one range bank)", rpx.rpSeen("r", 5) === true && rpx.rpSeen("r", 6) === false);
+check("repeats: statements, pastcasting and Fermi are known by their own banks", rpx.rpSeen("b", 9) && !rpx.rpSeen("b", 5) && rpx.rpSeen("pc", 3) && !rpx.rpSeen("pc", 4) && rpx.rpSeen("f", 2) && !rpx.rpSeen("f", 3));
+check("repeats: thinking questions are not knowledge questions, and never repeat in this sense", !rpx.rpSeen("th", 7));
+rpx.ST.log.push({ k: "r", s: "il", i: 6, ok: 1, t: 6 });
+check("repeats: the answered set follows the log as it grows", rpx.rpSeen("r", 6) === true);
+/* by fingerprint: a question that moved in the bank keeps its history (the log's i follows it, ids.js) */
+var mvState = { v: 1, log: [{ k: "p", s: "il", i: 1, p: .9, ok: 1, t: 1 }], seen: { b: [1] }, srs: {}, flags: { r: [], b: [] }, reports: [] };
+var oldB = CX.b.slice(); var tmpB = oldB[0]; oldB[0] = oldB[1]; oldB[1] = tmpB;
+mvState.ix = clone(CX.packed); mvState.ix.b = oldB.join(",");
+rpx.ixPrepare(mvState); rpx.ST = mvState;
+check("repeats: known by fingerprint, so a question that moved in the bank is still met before", rpx.rpSeen("b", 0) === true && rpx.rpSeen("b", 1) === false && mvState.log[0].i === 0);
+/* Fermi answers from before stage E: the current round of the Fermi bank stands in for them, once */
+var fb = { v: 1, log: [], seen: { f: [3, 8] }, srs: {}, flags: { r: [], b: [] }, reports: [] }; fb.ix = clone(CX.packed);
+var fbr = rpx.ixPrepare(fb); rpx.ST = fb;
+check("repeats: an older state gets its Fermi questions met so far, by fingerprint, once", fbr.rp === 2 && fb.rpf.length === 2 && fb.rpf[0] === CX.f[3] && rpx.rpSeen("f", 8) && !rpx.rpSeen("f", 4));
+fb.seen.f.push(4);
+check("repeats: the Fermi stand-in is made only once", rpx.ixPrepare(fb).rp === 0 && fb.rpf.length === 2 && !rpx.rpSeen("f", 4));
+var nf = { v: 1, log: [], seen: {}, srs: {}, flags: { r: [], b: [] }, reports: [] }; nf.ix = clone(CX.packed); rpx.ixPrepare(nf);
+check("repeats: a new state starts with no Fermi stand-ins", Array.isArray(nf.rpf) && nf.rpf.length === 0);
+rpx.ST = { log: [{ k: "p", s: "il", i: 1, p: .9, ok: 1, t: 1 }, { k: "p", s: "il", i: 1, p: .9, ok: 1, rp: 1, t: 2 }, { k: "r", s: "sci", i: 2, ok: 0, rp: 1, t: 3 },
+  { k: "s", s: "sci", i: 4, ps: [.1, .6, .1, .1, .1], j: 1, rp: 1, t: 4 }, { k: "s", s: "sci", i: 5, ps: [.4, .3, .1, .1, .1], j: 1, rp: 1, t: 5 }], rpk: 3 };
+var CLx = rpx.calLog(), RSx = rpx.rpStats();
+check("repeats: the calibration measures count only answers to questions met for the first time", CLx.length === 1 && !CLx[0].rp);
+check("repeats: the progress line counts them, with hits (right, in the range, or the most likely bin) and skips", RSx.n === 4 && RSx.k === 2 && RSx.skip === 3, JSON.stringify(RSx));
+rpx.ST.log.push({ k: "p", s: "il", i: 3, p: .7, ok: 1, t: 9 });
+check("repeats: the calibration list follows the log", rpx.calLog().length === 2);
+check("repeats: every saved state gets the skip count and the backup record; a new or reset state starts with no Fermi stand-ins, and an older one is not given an empty list before ids.js fills it",
+  /rpk: 0, bk: \{ q: 0, x: 0 \}, rpf: \[\]/.test(grab(coreE, "fresh")) && /k !== "ix" && k !== "fixes" && k !== "rpf"/.test(grab(coreE, "normState")));
+/* every knowledge question kind marks its answer, with its own bank, and the monthly check never does */
+var kindsE = [["rng", stepsE, '"r"'], ["bin", stepsE, '"b"'], ["spies", stepsE, '"r"'], ["fermi", stepsE, '"f"'], ["mcq", choiceE, '"r"'], ["past", choiceE, '"pc"']];
+var kindBad = kindsE.filter(function (k) {
+  var i = k[1].indexOf("STEPS." + k[0] + " = function"), j = k[1].indexOf("\nSTEPS.", i + 10), body = k[1].slice(i, j < 0 ? undefined : j);
+  return i < 0 || body.indexOf("rpMark(st, " + k[2] + ")") < 0 || !/rpDecorate\(st, el, done\)/.test(body) || !/\.rp = 1/.test(body) || !/rp: rp \? 1 : 0/.test(body);
+}).map(function (k) { return k[0]; });
+check("repeats: ranges, statements, probability splits, Fermi, multiple choice and pastcasting mark repeats and offer the skip", !kindBad.length, kindBad.join(","));
+check("repeats: the monthly check is never marked (its own reserve), and a first showing never offers the skip", /if \(st\.rp == null\) st\.rp = !st\.bm && st\.i != null && rpSeen\(bank, st\.i\)/.test(stepsE) && /if \(!st\.rp\) return;/.test(grab(stepsE, "rpDecorate")));
+check("repeats: the skip brings the same kind of question, never answered when there is one, and scores nothing",
+  /var nx = one\(okNew\); if \(nx == null\) nx = one\(okAny\);/.test(grab(stepsE, "rpNext")) && /ST\.rpk = \(ST\.rpk \|\| 0\) \+ 1/.test(grab(stepsE, "rpSkip")) && !/logAns/.test(grab(stepsE, "rpSkip")) && /mcqOK/.test(grab(stepsE, "rpNext")));
+check("repeats: pastcasting keeps one button, which names the last answer on a repeat", /rp \? "אני זוכר\/ת מה קרה, או את התשובה מהפעם הקודמת/.test(choiceE) && /if \(st\.type === "past"\) return;/.test(grab(stepsE, "rpDecorate")));
+/* the calibration measures read calLog(); counts, XP, the challenge score and the monthly check read every answer */
+var calUsers = [[coreE, "insights"], [learnE, "abilityPass"], [learnE, "recentCal"], [learnE, "recentKnow"], [learnE, "topicCal"], [learnE, "topicNoteR"], [learnE, "trendInfo"], [learnE, "speedInfo"],
+  [viewsE, "sumCard"], [viewsE, "diffCard"], [viewsE, "spiesCard"], [choiceE, "mcqCard"], [gameE, "gameStats"]];
+var calBad = calUsers.filter(function (u) { var b = grab(u[0], u[1]); return !/calLog\(\)/.test(b) || /calc\(ST\.log|diffStats\(ST\.log/.test(b); }).map(function (u) { return u[1]; });
+check("repeats: every calibration measure skips them (gauge, chart, hit rate, Brier, insights, difficulty, focus, aids)", !calBad.length, calBad.join(","));
+check("repeats: the Today gauge, the calibration tab and the progress screen read the same list", /var o = calc\(calLog\(\)\), vd = verdict/.test(viewsE) && /calc\(calLog\(\)\.filter\(function \(e\) \{ return e\.s !== "think"; \}\)\), cats = catsOn/.test(viewsE) && /var all = calLog\(\)\.filter/.test(viewsE));
+check("repeats: the run summary keeps them out of its calibration lines and its trend point, on a line of their own",
+  /cres = res\.filter\(function \(r\) \{ return r && !r\.rp; \}\)/.test(grab(stepsE, "finishRun")) && /var calList = cres\.filter/.test(grab(stepsE, "finishRun")) && /תשובות לשאלות שחזרו/.test(grab(stepsE, "finishRun")));
+check("repeats: the challenge score, the monthly check and the counts still read every answer",
+  /ST\.log\.filter\(function \(e\) \{ return e\.dc/.test(fs.readFileSync(path.join(SRC, "challenge.js"), "utf8")) && /ST\.log\.filter\(function \(e\) \{ return e\.bm/.test(benchE) && /all: ST\.log\.length/.test(gameE) && !/calLog/.test(grab(gameE, "xpOf")));
+check("repeats: the weekly card counts every answer, its hit rate and gauge skip repeats", /e\.s !== "think" && !e\.rp/.test(grab(gameE, "weekStats")) && /n: L\.length/.test(grab(gameE, "weekStats")));
+
+/* the backup reminder */
+var bkx = { Math: Math, Date: Date, TODAY: 21000, LAST: 0 };
+vm.createContext(bkx);
+vm.runInContext("var window = { DG: { last: function () { return LAST; } } }, DG = window.DG, ST = { log: [], bk: { q: 0, x: 0 } }; function dayNum() { return TODAY; } function lsGet() { return null; }\n" +
+  "var BK_DAYS = 14, BK_QUIET = 7, BK_MIN = 50;\n" + ["bkLast", "bkDue"].map(function (n) { return grab(viewsE, n); }).join("\n"), bkx);
+function bkAt(n, lastDaysAgo, q, xDaysAgo) {
+  bkx.ST.log = new Array(n); bkx.LAST = lastDaysAgo == null ? 0 : Date.now() - lastDaysAgo * 864e5;
+  bkx.ST.bk = { q: q || 0, x: xDaysAgo == null ? 0 : Date.now() - xDaysAgo * 864e5 };
+  return vm.runInContext("bkDue()", bkx);
+}
+check("backup reminder: not before there is something to lose (50 answers)", !bkAt(49) && bkAt(50));
+check("backup reminder: after 14 days without a backup file, not before", !bkAt(200, 13.9) && bkAt(200, 14.01));
+check("backup reminder: 'not now' keeps it quiet for 7 days", !bkAt(200, null, 21007) && !bkAt(200, null, 21001) && bkAt(200, null, 21000));
+check("backup reminder: this app's own export counts as a backup too", !bkAt(200, 30, 0, 2) && bkAt(200, 30, 0, 20));
+check("backup reminder: 'back up now' goes through DataGuard's file or share, and 'not now' waits 7 days",
+  /DG\.share\(\); else DG\.backup\(\)/.test(grab(viewsE, "bkNow")) && /ST\.bk\.q = dayNum\(\) \+ BK_QUIET/.test(grab(viewsE, "bkLater")) && /if \(bkDue\(\)\) h \+= bkPlate\(\);/.test(viewsE));
+check("backup reminder: DataGuard offers backup, share and the last time, and tells the app when a file was made",
+  /backup: download, share: shareFile, canShare: canShareFiles, last: function \(\) \{ return \+get\(LBK\) \|\| 0; \}/.test(dgE) && /a\.backedUp\(\)/.test(grab(dgE, "markBackup")) && /backedUp: function/.test(storeE));
+check("backup reminder: the settings status is left as it was", /<div class="setsec"><h4 class="fh">שמירת ההתקדמות<\/h4><p data-dgstat><\/p><button class="btn soft wide" type="button" data-dgopen>גיבוי ושחזור<\/button><\/div>/.test(viewsE));
+
+/* the opening check: the first monthly check is the starting point, and the latest is compared with it */
+var bcx = { Math: Math };
+vm.createContext(bcx);
+vm.runInContext("var ST = { bench: { res: [] } }, HEB_MONTHS = " + JSON.stringify(["בינואר", "בפברואר", "במרץ", "באפריל", "במאי", "ביוני", "ביולי", "באוגוסט", "בספטמבר", "באוקטובר", "בנובמבר", "בדצמבר"]) + ";\n" +
+  "function signed(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)); }\n" + ["benchNone", "benchBase", "benchSE", "benchCmp", "benchCmpTxt", "monthTxt"].map(function (n) { return grab(benchE, n); }).join("\n"), bcx);
+function chk(m, oc, Rk, Pk, base) { var o = { m: m, oc: oc, R: { n: 12, k: Rk }, P: { n: 12, k: Pk, mp: .75 } }; if (base) o.base = 1; return o; }
+check("opening check: offered until a first check is made", vm.runInContext("benchNone()", bcx) === true && vm.runInContext("ST.bench.res.push({ m: '2026-12', oc: 5 }); var a = benchNone(); ST.bench.res = []; a", bcx) === false);
+bcx.ST.bench.res = [chk("2026-10", 20, 8, 9), chk("2026-11", 4, 10, 9)];
+check("opening check: in a state from before, the first check is the starting point", vm.runInContext("benchBase() === ST.bench.res[0]", bcx));
+bcx.ST.bench.res = [chk("2026-09", 30, 8, 9), chk("2026-10", 20, 8, 9, 1), chk("2026-11", 4, 10, 9)];
+check("opening check: a check marked as the starting point is the one used", vm.runInContext("benchBase() === ST.bench.res[1]", bcx));
+var se1 = vm.runInContext("benchSE(" + JSON.stringify(chk("x", 0, 6, 6)) + ")", bcx);
+check("opening check: the noise of one 24-question check is about 10 points (binomial, with one hit and one miss added)", Math.abs(se1 - 100 * Math.sqrt(12 * .5 * .5 + 12 * .5 * .5) / 24) < 1e-9 && se1 > 9 && se1 < 11, se1);
+check("opening check: a perfect check is not taken as certain", vm.runInContext("benchSE(" + JSON.stringify(chk("x", 0, 12, 12)) + ")", bcx) > 4);
+function cmpSt(a, b) { return vm.runInContext("(function () { var c = benchCmp(" + JSON.stringify(a) + ", " + JSON.stringify(b) + "); return c ? c.st : null; })()", bcx); }
+check("opening check: much closer to calibration than the starting point is 'better', much farther is 'worse'", cmpSt(chk("2026-10", 32, 6, 6), chk("2026-11", 2, 6, 6)) === "better" && cmpSt(chk("2026-10", 2, 6, 6), chk("2026-11", -32, 6, 6)) === "worse");
+check("opening check: a change within the noise of two short checks is not called a change", cmpSt(chk("2026-10", 18, 6, 6), chk("2026-11", 4, 6, 6)) === "same" && cmpSt(chk("2026-10", 10, 6, 6), chk("2026-11", -10, 6, 6)) === "same");
+check("opening check: no comparison with itself, or before a second check", vm.runInContext("var o = { m: '2026-10', oc: 3, R: { n: 12, k: 9 }, P: { n: 12, k: 9 } }; benchCmp(o, o) === null && benchCmp(null, o) === null", bcx));
+var cmpT = vm.runInContext("benchCmpTxt(benchCmp(" + JSON.stringify(chk("2026-10", 18, 6, 6)) + ", " + JSON.stringify(chk("2026-11", 4, 6, 6)) + "))", bcx);
+check("opening check: the comparison names the starting month, both gaps, and says when the difference is still noise", /אוקטובר 2026/.test(cmpT) && /\+18/.test(cmpT) && /\+4/.test(cmpT) && /בתוך הרעש/.test(cmpT), cmpT);
+check("opening check: the first check is saved as the starting point, opens as 'בדיקת פתיחה' and ends as such",
+  /if \(first\) rec\.base = 1;/.test(grab(benchE, "finishBench")) && /title: first \? "בדיקת פתיחה"/.test(grab(benchE, "startBench")) && /בדיקת הפתיחה הושלמה/.test(grab(benchE, "finishBench")));
+check("opening check: the Today screen offers it in place of the monthly row, and the progress screen compares with it",
+  /if \(benchNone\(\)\) h \+= basePlate\(\);/.test(viewsE) && /!benchNone\(\) && benchDue\(\) && ST\.log\.length >= 20/.test(viewsE) && /benchCmp\(base, last\)/.test(grab(viewsE, "benchLine")) && /benchCmp\(base, R\[R\.length - 1\]\)/.test(grab(benchE, "benchCard")));
+
 if (process.env.MCSTAT) console.log("mcq ok " + Math.round(mcOK / D.RANGE.length * 100) + "% pos " + mcPos.join("/") + " exact " + Math.round(mcExact / mcN * 100) + "%");
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");
 console.log("thinking longest " + Math.round(tl * 100) + "%, lessons " + Math.round(ll * 100) + "%, stories " + Math.round(sl * 100) + "%, scale middle " + Math.round(mid * 100) + "%, true shown " + Math.round(tr / tot * 100) + "%");

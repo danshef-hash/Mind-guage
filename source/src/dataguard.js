@@ -1,8 +1,10 @@
 /* DataGuard: persistent storage + backup/restore for all apps on danshef-hash.github.io.
    Same file in every app. Opens from any element with data-dgopen; fills [data-dgstat] with a status line.
-   Optional: an app can set window.DG_APP = { name, owns(key), extra(), restore(file, scope) } to put more of its data in
-   the backup file (extra: kept under "extra", restored by restore before the reload) and to let a restore cover only
-   its own keys. Files without "extra" restore as before, and every copy of this file can read files made by any other. */
+   Optional: an app can set window.DG_APP = { name, owns(key), extra(), restore(file, scope), backedUp() } to put more of
+   its data in the backup file (extra: kept under "extra", restored by restore before the reload), to let a restore cover
+   only its own keys, and to hear when a backup file was made (backedUp). Files without "extra" restore as before, and every
+   copy of this file can read files made by any other. window.DG also offers backup(), share(), canShare() and last() (the
+   time of the last backup file), so an app can offer a backup outside this dialog. */
 (function () {
   if (window.DG) return;
   var LBK = "dg:lastBackup", PRE = "dg:prerestore", FMT = "danshef-apps-backup";
@@ -48,7 +50,10 @@
     if (x) o.extra = x;
     return JSON.stringify(o);
   }
-  function markBackup() { set(LBK, String(Date.now())); render(); fillAll(); }
+  function markBackup() {
+    set(LBK, String(Date.now())); render(); fillAll();
+    var a = APP(); if (a && typeof a.backedUp === "function") { try { a.backedUp(); } catch (e) { } }
+  }
   function download() {
     var txt = backupText(), blob = new Blob([txt], { type: "application/json" });
     var a = document.createElement("a");
@@ -240,7 +245,8 @@
     if (t) { e.preventDefault(); open(); }
   });
 
-  window.DG = { open: open, close: close, fill: fillAll, status: statusLine, persisted: function () { return PST; } };
+  window.DG = { open: open, close: close, fill: fillAll, status: statusLine, persisted: function () { return PST; },
+    backup: download, share: shareFile, canShare: canShareFiles, last: function () { return +get(LBK) || 0; } };
   requestPersist().then(fillAll);
   function watch() {
     fillAll();

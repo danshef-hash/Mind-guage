@@ -62,6 +62,8 @@ function logBank(e) {
   if ((e.k === "r" || e.k === "s" || e.k === "q") && CATS[e.s]) return "r";
   if (e.k === "p" && CATS[e.s]) return "b";
   if (e.k === "p" && e.s === "past") return "pc";
+  /* Fermi ranges carry the question's position from December 2026 on (stage E); older ones have no "i" */
+  if (e.k === "r" && e.s === "fermi") return "f";
   if (!e.g && (e.k === "t" || (e.k === "p" && e.s === "think"))) return "th";
   return null;
 }
@@ -138,4 +140,13 @@ function ixFixes(S) {
   });
   return rep;
 }
-function ixPrepare(S) { return { ix: ixRemap(S), fx: ixFixes(S) }; }
+/* answers to a knowledge question met before are marked by the question's fingerprint (rpSeen, core.js). Fermi answers
+   saved before December 2026 do not say which question they were, so once, the Fermi questions of the current round of
+   that bank (seen.f, already moved to the current content) stand in for them, kept as fingerprints in S.rpf. */
+function rpBoot(S) {
+  if (Array.isArray(S.rpf)) return 0;
+  var cur = contentIx().f;
+  S.rpf = ((S.seen && S.seen.f) || []).map(function (i) { return cur[i]; }).filter(function (fp) { return !!fp; });
+  return S.rpf.length;
+}
+function ixPrepare(S) { return { ix: ixRemap(S), fx: ixFixes(S), rp: rpBoot(S) }; }

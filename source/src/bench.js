@@ -67,8 +67,34 @@ function benchPick(bank) {
   }
   return out;
 }
+/* ---------- the starting point (December 2026) ----------
+   Until a first check is made, the Today screen offers it as the opening check (בדיקת פתיחה). The first check is the
+   starting point: marked base: 1 (a check saved before this has no mark, and the first one is the starting point), and the
+   progress screen compares the latest check with it. One check has 24 questions, so the comparison says "clearly" only when
+   the change is larger than the noise of two short checks (benchSE). */
+function benchNone() { return !(ST.bench && ST.bench.res && ST.bench.res.length); }
+function benchBase() { var R = (ST.bench && ST.bench.res) || []; for (var i = 0; i < R.length; i++) if (R[i].base) return R[i]; return R[0] || null; }
+/* the standard error of one check's calibration gap, in points: the share of ranges that hit and of statements that were
+   right are binomial (with one hit and one miss added, so a perfect check is not taken as certain) */
+function benchSE(r) {
+  var nR = r && r.R ? r.R.n || 0 : 0, nP = r && r.P ? r.P.n || 0 : 0, N = nR + nP; if (!N) return null;
+  var pR = (r.R ? r.R.k || 0 : 0) + 1, pP = (r.P ? r.P.k || 0 : 0) + 1; pR /= nR + 2; pP /= nP + 2;
+  return 100 * Math.sqrt(nR * pR * (1 - pR) + nP * pP * (1 - pP)) / N;
+}
+/* the latest check against the starting point: closer to 0 is better */
+function benchCmp(base, last) {
+  if (!base || !last || base === last || base.oc == null || last.oc == null) return null;
+  var d = Math.abs(base.oc) - Math.abs(last.oc), se = Math.sqrt(Math.pow(benchSE(base) || 0, 2) + Math.pow(benchSE(last) || 0, 2));
+  return { base: base, last: last, d: d, se: se, st: se && d > 1.65 * se ? "better" : se && -d > 1.65 * se ? "worse" : "same" };
+}
+function benchCmpTxt(c) {
+  var A = "<bdi dir='ltr'>" + signed(c.base.oc) + "</bdi>", B = "<bdi dir='ltr'>" + signed(c.last.oc) + "</bdi>";
+  return "מול בדיקת הפתיחה (" + monthTxt(c.base.m) + "): פער הכיול היה " + A + ", ובבדיקה האחרונה " + B + ". " +
+    (c.st === "better" ? "קרוב יותר לכיול, בהפרש גדול מהרעש של שתי בדיקות קצרות." : c.st === "worse" ? "רחוק יותר מהכיול, בהפרש גדול מהרעש. שווה לשים לב."
+      : (Math.abs(c.d) < 1 ? "בערך אותו מרחק מהכיול." : (c.d > 0 ? "קצת קרוב יותר לכיול" : "קצת רחוק יותר מהכיול") + ", אבל ההפרש עוד בתוך הרעש של שתי בדיקות של 24 שאלות."));
+}
 function startBench() {
-  var r = benchPick("r"), b = benchPick("b"), B = benchState(), cur = contentIx();
+  var first = benchNone(), r = benchPick("r"), b = benchPick("b"), B = benchState(), cur = contentIx();
   r.forEach(function (i) { B.used.r.push(cur.r[i]); }); b.forEach(function (i) { B.used.b.push(cur.b[i]); });
   save();
   var steps = [{ type: "benchIntro" }], ri = 0, bi = 0;
@@ -77,11 +103,11 @@ function startBench() {
     else if (t === "b") { if (bi < b.length) steps.push({ type: "bin", i: b[bi++], bm: 1 }); }
     else steps.push({ type: t, bm: 1 });
   });
-  startRun({ title: "בדיקת הכיול החודשית", steps: steps, kind: "bench", ctx: { bench: { t0: Date.now() } } });
+  startRun({ title: first ? "בדיקת פתיחה" : "בדיקת הכיול החודשית", steps: steps, kind: "bench", ctx: { bench: { t0: Date.now() } } });
 }
 STEPS.benchIntro = function (st, el, done) {
   var n = (ST.bench.res || []).length;
-  el.innerHTML = kicker("target", "בדיקה חודשית" + (n ? ", פעם " + (n + 1) : "")) + '<p class="qtext sm">אותה בדיקה בכל חודש, כדי לראות אם הכיול באמת משתפר.</p>' +
+  el.innerHTML = kicker("target", n ? "בדיקה חודשית, פעם " + (n + 1) : "בדיקת פתיחה") + '<p class="qtext sm">' + (n ? "אותה בדיקה בכל חודש, כדי לראות אם הכיול באמת משתפר." : "זו נקודת ההתחלה שלכם. אותה בדיקה תחזור פעם בחודש, וכל בדיקה תושווה לזו, כדי לראות אם הכיול באמת משתפר.") + "</p>" +
     '<p class="inst">24 שאלות: 8 טווחים של 90%, 8 טענות עם אחוז ביטחון, ו-8 שאלות תפיסה. שאלות הידע לקוחות ממאגר שנשמר רק לבדיקה הזו, ולא מופיע בתרגול. ' +
     "אין רמזים ואין משוב עד הסוף, ורק אז תראו את התוצאות ואת כל התשובות. ענו כמו שאתם באמת חושבים: המטרה היא מדידה, לא ניקוד.</p>" + contBtn("מתחילים");
   bindNext(el, function () { done(); });
@@ -109,8 +135,10 @@ function benchItemRows(E) {
 }
 function finishBench(el) {
   var t0 = RUN.ctx.bench.t0, E = ST.log.filter(function (e) { return e.bm && (e.t || 0) >= t0; }), o = benchCalc(E), B = benchState();
-  var prev = B.res.slice(-1)[0];
-  B.res.push({ m: monthKey(), t: Date.now(), R: o.R, P: o.P, rk: o.rk, rp: o.rp, bk: o.bk, bp: o.bp, oc: o.oc != null ? +o.oc.toFixed(1) : null, pts: o.pts });
+  var prev = B.res.slice(-1)[0], first = !B.res.length, base = benchBase();
+  var rec = { m: monthKey(), t: Date.now(), R: o.R, P: o.P, rk: o.rk, rp: o.rp, bk: o.bk, bp: o.bp, oc: o.oc != null ? +o.oc.toFixed(1) : null, pts: o.pts };
+  if (first) rec.base = 1;
+  B.res.push(rec);
   award(40); touchDay(); learnRunEnd(); save();
   var lines = [
     ["טווחים של 90% שפגעו", o.R.k + " מתוך " + o.R.n + " (מי שמכויל פוגע בכ-" + Math.round(o.R.n * .9) + ")"],
@@ -119,7 +147,8 @@ function finishBench(el) {
   ];
   if (o.oc != null) lines.unshift(["פער הכיול בבדיקה", "<bdi dir='ltr'>" + signed(o.oc) + "</bdi> (" + verdict(o.oc).t + ")"]);
   if (prev && prev.oc != null && o.oc != null) lines.push(["בבדיקה הקודמת (" + monthTxt(prev.m) + ")", "<bdi dir='ltr'>" + signed(prev.oc) + "</bdi>"]);
-  el.innerHTML = '<div class="sum-hero">' + ic("target") + "<h2>הבדיקה החודשית הושלמה</h2><p>הבדיקה הבאה " + nextMonthTxt() + ".</p></div>" +
+  if (base && base !== prev && base.oc != null && o.oc != null) lines.push(["בבדיקת הפתיחה (" + monthTxt(base.m) + ")", "<bdi dir='ltr'>" + signed(base.oc) + "</bdi>"]);
+  el.innerHTML = '<div class="sum-hero">' + ic("target") + "<h2>" + (first ? "בדיקת הפתיחה הושלמה" : "הבדיקה החודשית הושלמה") + "</h2><p>" + (first ? "זו נקודת ההתחלה שלכם. הבדיקה הבאה " + nextMonthTxt() + ", ובמסך ההתקדמות היא תושווה לזו." : "הבדיקה הבאה " + nextMonthTxt() + ".") + "</p></div>" +
     '<div class="lines">' + lines.map(function (l) { return "<div><span>" + l[0] + "</span><b>" + l[1] + "</b></div>"; }).join("") + "</div>" +
     '<div class="insight">' + benchInsight(o) + " בבדיקה אחת יש רק 24 שאלות, ולכן התוצאה רועשת. המגמה לאורך כמה חודשים אומרת הרבה יותר.</div>" +
     '<details class="bench-items"><summary>כל שאלות הידע והתשובות</summary><ul>' + benchItemRows(E) + "</ul></details>" +
@@ -136,19 +165,21 @@ function benchInsight(o) {
 }
 /* the progress card: one row per check, and the trend */
 function benchCard() {
-  var R = (ST.bench && ST.bench.res) || [], due = benchDue();
+  var R = (ST.bench && ST.bench.res) || [], due = benchDue(), base = benchBase();
   var h = '<div class="card"><h3>בדיקת הכיול החודשית</h3><p class="cap">אותה בדיקה בכל חודש, משאלות ששמורות רק לה ולא מופיעות בתרגול, בלי עזרה ובלי משוב עד הסוף. ' +
     "כך אפשר לראות אם הכיול משתפר באמת, ולא רק בגלל שהשאלות בתרגול התאימו את עצמן אליכם.</p>";
   if (R.length) {
     h += '<table class="tbl"><thead><tr><th>חודש</th><th>פער הכיול</th><th>טווחים שפגעו</th><th>ביטחון מול דיוק</th></tr></thead><tbody>' +
-      R.slice(-12).reverse().map(function (r) { return "<tr><td>" + monthTxt(r.m) + '</td><td class="ltr">' + (r.oc != null ? signed(r.oc) : "—") + "</td><td>" + r.R.k + "/" + r.R.n + "</td><td><bdi>" + pct(r.P.mp) + "</bdi> / <bdi>" + pct(r.P.n ? r.P.k / r.P.n : 0) + "</bdi></td></tr>"; }).join("") + "</tbody></table>";
+      R.slice(-12).reverse().map(function (r) { return "<tr><td>" + monthTxt(r.m) + (r === base ? '<br><span class="basetag">פתיחה</span>' : "") + '</td><td class="ltr">' + (r.oc != null ? signed(r.oc) : "—") + "</td><td>" + r.R.k + "/" + r.R.n + "</td><td><bdi>" + pct(r.P.mp) + "</bdi> / <bdi>" + pct(r.P.n ? r.P.k / r.P.n : 0) + "</bdi></td></tr>"; }).join("") + "</tbody></table>";
     if (R.length >= 2) {
       var a = R.slice(0, Math.ceil(R.length / 2)), b = R.slice(Math.ceil(R.length / 2)), pool = function (L) { var n = 0, s = 0; L.forEach(function (r) { if (r.oc != null) { var w = r.R.n + r.P.n; n += w; s += w * r.oc; } }); return n ? s / n : null; };
       var pa = pool(a), pb = pool(b);
+      var C = benchCmp(base, R[R.length - 1]);
+      if (C) h += '<p class="cap" style="margin-top:10px" data-cmp="' + C.st + '">' + benchCmpTxt(C) + "</p>";
       if (pa != null && pb != null) h += '<p class="cap" style="margin-top:10px">החצי הראשון של הבדיקות: <bdi dir="ltr">' + signed(pa) + "</bdi>. החצי השני: <bdi dir='ltr'>" + signed(pb) + "</bdi>. " + (Math.abs(pb) < Math.abs(pa) - 3 ? "הכיול משתפר." : Math.abs(pb) > Math.abs(pa) + 3 ? "הפער גדל, שווה לשים לב." : "בערך אותו דבר.") + "</p>";
     }
-  } else h += '<div class="empty">עוד לא נעשתה בדיקה.</div>';
-  h += due ? '<button class="btn wide" type="button" data-a="bench" style="margin-top:12px">' + ic("target") + (R.length ? "לבדיקה של החודש" : "לבדיקה הראשונה") + "</button>"
+  } else h += '<div class="empty">עוד לא נעשתה בדיקה. הראשונה תהיה נקודת ההתחלה שלכם.</div>';
+  h += due ? '<button class="btn wide" type="button" data-a="bench" style="margin-top:12px">' + ic("target") + (R.length ? "לבדיקה של החודש" : "לבדיקת הפתיחה") + "</button>"
     : '<p class="cap" style="margin-top:10px">הבדיקה של החודש נעשתה. הבאה ' + nextMonthTxt() + ".</p>";
   return h + "</div>";
 }
