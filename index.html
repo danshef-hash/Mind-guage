@@ -739,6 +739,12 @@ details.grp .gh{display:block;font-size:14px;color:var(--mute);margin-top:3px;li
 .bkplate .btn-row .btn:last-child{flex:2}
 .bkplate .link{margin-top:6px}
 .basetag{display:inline-block;font-size:12.5px;font-weight:700;color:var(--brass2);border:1px solid var(--rule2);border-radius:999px;padding:1px 9px;margin-top:3px}
+/* stage F: does it carry over to life, the question inventory */
+.wrk .v{max-width:48%}
+.wrk .v small{font-size:12.5px}
+[data-workcard] .btn{margin-top:12px}
+.invn{display:block;color:var(--mute);font-size:12.5px;line-height:1.35;font-weight:400}
+[data-invcard] td:nth-child(2){white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3346,7 +3352,24 @@ RANGE.push(
 ["life","בכמה אחוזים יגדל חיסכון אחרי 10 שנים בריבית דריבית של 7% לשנה, בערך?",97,"%",5,1000,"log","1.07 בחזקת 10 הוא כ-1.97, כלומר גידול של כ-97%: כמעט הכפלה. בריבית פשוטה הגידול היה רק 70%.",3,null,"ריבית דריבית"],
 ["life","כמה כרטיסים צריך לקנות, לכל הפחות, כדי שהסיכוי לזכות לפחות פעם אחת יעלה על 50%, אם לכל כרטיס יש סיכוי של 1 ל-100, בלי תלות באחרים?",69,"כרטיסים",1,1000,"log","0.99 בחזקת 69 קטן מחצי, ולכן עם 69 כרטיסים הסיכוי לזכות לפחות פעם אחת עובר את 50%. רבים מנחשים 50.",3,null,"הסתברות"],
 /* ---------- Israel ---------- */
-["il","כמה ימים יש בשנה עברית מעוברת, בערך?",384,"ימים",300,450,"lin","383, 384 או 385 ימים: בשנה מעוברת מוסיפים חודש שלם, אדר א׳.",3,null,"שנה מעוברת"]
+["il","כמה ימים יש בשנה עברית מעוברת, בערך?",384,"ימים",300,450,"lin","383, 384 או 385 ימים: בשנה מעוברת מוסיפים חודש שלם, אדר א׳.",3,null,"שנה מעוברת"],
+/* ---------- stage F: more ranges, checked against sources ---------- */
+["il","באיזו שנה זכתה מכבי תל אביב לראשונה בגביע אירופה לאלופות בכדורסל?",1977,"",1950,2010,"y","ב-1977. באותה עונה אמר טל ברודי את המשפט המפורסם ״אנחנו על המפה״.",2,null,"מכבי תל אביב (כדורסל)"],
+["il","באיזו שנה הקים השלטון העות׳מאני את באר שבע המודרנית?",1900,"",1800,1960,"y","ב-1900. העות׳מאנים הקימו אותה כמרכז מנהלי לשבטי הבדואים בנגב, ליד הבארות העתיקות.",2,null,"באר שבע"],
+["il","באיזו שנה נחנך המרכז הרפואי הדסה עין כרם בירושלים?",1961,"",1900,2010,"y","ב-1961. אחרי מלחמת העצמאות נותק הקמפוס בהר הצופים משאר העיר, ולכן נבנה מרכז רפואי חדש במערב ירושלים.",2,null,"הדסה עין כרם"],
+["il","באיזו שנה נחנך שביל ישראל?",1995,"",1950,2020,"y","ב-1995. השביל חוצה את הארץ לאורכה, מקיבוץ דן בצפון ועד אילת.",2,null,"שביל ישראל"],
+["world","מה האורך של מנהרת הבסיס של גוטהרד, מנהרת הרכבת שעוברת מתחת לאלפים בשווייץ, בקילומטרים?",57,"ק״מ",5,500,"log","כ-57 ק״מ. היא נפתחה ב-2016, ונכון ל-2026 היא מנהרת הרכבת הארוכה בעולם.",2,null,"מנהרת הבסיס של גוטהרד"],
+["world","כמה מדינות בארצות הברית גובלות בקנדה?",13,"מדינות",1,50,"lin","13, כולל אלסקה. בין השאר מיין, ניו יורק, מישיגן ווושינגטון.",2,null,"גבול ארצות הברית–קנדה"],
+["world","עם כמה מדינות יש לסין גבול יבשתי?",14,"מדינות",2,40,"lin","14, למשל רוסיה, הודו, מונגוליה וקוריאה הצפונית. גם לרוסיה יש 14 שכנות ביבשה, וזה השיא העולמי.",3,null,"גבולות סין"],
+["world","באיזו שנה נפתח גשר טאואר בלונדון?",1894,"",1800,1960,"y","ב-1894. הוא נראה עתיק, אבל הוא צעיר בהרבה ממצודת לונדון (Tower of London) שעל שמה הוא נקרא.",2,null,"גשר טאואר"],
+["body","כמה זוגות של עצבי שדרה יש לאדם?",31,"זוגות",5,100,"lin","31 זוגות, שיוצאים מחוט השדרה בין החוליות. בנוסף יש 12 זוגות של עצבים גולגולתיים.",3,null,"עצבי שדרה"],
+["body","כמה שרירים מזיזים את גלגל העין, בכל עין?",6,"שרירים",1,30,"lin","שישה שרירים לכל עין: ארבעה ישרים ושניים אלכסוניים. יחד הם מסובבים אותה לכל כיוון.",2,null,"שרירי העין"],
+["sci","באיזו שנה גילה ויליאם הרשל את כוכב הלכת אורנוס?",1781,"",1500,1950,"y","ב-1781. זה היה כוכב הלכת הראשון שהתגלה בטלסקופ: את הקרובים יותר רואים בעין, ובני אדם הכירו אותם מאז ומעולם.",2,null,"אורנוס"],
+["tech","כמה טרנזיסטורים היו במעבד Intel 4004, המיקרו־מעבד המסחרי הראשון (1971)?",2300,"טרנזיסטורים",100,100000,"log","כ-2,300. במעבדים של היום יש עשרות מיליארדי טרנזיסטורים.",3,null,"אינטל 4004"],
+["sci","כמה מטרים יש במייל ימי אחד?",1852,"מטרים",100,20000,"log","1,852 מטרים בדיוק, לפי הסכם בין־לאומי. במקור הוא הוגדר כדקת קשת אחת לאורך קו אורך.",2,null,"מייל ימי"],
+["life","בקבוצה של 10 אנשים, כל אחד לוחץ יד לכל אחד אחר פעם אחת. כמה לחיצות ידיים יש בסך הכול?",45,"לחיצות",5,500,"log","כל אחד לוחץ יד ל-9 אחרים: 10 × 9 = 90, אבל כל לחיצה נספרה פעמיים, ולכן 45.",2,null,"צירוף (קומבינטוריקה)"],
+["life","מתחילים ממטבע אחד, ובכל יום מכפילים את מספר המטבעות. אחרי כמה ימים יהיו לראשונה יותר ממיליון מטבעות?",20,"ימים",1,1000,"log","אחרי 20 ימים: 2 בחזקת 20 הוא 1,048,576, ו-2 בחזקת 19 הוא רק 524,288. רבים מנחשים מספר גדול בהרבה.",2,null,"סדרה הנדסית"],
+["life","כמה שקלים תחסכו אם תשימו בצד 500 ש״ח בכל חודש במשך 5 שנים, בלי ריבית?",30000,"ש״ח",1000,1000000,"log","5 שנים הן 60 חודשים: 60 × 500 = 30,000.",1,null,"חיסכון"]
 );
 
 BIN.push(
@@ -4189,7 +4212,69 @@ var PAST = [
   { c: "pol", d: "2020-10", y: 0, q: "האם דונלד טראמפ ייבחר לכהונה שנייה בבחירות של נובמבר 2020?",
     x: "אוקטובר 2020. ג׳ו ביידן מוביל בסקרים הארציים בכ-7 עד 10 נקודות, וגם ברוב מדינות המפתח. אחרי 2016, רבים לא סומכים על הסקרים.",
     m: "המודל של FiveThirtyEight נתן לטראמפ כ-10%.",
-    e: "ביידן ניצח, אבל בפערים קטנים בהרבה ממה שהסקרים הראו: הסקרים טעו שוב לאותו כיוון. תחזית של 10% לטראמפ התאימה לתוצאה, ובכל זאת המרוץ היה צמוד מהצפוי. אפשר לצדוק בכיוון ולטעות בגודל." }
+    e: "ביידן ניצח, אבל בפערים קטנים בהרבה ממה שהסקרים הראו: הסקרים טעו שוב לאותו כיוון. תחזית של 10% לטראמפ התאימה לתוצאה, ובכל זאת המרוץ היה צמוד מהצפוי. אפשר לצדוק בכיוון ולטעות בגודל." },
+  /* ---------- stage F: more pastcasting, checked against sources ---------- */
+  { c: "il", d: "2018-06", y: 0, q: "האם האירוויזיון של 2019 ייערך בירושלים?",
+    x: "יוני 2018. נטע ברזילי זכתה באירוויזיון בליסבון, וישראל תארח את התחרות בשנה הבאה. שרת התרבות אמרה שתמליץ לא לארח אותה אם לא תיערך בירושלים. גם תל אביב ואילת מגישות מועמדות, וההחלטה בידי איגוד השידור האירופי ותאגיד כאן.",
+    e: "בספטמבר 2018 נבחרה תל אביב, והתחרות נערכה במאי 2019 באקספו תל אביב. שרת התרבות קיבלה את ההחלטה. הצהרה של פוליטיקאי היא לא ההחלטה: כשההכרעה בידי גוף אחר, עם שיקולים משלו (אולמות, לוגיסטיקה, חשש מחרמות), כדאי לשאול מה מניע אותו." },
+  { c: "il", d: "2024-06", y: 1, q: "האם ישראל תזכה ביותר מ-4 מדליות באולימפיאדת פריז 2024?",
+    x: "יוני 2024. השיא הישראלי הוא 4 מדליות, מטוקיו 2021. המלחמה פגעה באימונים של חלק מהספורטאים, והוועד האולימפי הציב יעד של 4 עד 5 מדליות.",
+    e: "ישראל זכתה ב-7 מדליות, שיא חדש: זהב אחת (תום ראובני בגלישת רוח), חמש כסף וארד אחת. יעד רשמי הוא נקודת ייחוס טובה, אבל כשיש הרבה ספורטאים שלכל אחד מהם סיכוי סביר למדליה, הפיזור גדול, והתוצאה יכולה לחרוג מהיעד לשני הכיוונים." },
+  { c: "sci", d: "2016-01", y: 1, q: "האם יוכרז במהלך 2016 על גילוי ישיר של גלים כבידתיים?",
+    x: "ינואר 2016. גלאי LIGO המשודרגים התחילו לפעול בספטמבר 2015. ברשת מסתובבות שמועות, בין השאר מציוץ של פיזיקאי ידוע, שהצוות קלט אות, והצוות לא מאשר ולא מכחיש. ב-2014 הכריזו חוקרים אחרים (BICEP2) על עדות לגלים כבידתיים מהמפץ הגדול, והטענה קרסה.",
+    e: "ב-11 בפברואר 2016 הכריזו LIGO ו-Virgo על הגילוי הישיר הראשון: גלים מהתנגשות של שני חורים שחורים. השמועות צדקו, אבל זה לא היה ברור מראש. ההבדל מ-BICEP2: כאן הצוות חיכה עד שהמאמר עבר ביקורת עמיתים, ורק אז הכריז." },
+  { c: "sci", d: "2019-08", y: 0, q: "האם הנחתת ויקראם של המשימה ההודית צ׳נדריאן-2 תנחת בשלום על הירח?",
+    x: "אוגוסט 2019. החללית ההודית נכנסה למסלול סביב הירח, והנחתת ויקראם אמורה לנחות בספטמבר ליד הקוטב הדרומי, דרומה יותר מכל נחיתה קודמת. עד היום רק ברית המועצות, ארצות הברית וסין נחתו בהצלחה על הירח. באפריל 2019 התרסקה החללית הישראלית ״בראשית״ בניסיון נחיתה.",
+    e: "ב-7 בספטמבר 2019 אבד הקשר עם ויקראם כ-2 ק״מ מעל פני השטח, והיא ביצעה ״נחיתה קשה״. ניסיון ראשון של מדינה לנחות על הירח נכשל לא פעם, ולכן שיעור ההצלחה של ניסיונות כאלה הוא נקודת התחלה טובה יותר מההתלהבות סביב משימה מסוימת." },
+  { c: "sci", d: "2023-07", y: 1, q: "האם הנחתת של המשימה ההודית צ׳נדריאן-3 תנחת בשלום על הירח?",
+    x: "יולי 2023. הודו שיגרה את צ׳נדריאן-3, ארבע שנים אחרי שהנחתת הקודמת שלה התרסקה. גם הפעם היעד הוא אזור הקוטב הדרומי. רוסיה מתכננת לשגר בקרוב את לונה-25 לאזור דומה.",
+    e: "ב-23 באוגוסט 2023 נחתה ויקראם ליד הקוטב הדרומי, והודו הייתה למדינה הרביעית שנחתה בהצלחה על הירח. ימים ספורים קודם לכן התרסקה לונה-25 הרוסית. ניסיון שני, אחרי שהסיבה לכישלון הראשון נחקרה ותוקנה, שונה מניסיון ראשון: כדאי לעדכן את ההערכה, לא להעתיק אותה." },
+  { c: "sci", d: "2022-09", y: 1, q: "האם התנגשות החללית DART באסטרואיד דימורפוס תשנה את מסלולו באופן מדיד?",
+    x: "ספטמבר 2022. נאס״א עומדת להתנגש בכוונה בדימורפוס, אסטרואיד קטן שמקיף אסטרואיד גדול יותר, כדי לבדוק אם אפשר להסיט אסטרואיד. נאס״א הגדירה הצלחה כשינוי של 73 שניות לפחות בזמן ההקפה שלו, שנמשכת כמעט 12 שעות.",
+    e: "ההתנגשות, ב-26 בספטמבר 2022, קיצרה את זמן ההקפה ב-32 דקות: פי 25 ויותר מהסף. כשהשאלה היא אם יקרה משהו מדיד בכלל, והפיזיקה מוכרת היטב, הסיכוי גבוה גם בניסוי ראשון. אי־הוודאות הייתה בעיקר בגודל ההשפעה." },
+  { c: "tech", d: "2016-09", y: 1, q: "האם סמסונג תפסיק לייצר את ה-Galaxy Note 7 לפני סוף 2016?",
+    x: "ספטמבר 2016. סמסונג הודיעה על ריקול עולמי של ה-Galaxy Note 7 אחרי דיווחים על סוללות שהתלקחו, והתחילה להחליף את המכשירים בחדשים. החברה אומרת שהבעיה זוהתה ושהמכשירים החלופיים בטוחים.",
+    e: "גם מכשירים חלופיים התלקחו, וב-11 באוקטובר 2016 הודיעה סמסונג שהיא מפסיקה לצמיתות את הייצור והמכירה. כשתיקון עוד לא נבדק בשטח, ״הבעיה זוהתה״ היא טענה ולא עובדה. ואם גם התיקון נכשל, ההחלטה יכולה להגיע מהר מאוד." },
+  { c: "tech", d: "2016-01", y: 0, q: "האם חברת Magic Leap תשיק מוצר צרכני כלשהו במהלך 2016?",
+    x: "ינואר 2016. חברת המציאות הרבודה Magic Leap גייסה יותר מחצי מיליארד דולר ממשקיעים כמו גוגל. היא מפרסמת סרטוני הדגמה מרשימים, אבל עוד לא הציגה מוצר, מחיר או תאריך השקה.",
+    e: "המוצר הראשון, Magic Leap One Creator Edition, יצא רק באוגוסט 2018, במחיר 2,295 דולר, ונועד למפתחים ולא לצרכנים. סרטוני הדגמה וגיוסי ענק מעידים על ציפיות, לא על לוח זמנים. כשחברה לא נוקבת בתאריך, הנחה סבירה היא ״לא בקרוב״." },
+  { c: "tech", d: "2021-06", y: 0, q: "האם שירות המשחקים בענן Google Stadia עדיין יפעל ב-1 בפברואר 2023?",
+    x: "יוני 2021. גוגל השיקה את Stadia בנובמבר 2019. בפברואר 2021 היא סגרה את האולפנים שפיתחו משחקים בלעדיים לשירות, אבל אמרה שהשירות עצמו ממשיך לפעול.",
+    e: "בספטמבר 2022 הודיעה גוגל על סגירת השירות, והשרתים כובו ב-18 בינואר 2023, שבועיים לפני תאריך השאלה. השחקנים קיבלו את כספם בחזרה. אצל חברה שסגרה שירותים רבים בעבר, סגירת האולפנים היא סימן אזהרה. ושימו לב לתאריך: השאלה הייתה על פברואר, והסגירה הגיעה בינואר." },
+  { c: "tech", d: "2022-02", y: 1, q: "האם המעבר של את׳ריום לשיטת Proof of Stake (״המיזוג״) יושלם עד סוף 2022?",
+    x: "פברואר 2022. המעבר של את׳ריום משיטת ״כרייה״ עתירת אנרגיה (Proof of Work) לשיטת Proof of Stake מתוכנן כבר שנים, ונדחה שוב ושוב. רשת Proof of Stake נפרדת, ה-Beacon Chain, פועלת במקביל מאז דצמבר 2020.",
+    e: "המיזוג הושלם ב-15 בספטמבר 2022, וצריכת האנרגיה של הרשת ירדה בכ-99.95%. אחרי דחיות רבות קל להסיק ״זה לא יקרה לעולם״, אבל דחיות של פרויקט שמתקדם בשלבים (רשת שכבר פועלת, ניסויים ברשתות בדיקה) שונות מדחיות של פרויקט תקוע." },
+  { c: "tech", d: "2023-08", y: 1, q: "האם מיקרוסופט תשלים את רכישת Activision Blizzard עד סוף 2023?",
+    x: "אוגוסט 2023. מיקרוסופט הודיעה על הרכישה, בכ-69 מיליארד דולר, בינואר 2022. ביולי דחה בית משפט אמריקאי את בקשת רשות התחרות האמריקאית לעכב אותה. רשות התחרות הבריטית חסמה את העסקה באפריל, ומיקרוסופט מנהלת איתה מגעים על הצעה מתוקנת. החברות האריכו את המועד האחרון לעסקה עד 18 באוקטובר.",
+    e: "הרכישה הושלמה ב-13 באוקטובר 2023, אחרי שמיקרוסופט שינתה את תנאי העסקה בנוגע להזרמת משחקים בענן והרשות הבריטית אישרה. כשהצדדים מוכנים לשלם מחיר כדי לסגור (ויתורים, הארכת מועד), וכבר עברו את רוב המכשולים, הסיכוי גבוה. מכשול אחרון אחד שונה מעסקה שכולם מתנגדים לה." },
+  { c: "econ", d: "2015-12", y: 0, q: "האם הפדרל ריזרב יעלה את הריבית 4 פעמים או יותר במהלך 2016?",
+    x: "דצמבר 2015. הפדרל ריזרב העלה את הריבית לראשונה מזה כמעט עשור. לפי התחזיות של חברי הוועדה עצמם (״גרף הנקודות״), החציון צופה כ-4 העלאות ב-2016. בשווקים מתמחרים פחות.",
+    m: "השווקים העריכו מספר העלאות נמוך בהרבה מזה של הפד.",
+    e: "ב-2016 הפד העלה את הריבית פעם אחת בלבד, בדצמבר. צמיחה חלשה ותנודות בשווקים בתחילת השנה הובילו לדחייה. תחזית של גוף על הצעדים של עצמו נשמעת כמו מידע פנימי, אבל היא תלויה בנתונים ונוטה לאופטימיות. כאן השוק צדק יותר מהפד." },
+  { c: "econ", d: "2020-03", y: 0, q: "האם שיעור האבטלה בארצות הברית יעלה על 20% בחודש כלשהו של 2020?",
+    x: "סוף מרץ 2020. בגלל הקורונה, מיליוני אמריקאים הגישו תביעות לדמי אבטלה בשבוע אחד, שיא של כל הזמנים. בפברואר היה שיעור האבטלה 3.5%, ויש מי שמזהירים שהוא עלול להגיע ל-20% ויותר.",
+    e: "האבטלה הגיעה לשיא של 14.7% באפריל 2020, הגבוה ביותר מאז השפל הגדול, ומשם ירדה. במשבר חסר תקדים, תרחישי קיצון נשמעים סבירים כי הם בכותרות. הם יכולים לקרות, אבל השיא הקודם (10.8% ב-1982) הוא עוגן טוב לבדוק מולו, וגם שיטת המדידה (מי נספר כמובטל) משנה." },
+  { c: "econ", d: "2022-01", y: 1, q: "האם האירו ירד מתחת לדולר אחד בשלב כלשהו במהלך 2022?",
+    x: "ינואר 2022. אירו שווה כ-1.13 דולר. הפעם האחרונה שבה ירד מתחת לדולר הייתה ב-2002. האינפלציה עולה בשני צידי האוקיינוס, והפדרל ריזרב צפוי להעלות את הריבית לפני הבנק המרכזי האירופי.",
+    e: "ביולי 2022 ירד האירו מתחת לדולר לראשונה מזה 20 שנה, ובסתיו ירד עוד, לכ-0.95. המלחמה באוקראינה, שפרצה כחודש אחרי תאריך השאלה, ומשבר האנרגיה באירופה דחפו אותו למטה. אירוע שלא נראה באופק יכול לשנות תחזית לגמרי, ולכן גם לתרחיש ״רחוק״ כדאי לתת סיכוי שאינו אפס." },
+  { c: "econ", d: "2023-01", y: 0, q: "האם התוצר של ארצות הברית יתכווץ בשני רבעונים רצופים במהלך 2023?",
+    x: "ינואר 2023. הפדרל ריזרב העלה את הריבית בקצב החד ביותר מזה עשרות שנים, ועקום התשואות הפוך, סימן שקדם בעבר לרוב המיתונים. רבים מהכלכלנים צופים מיתון השנה, והתחזית המקובלת לצמיחה השנתית היא כחצי אחוז.",
+    e: "התוצר צמח בכל ארבעת הרבעונים של 2023, ובסך הכול בכ-2.5%. סימן שעבד בעבר (עקום תשואות הפוך) הוא ראיה ולא ודאות. ו״כולם צופים מיתון״ אינו נתון עצמאי: הרבה מהתחזיות נשענות על אותם סימנים." },
+  { c: "pol", d: "2016-05", y: 1, q: "האם דייוויד קמרון יפסיק לכהן כראש ממשלת בריטניה במהלך 2016?",
+    x: "מאי 2016. קמרון נבחר מחדש ב-2015, עם רוב בפרלמנט. ב-23 ביוני ייערך משאל עם על יציאת בריטניה מהאיחוד האירופי, וקמרון מוביל את המחנה שרוצה להישאר. בסקרים יש יתרון קטן להישארות.",
+    e: "בריטניה הצביעה בעד יציאה, 52% מול 48%. למחרת הודיע קמרון שיתפטר, וב-13 ביולי 2016 החליפה אותו תרזה מיי. הסיכוי כאן היה קשור לתוצאת משאל העם: סיכוי ממשי להפסד, כפול הסיכוי שהפסד יוביל להתפטרות, נותן הרבה יותר מ״כמעט אפס״." },
+  { c: "pol", d: "2016-11", y: 0, q: "האם הרפורמה בחוקה של ממשלת איטליה תאושר במשאל העם ב-4 בדצמבר 2016?",
+    x: "נובמבר 2016. ראש הממשלה מתאו רנצי מעמיד למשאל עם רפורמה שתצמצם את כוחו של הסנאט, ואמר שיתפטר אם היא תידחה. הסקרים האחרונים, לפני תקופת האיסור על פרסום סקרים, הראו יתרון ל״לא״.",
+    e: "כ-59% הצביעו נגד, ורנצי הודיע על התפטרותו באותו לילה. כשהסקרים מראים יתרון עקבי לצד אחד, ושני הצדדים מתייחסים להצבעה כאל משאל על המנהיג, אין סיבה להמר נגד הסקרים רק כי ״הבוחרים מפתיעים״." },
+  { c: "pol", d: "2022-09", y: 0, q: "האם הרפובליקנים יזכו ברוב בסנאט האמריקאי בבחירות האמצע של 2022?",
+    x: "ספטמבר 2022. הסנאט מחולק 50–50, ומפלגת הנשיא מפסידה בדרך כלל מושבים בבחירות האמצע. שיעור התמיכה בנשיא ביידן נמוך והאינפלציה גבוהה, אבל בסקרים בכמה ממדינות המפתח מובילים המועמדים הדמוקרטים.",
+    e: "הדמוקרטים שמרו על הרוב ואף הגדילו אותו ל-51 מושבים, אחרי ניצחון בסיבוב השני בג׳ורג׳יה בדצמבר. כלל אצבע היסטורי (״מפלגת הנשיא מפסידה״) הוא נקודת התחלה, אבל בסנאט רק שליש מהמושבים עומדים לבחירה, וזהות המועמדים בכל מדינה משנה הרבה." },
+  { c: "sport", d: "2018-06", y: 1, q: "האם נבחרת קרואטיה תגיע לגמר המונדיאל ב-2018?",
+    x: "יוני 2018, לפני פתיחת הטורניר ברוסיה. לקרואטיה יש דור מוכשר, עם לוקה מודריץ׳ ואיוואן רקיטיץ׳, אבל היא מעולם לא הגיעה לגמר: ההישג הטוב ביותר שלה הוא מקום שלישי ב-1998. בין הפייבוריטיות: ברזיל, גרמניה, ספרד וצרפת.",
+    e: "קרואטיה ניצחה את אנגליה 2–1 בהארכה בחצי הגמר והגיעה לגמר הראשון שלה, שבו הפסידה לצרפת. לפני טורניר, הסיכוי של כל נבחרת שאינה פייבוריטית להגיע לגמר קטן, אבל יש הרבה נבחרות כאלה, ולכן כמעט תמיד אחת מהן מפתיעה. הפתעה כלשהי צפויה; הפתעה מסוימת לא." },
+  { c: "sport", d: "2023-07", y: 0, q: "האם נבחרת ארצות הברית תזכה בגביע העולם בכדורגל נשים ב-2023?",
+    x: "יולי 2023, לפני פתיחת הטורניר באוסטרליה ובניו זילנד. ארצות הברית, המדורגת ראשונה בעולם, זכתה בשני הטורנירים הקודמים (2015 ו-2019), ומנסה להיות הנבחרת הראשונה שזוכה שלוש פעמים ברציפות.",
+    e: "ארצות הברית הודחה בשמינית הגמר, בדו־קרב פנדלים מול שוודיה: ההדחה המוקדמת ביותר שלה אי פעם. ספרד זכתה בגביע. גם פייבוריטית ברורה זוכה בטורניר נוקאאוט בסיכוי נמוך מכפי שנדמה: כמה משחקים צמודים ברציפות, ופנדלים שהם כמעט הטלת מטבע." }
 ];
 
 /* difficulty (1 easy, 2 medium, 3 hard) for the original bank, by index; newer items carry it in the item itself */
@@ -5662,7 +5747,7 @@ function LS() {
   var L = ST.learn;
   if (!L.src) L.src = {}; if (!L.dw) L.dw = {}; if (!L.runs) L.runs = []; if (!L.adj) L.adj = {};
   if (!L.on) L.on = {}; if (!L.len) L.len = "auto"; if (!L.rs) L.rs = {};
-  ["focus", "int", "coach", "think"].forEach(function (k) { if (L.on[k] == null) L.on[k] = 1; });
+  ["focus", "int", "coach", "think", "life"].forEach(function (k) { if (L.on[k] == null) L.on[k] = 1; });
   if (!L.mir) L.mir = "auto";                 /* auto: help fades as each level becomes calibrated; always; off */
   if (!L.mem) L.mem = { n: 0, pred: 0, obs: 0, k: 1, ret: .9 };
   if (L.probe == null) L.probe = 0;
@@ -5804,7 +5889,8 @@ function dailyPlan() {
   var B = learnBias(), len = learnLenInfo().eff, nK = len === "short" ? 3 : len === "long" ? 6 : 4, f = B.focus, nr, nb, lv = [];
   if (f && f.c) { nr = nK - 1; nb = 1; } else if (f) { nb = nK - 1; nr = 1; } else { nr = Math.ceil(nK / 2); nb = nK - nr; }
   for (var i = 0; i < nr; i++) lv.push(f && f.c ? (i === nr - 1 && nr > 1 && f.c !== .9 ? .9 : f.c) : (i === 0 ? .9 : null));
-  return { B: B, len: len, nr: nr, nb: nb, lv: lv, think: len === "short" ? 1 : len === "long" ? 3 : 2, srs: len === "short" ? 2 : len === "long" ? 6 : 4, min: LEN_MIN[len] };
+  /* life: one more range or statement when the journal or the time estimates show a clear gap (life.js) */
+  return { B: B, len: len, nr: nr, nb: nb, lv: lv, think: len === "short" ? 1 : len === "long" ? 3 : 2, srs: len === "short" ? 2 : len === "long" ? 6 : 4, min: LEN_MIN[len], life: lifeFocus() };
 }
 
 /* ---------- help at the moment of decision, and how it fades ---------- */
@@ -6013,6 +6099,15 @@ function learnHTML() {
   h += '<div class="insight">' + (!L.on.focus ? "הדגש כבוי: האימון היומי מחלק שווה בשווה בין טווחים לטענות." : B.focus ? "<b>הדגש עכשיו:</b> " + focusText(B) : "עכשיו אין פער ברור, ולכן האימון היומי מחלק שווה בשווה בין טווחים לטענות.") + "</div>";
   h += tgl("focus", "להתאים את האימון היומי לכיול שלי", L.on.focus) + '<button class="btn ghost wide" type="button" data-a="lrn" data-v="rs:focus">לחשב את הדגש מחדש מעכשיו</button></div>';
 
+  /* results from life (life.js) */
+  var LC = lifeCal(), LF = lifeFocus(), stL = { few: "עוד מעט נתונים", ok: "מכויל", over: "ביטחון יתר", under: "ביטחון חסר", narrow: "צרים מדי", wide: "רחבים מדי" };
+  var jrow = function (lab, s) { return "<div><span>" + lab + "</span><b>" + (s.n ? "ביטחון <bdi>" + pct(s.mp) + "</bdi>, התממש <bdi>" + pct(s.acc) + "</bdi> (" + s.n + "), " + stL[s.st] : "עוד אין תחזיות שהוכרעו") + "</b></div>"; };
+  h += '<div class="card lrn" data-lifelrn><h3>מהחיים: יומן התחזיות והערכות הזמן</h3><p class="cap">תוצאות מהחיים משנות את האימון היומי. כשיש פער ברור ביומן התחזיות, בכלל או בתחום אחד, או בהערכות הזמן למשימות, האימון מוסיף שאלה שמתרגלת בדיוק את זה: טווח של 90% כשיש ביטחון יתר, טענה כשיש ביטחון חסר, וטווח של 80% כשהערכות הזמן מפספסות. ״ברור״ פירושו שהפער גדול מאי־הוודאות, ורק אחרי ' + LIFE_J + " תחזיות או " + LIFE_T + ' משימות לפחות.</p><div class="kv lkv">';
+  h += jrow("יומן התחזיות, בכל התחומים", LC.j) + DOMS.filter(function (d) { return LC.dom[d[0]].n; }).map(function (d) { return jrow("בתחום ״" + d[1] + "״", LC.dom[d[0]]); }).join("");
+  h += "<div><span>הערכות זמן למשימות</span><b>" + (LC.t.n ? "<bdi>" + pct(LC.t.rate) + "</bdi> בתוך הטווח (" + LC.t.n + "), היעד <bdi>80%</bdi>, " + stL[LC.t.st] : "עוד אין משימות שהסתיימו") + "</b></div></div>";
+  h += '<div class="insight">' + (!L.on.life ? "כבוי: תוצאות מהחיים לא משנות את האימון היומי." : LF ? "<b>עכשיו:</b> " + LF.text : "עכשיו אין פער ברור מהחיים, ולכן האימון היומי לא משתנה בגללם.") + "</div>";
+  h += tgl("life", "להתאים את האימון היומי לתוצאות מהחיים", L.on.life) + '<button class="btn ghost wide" type="button" data-a="lrn" data-v="rs:life">לחשב מחדש מעכשיו</button></div>';
+
   /* help at decision time */
   var MS = mirrorStats(), c90 = rangeCoach(.9);
   h += '<div class="card lrn"><h3>עזרה בזמן הבחירה</h3><p class="cap">בטענות, מתחת לכל רמת ביטחון מופיע כמה צדקתם בה עד עכשיו. במצב אוטומטי העזרה נחלשת בהדרגה, כמו פיגום שמפרקים: רמה שכבר מכוילת, אחרי 20 תשובות לפחות, מפסיקה להציג את המספר. בנוסף, כל שאלה רביעית מגיעה בלי שום עזרה, כדי לבדוק שהכיול מחזיק גם לבד. בטווחים מופיע חישוב מהתשובות שלכם: פי כמה רחב היה צריך להיות הטווח כדי לפגוע ביעד.</p><div class="kv lkv">';
@@ -6067,6 +6162,7 @@ function learnAct(v, el) {
     if (p[1] === "abil" || p[1] === "all") { L.rs.abil = now; L.adj = {}; }
     if (p[1] === "focus" || p[1] === "all") L.rs.focus = now;
     if (p[1] === "int" || p[1] === "all") { L.src = {}; L.dw = {}; }
+    if (p[1] === "life" || p[1] === "all") L.rs.life = now;
     if (p[1] === "all") { L.rs.len = now; L.len = "auto"; L.on = {}; L.mir = "auto"; L.mem = { n: 0, pred: 0, obs: 0, k: 1, ret: .9 }; }
     ABIL_C = null;
   }
@@ -7077,7 +7173,7 @@ function tailTxt(c) { var t = Math.round((1 + c) / 2 * 100); return [t + "% שה
 /* ============ calibration: true / false with confidence ============ */
 STEPS.bin = function (st, el, done) {
   var it = BIN[st.i], choice = null, bm = !!st.bm, AID = bm ? { m: null, a: null } : binAid(), tShow = Date.now(), rp = rpMark(st, "b");
-  var tn = bm ? "" : topicNote(it[0]);
+  var tn = bm ? "" : st.lifeNote || topicNote(it[0]);
   el.innerHTML = kicker("bin", esc(CATS[it[0]])) + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">האם הטענה נכונה? אחר כך תבחרו כמה אתם בטוחים.</p>' + (tn ? '<p class="coach">' + ic("target") + "<span>" + tn + "</span></p>" : "") +
     '<div class="tf"><button type="button" data-tf="1">' + ic("check") + 'נכון</button><button type="button" data-tf="0">' + ic("x") + 'לא נכון</button></div><div data-c></div><div data-f></div>';
   rpDecorate(st, el, done);
@@ -7130,7 +7226,7 @@ STEPS.rng = function (st, el, done) {
     '<div class="btn-row"><button class="btn wide" data-ok type="button" disabled>אישור הטווח</button></div></div>';
   if (tip2) ST.cnt.rng2 = (ST.cnt.rng2 || 0) + 1;
   rpDecorate(st, el, done);
-  var cht = bm ? "" : coachText(c) || topicNoteR(it[0]);
+  var cht = bm ? "" : st.lifeNote || coachText(c) || topicNoteR(it[0]);
   if (cht) el.querySelector("[data-r]").insertAdjacentHTML("beforebegin", '<p class="coach">' + ic("target") + "<span>" + cht + "</span></p>");
   var okb = el.querySelector("[data-ok]");
   var R = makeRange(el.querySelector("[data-r]"), { base: { min: it[4], max: it[5], scale: it[6] }, win: honestWindow(it[4], it[5], it[2], it[6], it[3]), unit: it[3], tails: tailTxt(c), onChange: function (both) { if (okb) okb.disabled = !both; } });
@@ -9951,6 +10047,147 @@ function benchCard() {
   return h + "</div>";
 }
 
+/* ============ stage F (December 2026): does the training carry over to life? ============
+   1. "האם זה עובד, גם בחיים?" (workCard, on the progress screen): calibration in the predictions journal and in the time
+      estimates for real tasks, set against calibration in the app; the memory tools whose content is your own; and the
+      biases. Each line shows how it started next to how it is now. With few results a difference can be chance, and the
+      card says so.
+   2. The question inventory (invCard): how many questions never answered are left in each bank, and how long they last
+      at the pace of the last four weeks.
+   3. Results from life steer the daily session (lifeFocus, used by dailyPlan in learn.js): clear overconfidence in the
+      journal (overall, or in one area of life) adds a 90% range, clear underconfidence adds a statement, and time
+      estimates that miss their 80% target add an 80% range. "מה האפליקציה למדה" shows it, turns it off and restarts it. */
+var LIFE_J = 8, LIFE_T = 6;
+/* calibration of predictions from life. P: journal answers, where p is the confidence in the outcome that was favoured.
+   "over" and "under" only when the stated confidence is outside the plausible range of the hit rate (Wilson, 90%) */
+function lifeJ(P) {
+  var n = P.length, k = P.filter(function (e) { return e.ok; }).length, mp = n ? mean(P.map(function (e) { return e.p; })) : null, wi = wilson(k, n), a = n ? k / n : null;
+  return { n: n, k: k, acc: a, mp: mp, oc: n ? (mp - a) * 100 : null, se: n ? 100 * Math.sqrt(Math.max(a * (1 - a), .05) / n) : null,
+    st: n < LIFE_J ? "few" : mp > wi[1] ? "over" : mp < wi[0] ? "under" : "ok" };
+}
+/* the journal (overall and by area of life) and the time estimates. all: every result; otherwise since the last restart */
+function lifeCal(all) {
+  var since = all ? 0 : (LS().rs.life || 0), CL = calLog();
+  var J = CL.filter(function (e) { return e.k === "p" && e.s === "own" && (e.t || 0) > since; }), T = CL.filter(function (e) { return e.k === "r" && e.s === "plan" && (e.t || 0) > since; });
+  var dom = {}; DOMS.forEach(function (d) { dom[d[0]] = lifeJ(J.filter(function (e) { return (e.dm || "other") === d[0]; })); });
+  var tk = T.filter(function (e) { return e.ok; }).length, tn = T.length, twi = wilson(tk, tn);
+  return { J: J, T: T, j: lifeJ(J), dom: dom, t: { n: tn, k: tk, rate: tn ? tk / tn : null, st: tn < LIFE_T ? "few" : .8 > twi[1] ? "narrow" : .8 < twi[0] ? "wide" : "ok" } };
+}
+/* the clearest gap from life, and the question it adds to the daily session; null when there is none or it is turned off */
+function lifeFocus() {
+  if (!LS().on.life) return null;
+  var C = lifeCal(), cands = [];
+  var doms = DOMS.map(function (d) { return { dm: d[0], s: C.dom[d[0]] }; }).filter(function (x) { return x.s.st === "over" || x.s.st === "under"; })
+    .sort(function (a, b) { return Math.abs(b.s.oc) - Math.abs(a.s.oc); });
+  if (doms.length) cands.push({ f: doms[0].s.st === "over" ? "jover" : "junder", s: doms[0].s, dm: doms[0].dm === "other" ? null : doms[0].dm, gap: Math.abs(doms[0].s.oc) });
+  else if (C.j.st === "over" || C.j.st === "under") cands.push({ f: C.j.st === "over" ? "jover" : "junder", s: C.j, dm: null, gap: Math.abs(C.j.oc) });
+  if (C.t.st === "narrow" || C.t.st === "wide") cands.push({ f: "t" + C.t.st, s: C.t, gap: Math.abs(C.t.rate - .8) * 100 });
+  cands.sort(function (a, b) { return b.gap - a.gap; });
+  var f = cands[0]; if (!f) return null;
+  f.add = f.f === "junder" ? { type: "bin" } : { type: "rng", c: f.f === "jover" ? .9 : .8 };
+  f.text = lifeFocusText(f);
+  f.note = { jover: "מהחיים: ביומן התחזיות יש לכם ביטחון יתר. כאן מתרגלים טווח רחב מספיק.", junder: "מהחיים: ביומן התחזיות אתם צודקים יותר ממה שאתם מעריכים. כאן מתרגלים להעז כשאתם יודעים.",
+    tnarrow: "מהחיים: בהערכות הזמן הטווחים שלכם צרים מדי. כאן מתרגלים טווח של 80% אמיתי.", twide: "מהחיים: בהערכות הזמן הטווחים שלכם רחבים מדי. כאן מתרגלים טווח של 80% מדויק יותר." }[f.f];
+  return f;
+}
+function lifeFocusText(f) {
+  var s = f.s, where = f.dm ? ", בתחום ״" + domName(f.dm) + "״," : "";
+  if (f.f === "jover") return "ביומן התחזיות" + where + " הביטחון שלכם גבוה ב-<bdi>" + Math.round(s.oc) + "</bdi> נקודות ממה שקרה (" + s.n + " תחזיות). לכן באימון היומי יש עוד טווח של <bdi>90%</bdi>, לתרגל טווח רחב מספיק.";
+  if (f.f === "junder") return "ביומן התחזיות" + where + " התחזיות שהעדפתם התממשו יותר ממה שהערכתם, בכ-<bdi>" + Math.round(-s.oc) + "</bdi> נקודות (" + s.n + " תחזיות). לכן באימון היומי יש עוד טענה, לתרגל אחוז ביטחון גבוה כשאתם יודעים.";
+  if (f.f === "tnarrow") return "בהערכות הזמן למשימות, רק <bdi>" + pct(s.rate) + "</bdi> מ-" + s.n + " המשימות הסתיימו בתוך טווח של <bdi>80%</bdi>. לכן באימון היומי יש עוד טווח של <bdi>80%</bdi>.";
+  return "בהערכות הזמן למשימות, <bdi>" + pct(s.rate) + "</bdi> מ-" + s.n + " המשימות הסתיימו בתוך הטווח, יותר מהיעד של <bdi>80%</bdi>: הטווחים רחבים מדי. לכן באימון היומי יש עוד טווח של <bdi>80%</bdi>, לתרגל טווח מדויק יותר.";
+}
+
+/* ---------- the card ---------- */
+/* the first half and the last half of a list of results, once there are at least min of them */
+function workHalf(L, min, f) { if (L.length < min) return null; var h = Math.floor(L.length / 2); return [f(L.slice(0, h)), f(L.slice(-h))]; }
+function workRow(key, name, what, val, sub) {
+  return '<div data-wk="' + key + '"><span class="nm"><b>' + name + "</b><small>" + what + '</small></span><span class="v"><b>' + val + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span></div>";
+}
+function workCard() {
+  var A = calc(calLog().filter(function (e) { return e.s !== "own" && e.s !== "plan" && e.s !== "think"; })), aOK = A.n >= 10 && A.oc != null;
+  var C = lifeCal(true), J = C.j, T = C.t, R = (ST.bench && ST.bench.res) || [], base = benchBase(), last = R[R.length - 1], rows = [];
+  var sg = function (v) { return "<bdi dir='ltr'>" + signed(v) + "</bdi>"; };
+  /* calibration in the app, and the monthly check against the opening check */
+  rows.push(workRow("app", "כיול באפליקציה", "שאלות ידע, תחזיות לאחור ותפיסה, בנקודות ביטחון יתר", aOK ? sg(A.oc) + " נק׳" : "עוד " + (10 - A.n) + " תשובות",
+    base ? (last !== base ? "בדיקת הפתיחה " + sg(base.oc) + ", האחרונה " + sg(last.oc) : "בדיקת הפתיחה: " + sg(base.oc)) : "עוד לא נעשתה בדיקת פתיחה"));
+  /* the journal */
+  var jh = workHalf(C.J, 2 * LIFE_J, function (L) { return lifeJ(L).oc; });
+  rows.push(workRow("journal", "כיול ביומן התחזיות", "תחזיות על החיים שהוכרעו, בנקודות ביטחון יתר", J.n >= LIFE_J ? sg(J.oc) + " נק׳" : (J.n ? J.n + " מתוך " + LIFE_J : "עוד אין"),
+    (J.n ? "ביטחון <bdi>" + pct(J.mp) + "</bdi>, התממש <bdi>" + pct(J.acc) + "</bdi>" : "") + (jh ? "<br>בהתחלה " + sg(jh[0]) + ", לאחרונה " + sg(jh[1]) : "")));
+  /* time estimates for real tasks */
+  var th = workHalf(C.T, 2 * LIFE_T, function (L) { return L.filter(function (e) { return e.ok; }).length / L.length; });
+  rows.push(workRow("plan", "הערכות זמן למשימות", "משימות שהסתיימו בתוך טווח של 80%", T.n ? "<bdi>" + pct(T.rate) + "</bdi>" : "עוד אין", T.n ? "מתוך " + T.n + ", היעד <bdi>80%</bdi>" + (th ? "<br>בהתחלה <bdi>" + pct(th[0]) + "</bdi>, לאחרונה <bdi>" + pct(th[1]) + "</bdi>" : "") : ""));
+  /* memory with your own content */
+  var LR = listState().res, LSt = listStats(), lh = workHalf(LR, 4, function (L) { return sum(L.map(function (r) { return r.g; })) / sum(L.map(function (r) { return r.n; })); });
+  rows.push(workRow("lists", "הרשימה שלי", "מה שנשאר מרשימות אמיתיות, בכניסה הבאה", LSt.n ? "<bdi>" + pct(LSt.rate) + "</bdi>" : "עוד אין",
+    (LSt.n ? plural(LSt.n, "רשימה אחת", "רשימות") + (LSt.un ? ", בשימוש בחיים: " + LSt.uk + " מתוך " + LSt.un : "") : "") + (lh ? "<br>בהתחלה <bdi>" + pct(lh[0]) + "</bdi>, לאחרונה <bdi>" + pct(lh[1]) + "</bdi>" : "")));
+  function rec7(list) { var R7 = list.filter(function (x) { return x[2] >= 7; }).sort(function (a, b) { return a[0] - b[0]; }); return { n: R7.length, h: workHalf(R7, 6, function (L) { return L.filter(function (x) { return x[1] === 2; }).length / L.length; }) }; }
+  var NR = rec7(numReviews()), n7 = numRec7(), PR7 = rec7(pplReviews()), p7 = pplRec7();
+  rows.push(workRow("nums", "מספרים בעל פה", "נזכרתם במדויק, שבוע ויותר אחרי החזרה הקודמת", n7 != null ? "<bdi>" + pct(n7) + "</bdi>" : "עוד אין", (NR.n ? "מתוך " + NR.n + " חזרות" : "") + (NR.h ? "<br>בהתחלה <bdi>" + pct(NR.h[0]) + "</bdi>, לאחרונה <bdi>" + pct(NR.h[1]) + "</bdi>" : "")));
+  rows.push(workRow("people", "לזכור אנשים", "שמות ופרטים שנזכרתם, שבוע ויותר אחרי החזרה הקודמת", p7 != null ? "<bdi>" + pct(p7) + "</bdi>" : "עוד אין", (PR7.n ? "מתוך " + PR7.n + " חזרות" : "") + (PR7.h ? "<br>בהתחלה <bdi>" + pct(PR7.h[0]) + "</bdi>, לאחרונה <bdi>" + pct(PR7.h[1]) + "</bdi>" : "")));
+  /* biases: in how many kinds the effect got smaller from the first decisions to the last */
+  var BS = bmeStats(), bk = BME_KINDS.filter(function (k) { return BS[k].first != null; }), better = bk.filter(function (k) { return Math.abs(BS[k].last) < Math.abs(BS[k].first); }).length, ball = sum(BME_KINDS.map(function (k) { return BS[k].all; }));
+  rows.push(workRow("bias", "הטיות עליכם", "בכמה סוגי הטיות ההשפעה קטנה מההחלטות הראשונות לאחרונות", bk.length ? better + " מתוך " + bk.length : "עוד אין", ball ? plural(ball, "החלטה אחת", "החלטות") + (bk.length ? "" : "<br>השוואה אחרי 4 החלטות לפחות מאותו סוג") : ""));
+  /* the bottom line: the journal against the app */
+  var v;
+  if (J.n < LIFE_J) v = "הבדיקה הכי ישירה היא יומן התחזיות: ביטחון על דברים אמיתיים, בלי שום עזרה. כדי להשוות אותו לאפליקציה צריך לפחות " + LIFE_J + " תחזיות שהוכרעו" + (J.n ? " (יש " + J.n + ")." : ".");
+  else if (!aOK) v = "ביומן התחזיות יש מספיק תחזיות, ובאפליקציה עוד חסרות תשובות כדי להשוות.";
+  else {
+    var d = J.oc - A.oc, band = Math.max(5, 1.65 * J.se);
+    v = Math.abs(d) <= band ? "הכיול ביומן קרוב לכיול באפליקציה: הפרש של " + sg(d) + " נקודות, בתוך הרעש של " + J.n + " תחזיות. זה הסימן שהמיומנות עוברת לחיים."
+      : d > 0 ? "ביומן הביטחון שלכם גבוה ב-<bdi>" + Math.round(d) + "</bdi> נקודות יותר מבאפליקציה: המיומנות עוד לא עוברת במלואה לחיים." + (lifeFocus() ? " האימון היומי כבר מוסיף תרגול בגלל זה." : "")
+        : "ביומן אתם זהירים יותר מבאפליקציה, ב-<bdi>" + Math.round(-d) + "</bdi> נקודות: התחזיות שהעדפתם מתממשות יותר ממה שהערכתם." + (lifeFocus() ? " האימון היומי כבר מוסיף תרגול בגלל זה." : "");
+  }
+  return '<div class="card" data-workcard><h3>האם זה עובד, גם בחיים?</h3><p class="cap">המטרה של האימון היא החיים, לא האפליקציה. כאן הכיול בתחזיות אמיתיות לצד הכיול בשאלות, והכלים שבהם התוכן שלכם. בכל שורה: איך התחלתם ואיך עכשיו.</p>' +
+    '<div class="bmelist wrk">' + rows.join("") + '</div><div class="insight" data-workv>' + v + "</div>" +
+    (J.n < LIFE_J ? '<button class="btn soft wide" type="button" data-a="journal">' + ic("journal") + "ליומן התחזיות</button>" : "") +
+    '<p class="note">״בהתחלה״ ו״לאחרונה״ הם החצי הראשון והחצי האחרון של התוצאות בכל שורה. עם מעט תוצאות, הבדל כזה יכול להיות מקרי.</p></div>';
+}
+
+/* ---------- the question inventory ---------- */
+var INV = [["r", "שאלות טווח", "גם לבחירה מרובה ולחלוקת הסתברות"], ["b", "טענות", "נכון או לא, עם ביטחון"], ["pc", "תחזיות לאחור", ""], ["f", "שאלות פרמי", ""], ["th", "שאלות חשיבה", "בלי השאלות שנוצרות עם מספרים חדשים"]];
+var INV_C = { st: null, L: null, n: -1, o: null };
+/* when each question was first answered, by bank and fingerprint. Fermi questions met before stage E count, with no time */
+function invFirst() {
+  var L = ST.log; if (INV_C.st === ST && INV_C.L === L && INV_C.n === L.length) return INV_C.o;
+  var cur = contentIx(), o = { r: {}, b: {}, pc: {}, f: {}, th: {} };
+  L.forEach(function (e) { var b = logBank(e), fp = b && o[b] && cur[b][e.i]; if (fp && !(fp in o[b])) o[b][fp] = e.t || 0; });
+  (ST.rpf || []).forEach(function (fp) { if (!(fp in o.f)) o.f[fp] = 0; });
+  INV_C = { st: ST, L: L, n: L.length, o: o };
+  return o;
+}
+/* per bank: questions available to practice (chosen topics, not set aside), never answered, and new ones met per day */
+function invStats() {
+  var F = invFirst(), cur = contentIx(), now = Date.now();
+  return INV.map(function (x) {
+    var b = x[0], arr = ixBank(b), ok = b === "r" || b === "b" ? bankOK(b) : null, tot = 0, left = 0;
+    for (var i = 0; i < arr.length; i++) { if (ok && !ok(i)) continue; tot++; if (!(b === "th" ? cur.th[i] in F.th : rpSeen(b, i))) left++; }
+    var ts = Object.keys(F[b]).map(function (k) { return F[b][k]; }).filter(function (t) { return t > 0; }), first = ts.length ? Math.min.apply(null, ts) : 0;
+    var span = first ? Math.min(28, Math.max(7, (now - first) / 864e5)) : 0, recent = ts.filter(function (t) { return t > now - 28 * 864e5; }).length, pace = span ? recent / span : 0;
+    return { b: b, lab: x[1], note: x[2], tot: tot, left: left, pace: pace, days: pace > 0 ? left / pace : null };
+  });
+}
+function invDays(d) {
+  if (d == null) return "—";
+  if (d < 1) return "פחות מיום";
+  if (d < 60) return "כ-" + Math.round(d) + " ימים";
+  if (d < 730) return "כ-" + Math.round(d / 30.4) + " חודשים";
+  return "יותר משנתיים";
+}
+function invHead(S) {
+  var soon = S.filter(function (s) { return s.days != null; }).sort(function (a, b) { return a.days - b.days; })[0], out = S.filter(function (s) { return !s.left; });
+  if (out.length) return "נגמרו: " + out.map(function (s) { return s.lab; }).join(", ") + ". השאלות בהם חוזרות";
+  return soon ? "הכי קרוב להיגמר: " + soon.lab + ", בעוד " + invDays(soon.days) : "כמה שאלות חדשות נשארו בכל מאגר";
+}
+function invCard() {
+  var S = invStats();
+  return '<div class="card" data-invcard><h3>מלאי שאלות</h3><p class="cap">כמה שאלות שעוד לא עניתם עליהן נשארו בכל מאגר, ולכמה זמן הן יספיקו בקצב של ארבעת השבועות האחרונים. כשמאגר נגמר הוא מתחיל מחדש, והשאלות מסומנות ״שאלה שחוזרת״ ולא נספרות בכיול.</p>' +
+    '<table class="tbl"><thead><tr><th>מאגר</th><th>חדשות שנשארו</th><th>יספיקו בקצב הנוכחי</th></tr></thead><tbody>' +
+    S.map(function (s) { return '<tr data-inv="' + s.b + '"><td>' + s.lab + (s.note ? '<br><small class="invn">' + s.note + "</small>" : "") + "</td><td><bdi>" + group(s.left) + "</bdi> מתוך <bdi>" + group(s.tot) + "</bdi></td><td>" + (s.left ? invDays(s.days) : "נגמרו") + "</td></tr>"; }).join("") +
+    '</tbody></table><p class="note">בטווחים ובטענות נספרות רק שאלות מהנושאים שבחרתם, בלי השאלות ששמורות לבדיקה החודשית ובלי שאלות שהוצאו מהתרגול. ״—״: עוד אין קצב, כי לא עניתם על שאלות חדשות מהמאגר הזה.</p></div>';
+}
+
 /* ============ practice catalog & daily plan ============ */
 function catOK(arr) { var c = catsOn(); return function (i) { return c.indexOf(arr[i][0]) >= 0; }; }
 /* thinking questions of one type: bank items near the level for this type, famous riddles less often, and for probability
@@ -10040,6 +10277,12 @@ function buildDaily() {
   while (RS.length || BS.length) { if (RS.length) K.push(RS.shift()); if (BS.length) K.push(BS.shift()); }
   /* every third day one 90% range comes as multiple choice, and every other day one pastcasting question joins */
   if (d % 3 === 0) for (var q = 0; q < K.length; q++) if (K[q].type === "rng" && !K[q].c && mcqOK(K[q].i)) { K[q] = { type: "mcq", i: K[q].i }; break; }
+  /* results from life (life.js): one more range or statement, second in line, where the journal or the time estimates show
+     a clear gap. Its note says why it is there. */
+  if (plan.life) {
+    var LA = plan.life.add, lb = LA.type === "bin" ? "b" : "r", li = pickBank(lb, 1, function (x) { return !K.some(function (k) { return k.i === x && (k.type === "bin") === (lb === "b"); }); })[0];
+    if (li != null) K.splice(Math.min(1, K.length), 0, LA.type === "bin" ? { type: "bin", i: li, life: 1, lifeNote: plan.life.note } : { type: "rng", i: li, c: LA.c, life: 1, lifeNote: plan.life.note });
+  }
   if (d % 2 === 1 && PAST.length) K.push({ type: "past", i: pickFrom("pc", PAST.length, 1)[0] });
   /* the perception and time-sense questions left the daily session (December 2026). They stay in free practice and in the
      monthly check. */
@@ -10098,11 +10341,13 @@ VIEWS.today = function () {
   /* a backup reminder, with no notifications, and until a first monthly check is made, the opening check */
   if (bkDue()) h += bkPlate();
   if (benchNone()) h += basePlate();
-  var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], [PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
+  var LA = plan.life ? plan.life.add : null, pnr = plan.nr + (LA && LA.type === "rng" ? 1 : 0), pnb = plan.nb + (LA && LA.type === "bin" ? 1 : 0);
+  var parts = [["range", pnr === 1 ? "טווח אחד" : pnr + " טווחים"], ["bin", pnb === 1 ? "טענה אחת" : pnb + " נכון או לא"], [PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
   if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
   if (due) parts.push(["srs", Math.min(due, plan.srs) + " כרטיסי חזרה"]);
   h += '<section class="plate"><h3>האימון היומי</h3><p>כ-' + plan.min + ' דקות. כיול, זיכרון וחשיבה, מעורבבים, כי שזירה עובדת טוב יותר מתרגול חסום.</p>' +
     (plan.B.focus ? '<p class="focus-line">' + ic("target") + "<span><b>בדגש היום:</b> " + focusText(plan.B) + "</span></p>" : "") +
+    (plan.life ? '<p class="focus-line" data-lifefocus>' + ic("journal") + "<span><b>מהחיים:</b> " + plan.life.text + "</span></p>" : "") +
     (doneToday ? '<div class="done-note">' + ic("check") + "האימון של היום הושלם</div>" : "") +
     '<div class="parts">' + parts.map(function (p) { return "<span>" + ic(p[0]) + p[1] + "</span>"; }).join("") + "</div>" +
     '<button class="btn wide" type="button" data-a="daily">' + ic("play") + (doneToday ? "עוד אימון" : "להתחיל") + "</button>" +
@@ -10270,6 +10515,8 @@ VIEWS.prog = function () {
   h += '<div class="card"><h3>תובנות: מה לעשות עכשיו</h3><ul class="ins">' + ins.slice(0, 3).map(li).join("") + "</ul>" +
     (ins.length > 3 ? moreBox("moreins", "עוד תובנות (" + (ins.length - 3) + ")", '<ul class="ins">' + ins.slice(3).map(li).join("") + "</ul>") : "") + "</div>";
   h += weekCard();
+  /* does it carry over to life (life.js) */
+  h += workCard();
 
   /* ---------- advanced detail, closed by default ---------- */
   h += '<h2 class="sec">פירוט מתקדם</h2><p class="note grp-note">כל קבוצה נפתחת בהקשה. בכותרת מופיע הנתון המרכזי שלה.</p>';
@@ -10300,6 +10547,8 @@ VIEWS.prog = function () {
 
   var BR = (ST.bench && ST.bench.res) || [], bl = BR[BR.length - 1];
   h += grp("bench", "בדיקות חודשיות", BR.length ? plural(BR.length, "בדיקה אחת", "בדיקות") + ", האחרונה <bdi>" + (bl.oc != null ? signed(bl.oc) : "—") + "</bdi>" : "עוד לא נעשתה בדיקה", benchCard());
+  var IS = invStats();
+  h += grp("inv", "מלאי שאלות", invHead(IS), invCard());
   var CR = chalState().res;
   h += grp("chal", "אתגר היום", CR.length ? "שיא <bdi dir='ltr'>" + signed(chalBest()) + "</bdi> · ממוצע 7 אחרונים <bdi dir='ltr'>" + signed(chalAvg(7)) + "</bdi> · רצף " + chalStreak() : "עוד לא עשיתם אתגר", chalCard());
 
@@ -10553,7 +10802,7 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.10e";
+var APP_VERSION = "2026.12.10f";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";

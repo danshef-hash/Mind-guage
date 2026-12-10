@@ -386,7 +386,7 @@ CONTRAST = r"""(sels) => {
   return out;
 }"""
 CONTRAST_SELS = [".sumcard h3", ".sumcard .lbl", ".sumcard .verdict", ".sumcard .figs b", ".sumcard .figs span", ".sumcard .sum-h", ".sumcard .dir",
-                 ".sumcard .tr-cap", ".sumcard .sum-bench span", ".sumcard .sum-rp span", "details.grp .gt h3", "details.grp .gh", ".grp-note", "h2.sec", ".calcard .lgd span",
+                 ".sumcard .tr-cap", ".sumcard .sum-bench span", ".sumcard .sum-rp span", ".wrk .nm small", ".wrk .v small", "[data-workv]", "[data-invcard] td", ".invn", "details.grp .gt h3", "details.grp .gh", ".grp-note", "h2.sec", ".calcard .lgd span",
                  "details.more summary"]
 WRITE_SPY = """() => { window.__w = 0; window.__iw = 0;
   const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (k === 'mg1') window.__w++; return o.apply(this, arguments); };
@@ -801,6 +801,130 @@ async def stage_e_checks(b, URL):
     await ctx.close()
 
 
+async def stage_f_checks(b, URL):
+    """Stage F: does it carry over to life (the work card), the question inventory, and results from life steering the session."""
+    ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    pg = await ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    async def mg(): return json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+    async def put(st):
+        await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", st); await pg.reload(); await pg.wait_for_timeout(900)
+    async def txt(sel):
+        loc = pg.locator(sel)
+        return (await loc.first.inner_text()) if await loc.count() else ""
+    def nrng(t):
+        m = re.search(r"(\d+) טווחים", t); return int(m.group(1)) if m else (1 if "טווח אחד" in t else 0)
+    async def learn_page():
+        await pg.goto(URL); await pg.wait_for_timeout(500)
+        await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+        await pg.locator('#view [data-a="learn"]').first.click(); await pg.wait_for_timeout(500)
+    now = int(time.time() * 1000); DAY = 86400000
+    def life_state(journal=None, plan=None):
+        st = seed_rich(); L = st["log"]
+        for i, (p, ok, dm) in enumerate(journal or []): L.append({"k": "p", "s": "own", "p": p, "ok": ok, "dm": dm, "t": now - (30 - i) * DAY})
+        for i, ok in enumerate(plan or []): L.append({"k": "r", "s": "plan", "c": .8, "ok": ok, "w": .2, "d": .02, "t": now - (30 - i) * DAY})
+        L.sort(key=lambda e: e["t"]); return st
+    JOVER = [(.9, i % 2, "work") for i in range(12)]          # 90% sure, half happened: +40 points, in work
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+
+    # --- no results from life yet: nothing changes, and the work card says what is missing
+    await put(life_state())
+    check("life: with no decided predictions, the Today screen has no line from life", await pg.locator("#view [data-lifefocus]").count() == 0)
+    await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+    wc = pg.locator("#view [data-workcard]")
+    check("work card: on the progress screen, with a row each for the app, journal, time, lists, numbers, people and biases",
+          await wc.count() == 1 and await wc.locator("[data-wk]").count() == 7 and [await wc.locator("[data-wk]").nth(i).get_attribute("data-wk") for i in range(7)] == ["app", "journal", "plan", "lists", "nums", "people", "bias"])
+    v0 = await txt("#view [data-workv]")
+    check("work card: before 8 decided predictions it says the journal is the direct test, and offers it", "לפחות 8 תחזיות" in v0 and await wc.locator('[data-a="journal"]').count() == 1, v0[:80])
+    await wc.locator('[data-a="journal"]').click(); await pg.wait_for_timeout(500)
+    check("work card: the button opens the predictions journal", await txt("#pageTtl") == "התחזיות שלי" and await pg.locator("#pageBody").is_visible())
+
+    # --- clear overconfidence in the journal's work area
+    await pg.goto(URL); await pg.wait_for_timeout(300)
+    await put(life_state(JOVER, [1, 1, 1, 1, 1, 1, 1, 0]))
+    lt = await txt("#view [data-lifefocus]")
+    check("life: clear overconfidence in one area shows on the Today screen, naming the area and the extra 90% range", "עבודה" in lt and "90%" in lt and "+40" not in lt and "40" in lt, lt[:120])
+    parts_on = await txt("#view .plate .parts")
+    await pg.locator('#view [data-a="daily"]').first.click(); await pg.wait_for_timeout(600)
+    seen_note, k = "", 0
+    while k < 30 and not seen_note:
+        for c in await pg.locator("#playBody .coach").all_inner_texts():
+            if "מהחיים" in c: seen_note = c
+        if not seen_note: await drive(pg, 1)
+        k += 1
+    check("life: the extra range comes early in the daily session and says why it is there", "ביטחון יתר" in seen_note and await pg.locator("#playBody .ruler, #playBody .rng2").count() == 1 and "90%" in await txt("#playBody .kicker"), seen_note[:80])
+    check("practice run completes: daily session with a question from life", await drive(pg))
+    await pg.goto(URL); await pg.wait_for_timeout(400)
+    await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+    jr = await txt('#view [data-workcard] [data-wk="journal"]'); pr = await txt('#view [data-workcard] [data-wk="plan"]')
+    check("work card: the journal row shows +40 points of overconfidence (90% sure, half happened)", "+40" in jr and "90%" in jr and "50%" in jr, jr.replace("\n", " ")[:120])
+    check("work card: the time row shows how many tasks ended inside their 80% range", "88%" in pr and "מתוך 8" in pr, pr.replace("\n", " ")[:120])
+    check("work card: with 8 predictions or more the journal button goes, and a bottom line compares the journal with the app",
+          await pg.locator('#view [data-workcard] [data-a="journal"]').count() == 0 and len(await txt("#view [data-workv]")) > 30)
+
+    # --- the question inventory
+    await pg.locator('#view details.grp[data-grp="inv"] summary').click(); await pg.wait_for_timeout(200)
+    rows = pg.locator("#view [data-invcard] tr[data-inv]")
+    check("inventory: a row for each bank: ranges, statements, pastcasting, Fermi, thinking",
+          [await rows.nth(i).get_attribute("data-inv") for i in range(await rows.count())] == ["r", "b", "pc", "f", "th"])
+    rr = await rows.first.inner_text(); gh = await txt('#view details.grp[data-grp="inv"] .gh')
+    check("inventory: each row says how many new questions are left out of how many, and for how long", "מתוך" in rr and ("ימים" in rr or "חודשים" in rr or "שנתיים" in rr or "—" in rr) and len(gh) > 10, rr.replace("\n", " ")[:100])
+    await pg.goto(URL); await pg.wait_for_timeout(400)
+    await pg.evaluate(MET_ALL); await pg.reload(); await pg.wait_for_timeout(1200)
+    await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+    gh = await txt('#view details.grp[data-grp="inv"] .gh')
+    await pg.locator('#view details.grp[data-grp="inv"] summary').click(); await pg.wait_for_timeout(200)
+    rr = await txt('#view [data-invcard] tr[data-inv="r"]')
+    check("inventory: when a bank has been answered in full, it says so, and that its questions now repeat", "נגמרו" in gh and "שאלות טווח" in gh and "חוזרות" in gh and "נגמרו" in rr, gh[:100])
+
+    # --- 'מה האפליקציה למדה': the results, the switch and the restart
+    await put(life_state(JOVER))
+    await learn_page()
+    lc = await txt("#pageBody [data-lifelrn]")
+    check("life: 'מה האפליקציה למדה' shows the journal by area, and what it changes now", "ביטחון יתר" in lc and "עבודה" in lc and "עכשיו:" in lc, lc.replace("\n", " ")[:140])
+    parts_on = None
+    await pg.goto(URL); await pg.wait_for_timeout(400); parts_on = await txt("#view .plate .parts")
+    await learn_page()
+    await pg.locator('#pageBody [data-v="tg:life"]').click(); await pg.wait_for_timeout(400)
+    S = await mg(); lc = await txt("#pageBody [data-lifelrn]")
+    check("life: turned off, it is saved and says the session does not change", S["learn"]["on"].get("life") == 0 and "כבוי" in lc and await pg.locator('#pageBody [data-v="tg:life"]').get_attribute("aria-checked") == "false")
+    await pg.goto(URL); await pg.wait_for_timeout(400)
+    parts_off = await txt("#view .plate .parts")
+    check("life: turned off, the Today screen drops the line and the extra range", await pg.locator("#view [data-lifefocus]").count() == 0 and nrng(parts_off) == nrng(parts_on) - 1, f"{parts_on} | {parts_off}")
+    await learn_page()
+    await pg.locator('#pageBody [data-v="tg:life"]').click(); await pg.wait_for_timeout(300)
+    await pg.locator('#pageBody [data-v="rs:life"]').click(); await pg.wait_for_timeout(400)
+    S = await mg(); lc = await txt("#pageBody [data-lifelrn]")
+    check("life: 'לחשב מחדש מעכשיו' starts counting again; nothing to change until new results come", S["learn"]["on"].get("life") == 1 and (S["learn"]["rs"].get("life") or 0) > now - DAY and "אין פער ברור מהחיים" in lc, lc.replace("\n", " ")[:120])
+    await pg.goto(URL); await pg.wait_for_timeout(400)
+    check("life: after the restart the Today screen has no line from life", await pg.locator("#view [data-lifefocus]").count() == 0)
+    await pg.click('[data-tab="prog"]'); await pg.wait_for_timeout(400)
+    check("work card: the restart does not hide results from the work card", "+40" in await txt('#view [data-workcard] [data-wk="journal"]'))
+
+    # --- underconfidence adds a statement; time ranges that are too narrow add an 80% range
+    await put(life_state([(.6, 1, "money") for _ in range(12)]))
+    lt = await txt("#view [data-lifefocus]")
+    check("life: clear underconfidence in the journal adds a statement", "טענה" in lt and "כסף" in lt, lt[:120])
+    await put(life_state(None, [1, 1, 1, 0, 0, 0, 0, 0, 0, 0]))
+    lt = await txt("#view [data-lifefocus]")
+    check("life: time estimates far below their 80% target add an 80% range", "הערכות הזמן" in lt and "30%" in lt and "80%" in lt, lt[:120])
+
+    # --- touch targets and contrast, in both themes
+    await put(life_state(JOVER))
+    for theme in ("dark", "light"):
+        if theme == "light":
+            await pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('mg1')); s.set.theme = 'light'; localStorage.setItem('mg1', JSON.stringify(s)); }"); await pg.reload(); await pg.wait_for_timeout(800)
+        crT = await pg.evaluate(CONTRAST, ["[data-lifefocus] span", "[data-lifefocus] b"])
+        await learn_page()
+        small = await pg.evaluate("""Array.from(document.querySelectorAll('#pageBody [data-lifelrn] button')).filter(e => e.offsetParent)
+            .map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 20), Math.round(r.height)]; }).filter(x => x[1] < 48)""")
+        crL = await pg.evaluate(CONTRAST, ["[data-lifelrn] h3", "[data-lifelrn] .cap", "[data-lifelrn] span", "[data-lifelrn] b", "[data-lifelrn] .insight"])
+        bad = [x for x in crT + crL if x["r"] < 4.5]
+        check(f"life ({theme}): 48px buttons and contrast of at least 4.5:1 on the Today line and the learn card", not small and len(crT) >= 1 and len(crL) >= 5 and not bad, str(small[:2]) + str(bad[:3]))
+    check("stage F: no page errors", not errs, "; ".join(errs[:3]))
+    await ctx.close()
+
+
 async def main():
     port = socket.socket(); port.bind(("127.0.0.1", 0)); PORT = port.getsockname()[1]; port.close()
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -1153,6 +1277,7 @@ async def main():
             await prog_checks(b, URL)
             await life_checks(b, URL)
             await stage_e_checks(b, URL)
+            await stage_f_checks(b, URL)
             await b.close()
     finally:
         srv.terminate()

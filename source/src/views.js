@@ -87,6 +87,12 @@ function buildDaily() {
   while (RS.length || BS.length) { if (RS.length) K.push(RS.shift()); if (BS.length) K.push(BS.shift()); }
   /* every third day one 90% range comes as multiple choice, and every other day one pastcasting question joins */
   if (d % 3 === 0) for (var q = 0; q < K.length; q++) if (K[q].type === "rng" && !K[q].c && mcqOK(K[q].i)) { K[q] = { type: "mcq", i: K[q].i }; break; }
+  /* results from life (life.js): one more range or statement, second in line, where the journal or the time estimates show
+     a clear gap. Its note says why it is there. */
+  if (plan.life) {
+    var LA = plan.life.add, lb = LA.type === "bin" ? "b" : "r", li = pickBank(lb, 1, function (x) { return !K.some(function (k) { return k.i === x && (k.type === "bin") === (lb === "b"); }); })[0];
+    if (li != null) K.splice(Math.min(1, K.length), 0, LA.type === "bin" ? { type: "bin", i: li, life: 1, lifeNote: plan.life.note } : { type: "rng", i: li, c: LA.c, life: 1, lifeNote: plan.life.note });
+  }
   if (d % 2 === 1 && PAST.length) K.push({ type: "past", i: pickFrom("pc", PAST.length, 1)[0] });
   /* the perception and time-sense questions left the daily session (December 2026). They stay in free practice and in the
      monthly check. */
@@ -145,11 +151,13 @@ VIEWS.today = function () {
   /* a backup reminder, with no notifications, and until a first monthly check is made, the opening check */
   if (bkDue()) h += bkPlate();
   if (benchNone()) h += basePlate();
-  var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], [PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
+  var LA = plan.life ? plan.life.add : null, pnr = plan.nr + (LA && LA.type === "rng" ? 1 : 0), pnb = plan.nb + (LA && LA.type === "bin" ? 1 : 0);
+  var parts = [["range", pnr === 1 ? "טווח אחד" : pnr + " טווחים"], ["bin", pnb === 1 ? "טענה אחת" : pnb + " נכון או לא"], [PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
   if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
   if (due) parts.push(["srs", Math.min(due, plan.srs) + " כרטיסי חזרה"]);
   h += '<section class="plate"><h3>האימון היומי</h3><p>כ-' + plan.min + ' דקות. כיול, זיכרון וחשיבה, מעורבבים, כי שזירה עובדת טוב יותר מתרגול חסום.</p>' +
     (plan.B.focus ? '<p class="focus-line">' + ic("target") + "<span><b>בדגש היום:</b> " + focusText(plan.B) + "</span></p>" : "") +
+    (plan.life ? '<p class="focus-line" data-lifefocus>' + ic("journal") + "<span><b>מהחיים:</b> " + plan.life.text + "</span></p>" : "") +
     (doneToday ? '<div class="done-note">' + ic("check") + "האימון של היום הושלם</div>" : "") +
     '<div class="parts">' + parts.map(function (p) { return "<span>" + ic(p[0]) + p[1] + "</span>"; }).join("") + "</div>" +
     '<button class="btn wide" type="button" data-a="daily">' + ic("play") + (doneToday ? "עוד אימון" : "להתחיל") + "</button>" +
@@ -317,6 +325,8 @@ VIEWS.prog = function () {
   h += '<div class="card"><h3>תובנות: מה לעשות עכשיו</h3><ul class="ins">' + ins.slice(0, 3).map(li).join("") + "</ul>" +
     (ins.length > 3 ? moreBox("moreins", "עוד תובנות (" + (ins.length - 3) + ")", '<ul class="ins">' + ins.slice(3).map(li).join("") + "</ul>") : "") + "</div>";
   h += weekCard();
+  /* does it carry over to life (life.js) */
+  h += workCard();
 
   /* ---------- advanced detail, closed by default ---------- */
   h += '<h2 class="sec">פירוט מתקדם</h2><p class="note grp-note">כל קבוצה נפתחת בהקשה. בכותרת מופיע הנתון המרכזי שלה.</p>';
@@ -347,6 +357,8 @@ VIEWS.prog = function () {
 
   var BR = (ST.bench && ST.bench.res) || [], bl = BR[BR.length - 1];
   h += grp("bench", "בדיקות חודשיות", BR.length ? plural(BR.length, "בדיקה אחת", "בדיקות") + ", האחרונה <bdi>" + (bl.oc != null ? signed(bl.oc) : "—") + "</bdi>" : "עוד לא נעשתה בדיקה", benchCard());
+  var IS = invStats();
+  h += grp("inv", "מלאי שאלות", invHead(IS), invCard());
   var CR = chalState().res;
   h += grp("chal", "אתגר היום", CR.length ? "שיא <bdi dir='ltr'>" + signed(chalBest()) + "</bdi> · ממוצע 7 אחרונים <bdi dir='ltr'>" + signed(chalAvg(7)) + "</bdi> · רצף " + chalStreak() : "עוד לא עשיתם אתגר", chalCard());
 

@@ -388,7 +388,7 @@ function tailTxt(c) { var t = Math.round((1 + c) / 2 * 100); return [t + "% שה
 /* ============ calibration: true / false with confidence ============ */
 STEPS.bin = function (st, el, done) {
   var it = BIN[st.i], choice = null, bm = !!st.bm, AID = bm ? { m: null, a: null } : binAid(), tShow = Date.now(), rp = rpMark(st, "b");
-  var tn = bm ? "" : topicNote(it[0]);
+  var tn = bm ? "" : st.lifeNote || topicNote(it[0]);
   el.innerHTML = kicker("bin", esc(CATS[it[0]])) + '<p class="qtext">' + esc(it[1]) + '</p><p class="inst">האם הטענה נכונה? אחר כך תבחרו כמה אתם בטוחים.</p>' + (tn ? '<p class="coach">' + ic("target") + "<span>" + tn + "</span></p>" : "") +
     '<div class="tf"><button type="button" data-tf="1">' + ic("check") + 'נכון</button><button type="button" data-tf="0">' + ic("x") + 'לא נכון</button></div><div data-c></div><div data-f></div>';
   rpDecorate(st, el, done);
@@ -441,7 +441,7 @@ STEPS.rng = function (st, el, done) {
     '<div class="btn-row"><button class="btn wide" data-ok type="button" disabled>אישור הטווח</button></div></div>';
   if (tip2) ST.cnt.rng2 = (ST.cnt.rng2 || 0) + 1;
   rpDecorate(st, el, done);
-  var cht = bm ? "" : coachText(c) || topicNoteR(it[0]);
+  var cht = bm ? "" : st.lifeNote || coachText(c) || topicNoteR(it[0]);
   if (cht) el.querySelector("[data-r]").insertAdjacentHTML("beforebegin", '<p class="coach">' + ic("target") + "<span>" + cht + "</span></p>");
   var okb = el.querySelector("[data-ok]");
   var R = makeRange(el.querySelector("[data-r]"), { base: { min: it[4], max: it[5], scale: it[6] }, win: honestWindow(it[4], it[5], it[2], it[6], it[3]), unit: it[3], tails: tailTxt(c), onChange: function (both) { if (okb) okb.disabled = !both; } });

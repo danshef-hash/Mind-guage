@@ -7,7 +7,7 @@ function LS() {
   var L = ST.learn;
   if (!L.src) L.src = {}; if (!L.dw) L.dw = {}; if (!L.runs) L.runs = []; if (!L.adj) L.adj = {};
   if (!L.on) L.on = {}; if (!L.len) L.len = "auto"; if (!L.rs) L.rs = {};
-  ["focus", "int", "coach", "think"].forEach(function (k) { if (L.on[k] == null) L.on[k] = 1; });
+  ["focus", "int", "coach", "think", "life"].forEach(function (k) { if (L.on[k] == null) L.on[k] = 1; });
   if (!L.mir) L.mir = "auto";                 /* auto: help fades as each level becomes calibrated; always; off */
   if (!L.mem) L.mem = { n: 0, pred: 0, obs: 0, k: 1, ret: .9 };
   if (L.probe == null) L.probe = 0;
@@ -149,7 +149,8 @@ function dailyPlan() {
   var B = learnBias(), len = learnLenInfo().eff, nK = len === "short" ? 3 : len === "long" ? 6 : 4, f = B.focus, nr, nb, lv = [];
   if (f && f.c) { nr = nK - 1; nb = 1; } else if (f) { nb = nK - 1; nr = 1; } else { nr = Math.ceil(nK / 2); nb = nK - nr; }
   for (var i = 0; i < nr; i++) lv.push(f && f.c ? (i === nr - 1 && nr > 1 && f.c !== .9 ? .9 : f.c) : (i === 0 ? .9 : null));
-  return { B: B, len: len, nr: nr, nb: nb, lv: lv, think: len === "short" ? 1 : len === "long" ? 3 : 2, srs: len === "short" ? 2 : len === "long" ? 6 : 4, min: LEN_MIN[len] };
+  /* life: one more range or statement when the journal or the time estimates show a clear gap (life.js) */
+  return { B: B, len: len, nr: nr, nb: nb, lv: lv, think: len === "short" ? 1 : len === "long" ? 3 : 2, srs: len === "short" ? 2 : len === "long" ? 6 : 4, min: LEN_MIN[len], life: lifeFocus() };
 }
 
 /* ---------- help at the moment of decision, and how it fades ---------- */
@@ -358,6 +359,15 @@ function learnHTML() {
   h += '<div class="insight">' + (!L.on.focus ? "הדגש כבוי: האימון היומי מחלק שווה בשווה בין טווחים לטענות." : B.focus ? "<b>הדגש עכשיו:</b> " + focusText(B) : "עכשיו אין פער ברור, ולכן האימון היומי מחלק שווה בשווה בין טווחים לטענות.") + "</div>";
   h += tgl("focus", "להתאים את האימון היומי לכיול שלי", L.on.focus) + '<button class="btn ghost wide" type="button" data-a="lrn" data-v="rs:focus">לחשב את הדגש מחדש מעכשיו</button></div>';
 
+  /* results from life (life.js) */
+  var LC = lifeCal(), LF = lifeFocus(), stL = { few: "עוד מעט נתונים", ok: "מכויל", over: "ביטחון יתר", under: "ביטחון חסר", narrow: "צרים מדי", wide: "רחבים מדי" };
+  var jrow = function (lab, s) { return "<div><span>" + lab + "</span><b>" + (s.n ? "ביטחון <bdi>" + pct(s.mp) + "</bdi>, התממש <bdi>" + pct(s.acc) + "</bdi> (" + s.n + "), " + stL[s.st] : "עוד אין תחזיות שהוכרעו") + "</b></div>"; };
+  h += '<div class="card lrn" data-lifelrn><h3>מהחיים: יומן התחזיות והערכות הזמן</h3><p class="cap">תוצאות מהחיים משנות את האימון היומי. כשיש פער ברור ביומן התחזיות, בכלל או בתחום אחד, או בהערכות הזמן למשימות, האימון מוסיף שאלה שמתרגלת בדיוק את זה: טווח של 90% כשיש ביטחון יתר, טענה כשיש ביטחון חסר, וטווח של 80% כשהערכות הזמן מפספסות. ״ברור״ פירושו שהפער גדול מאי־הוודאות, ורק אחרי ' + LIFE_J + " תחזיות או " + LIFE_T + ' משימות לפחות.</p><div class="kv lkv">';
+  h += jrow("יומן התחזיות, בכל התחומים", LC.j) + DOMS.filter(function (d) { return LC.dom[d[0]].n; }).map(function (d) { return jrow("בתחום ״" + d[1] + "״", LC.dom[d[0]]); }).join("");
+  h += "<div><span>הערכות זמן למשימות</span><b>" + (LC.t.n ? "<bdi>" + pct(LC.t.rate) + "</bdi> בתוך הטווח (" + LC.t.n + "), היעד <bdi>80%</bdi>, " + stL[LC.t.st] : "עוד אין משימות שהסתיימו") + "</b></div></div>";
+  h += '<div class="insight">' + (!L.on.life ? "כבוי: תוצאות מהחיים לא משנות את האימון היומי." : LF ? "<b>עכשיו:</b> " + LF.text : "עכשיו אין פער ברור מהחיים, ולכן האימון היומי לא משתנה בגללם.") + "</div>";
+  h += tgl("life", "להתאים את האימון היומי לתוצאות מהחיים", L.on.life) + '<button class="btn ghost wide" type="button" data-a="lrn" data-v="rs:life">לחשב מחדש מעכשיו</button></div>';
+
   /* help at decision time */
   var MS = mirrorStats(), c90 = rangeCoach(.9);
   h += '<div class="card lrn"><h3>עזרה בזמן הבחירה</h3><p class="cap">בטענות, מתחת לכל רמת ביטחון מופיע כמה צדקתם בה עד עכשיו. במצב אוטומטי העזרה נחלשת בהדרגה, כמו פיגום שמפרקים: רמה שכבר מכוילת, אחרי 20 תשובות לפחות, מפסיקה להציג את המספר. בנוסף, כל שאלה רביעית מגיעה בלי שום עזרה, כדי לבדוק שהכיול מחזיק גם לבד. בטווחים מופיע חישוב מהתשובות שלכם: פי כמה רחב היה צריך להיות הטווח כדי לפגוע ביעד.</p><div class="kv lkv">';
@@ -412,6 +422,7 @@ function learnAct(v, el) {
     if (p[1] === "abil" || p[1] === "all") { L.rs.abil = now; L.adj = {}; }
     if (p[1] === "focus" || p[1] === "all") L.rs.focus = now;
     if (p[1] === "int" || p[1] === "all") { L.src = {}; L.dw = {}; }
+    if (p[1] === "life" || p[1] === "all") L.rs.life = now;
     if (p[1] === "all") { L.rs.len = now; L.len = "auto"; L.on = {}; L.mir = "auto"; L.mem = { n: 0, pred: 0, obs: 0, k: 1, ret: .9 }; }
     ABIL_C = null;
   }

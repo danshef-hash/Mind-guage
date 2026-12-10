@@ -800,6 +800,74 @@ check("opening check: the first check is saved as the starting point, opens as '
 check("opening check: the Today screen offers it in place of the monthly row, and the progress screen compares with it",
   /if \(benchNone\(\)\) h \+= basePlate\(\);/.test(viewsE) && /!benchNone\(\) && benchDue\(\) && ST\.log\.length >= 20/.test(viewsE) && /benchCmp\(base, last\)/.test(grab(viewsE, "benchLine")) && /benchCmp\(base, R\[R\.length - 1\]\)/.test(grab(benchE, "benchCard")));
 
+/* ---------- stage F: does it carry over to life, the question inventory, results from life steer the session ---------- */
+var lifeF = fs.readFileSync(path.join(SRC, "life.js"), "utf8"), extraF = fs.readFileSync(path.join(SRC, "extra.js"), "utf8");
+var viewsF = fs.readFileSync(path.join(SRC, "views.js"), "utf8"), learnF = fs.readFileSync(path.join(SRC, "learn.js"), "utf8"), stepsF = fs.readFileSync(path.join(SRC, "steps.js"), "utf8");
+var buildF = fs.readFileSync(path.join(__dirname, "..", "build.py"), "utf8");
+var lfx = { Math: Math, Date: Date, JSON: JSON };
+vm.createContext(lfx);
+vm.runInContext(["pct", "sum", "mean", "plural", "wilson"].map(function (n) { return grab(core, n); }).join("\n") + "\n" +
+  extraF.split("\n").filter(function (l) { return l.indexOf("var DOMS =") === 0; })[0] + "\n" + grab(extraF, "domName") + "\n" +
+  lifeF.split("\n").filter(function (l) { return l.indexOf("var LIFE_J") === 0; })[0] + "\n" +
+  ["lifeJ", "lifeCal", "lifeFocus", "lifeFocusText", "workHalf", "invDays", "invHead"].map(function (n) { return grab(lifeF, n); }).join("\n") +
+  "\nvar ST = { log: [] }, LSo = { on: { life: 1 }, rs: {} }; function LS() { return LSo; } function calLog() { return ST.log.filter(function (e) { return !e.rp; }); }", lfx);
+function jn(n, p, k, dm, t0) { var o = []; for (var q = 0; q < n; q++) o.push({ k: "p", s: "own", p: p, ok: q < k ? 1 : 0, dm: dm || "other", t: (t0 || 1000) + q }); return o; }
+function tn(n, k, t0) { var o = []; for (var q = 0; q < n; q++) o.push({ k: "r", s: "plan", c: .8, ok: q < k ? 1 : 0, t: (t0 || 1000) + q }); return o; }
+function LJ(P) { lfx.P = P; return vm.runInContext("lifeJ(P)", lfx); }
+check("life: the journal needs 8 decided predictions before it is called anything", LJ(jn(7, .9, 0)).st === "few" && LJ(jn(8, .7, 6)).st !== "few");
+var ljo = LJ(jn(12, .9, 6)), lju = LJ(jn(12, .6, 12)), ljk = LJ(jn(12, .7, 8));
+check("life: overconfidence and underconfidence only outside the plausible range of the hit rate (Wilson, 90%)", ljo.st === "over" && Math.round(ljo.oc) === 40 && lju.st === "under" && Math.round(lju.oc) === -40 && ljk.st === "ok", [ljo.st, lju.st, ljk.st].join(","));
+function LF(log, on, rs) { lfx.ST.log = log; lfx.LSo.on.life = on == null ? 1 : on; lfx.LSo.rs = rs || {}; return vm.runInContext("lifeFocus()", lfx); }
+var lfW = LF(jn(10, .9, 4, "work").concat(jn(6, .6, 6, "home")));
+check("life: clear overconfidence in one area of life adds a 90% range, and says which area", lfW && lfW.f === "jover" && lfW.dm === "work" && lfW.add.type === "rng" && lfW.add.c === .9 && /עבודה/.test(lfW.text) && /90%/.test(lfW.text) && /ביטחון יתר/.test(lfW.note), lfW && lfW.text);
+var lfA = LF(jn(6, .9, 3, "work").concat(jn(6, .9, 3, "home")));
+check("life: with no clear area, the journal as a whole decides, and the text names no area", lfA && lfA.f === "jover" && lfA.dm === null && !/בתחום/.test(lfA.text));
+var lfU = LF(jn(12, .6, 12, "money"));
+check("life: clear underconfidence in the journal adds a statement", lfU && lfU.f === "junder" && lfU.add.type === "bin" && /כסף/.test(lfU.text));
+var lfT = LF(jn(12, .9, 6).concat(tn(10, 3)));
+check("life: time estimates that miss their 80% target add an 80% range, and the larger gap wins", lfT && lfT.f === "tnarrow" && lfT.add.type === "rng" && lfT.add.c === .8 && /30%/.test(lfT.text), lfT && lfT.f);
+var lfT2 = LF(tn(12, 12));
+check("life: time ranges that are too wide (hit far above 80%) also add an 80% range", lfT2 && lfT2.f === "twide" && lfT2.add.c === .8 && /רחבים מדי/.test(lfT2.text));
+check("life: few results, or results within the noise, change nothing", LF(jn(7, .95, 0)) === null && LF(jn(12, .7, 8).concat(tn(10, 8))) === null);
+check("life: plan entries and journal entries are told apart, and questions met before do not count", vm.runInContext("ST.log = [{ k: 'p', s: 'il', p: .9, ok: 0, t: 5 }, { k: 'r', s: 'sci', ok: 0, t: 6 }, { k: 'p', s: 'own', p: .9, ok: 0, rp: 1, t: 7 }]; var c = lifeCal(true); c.j.n === 0 && c.t.n === 0", lfx));
+check("life: turned off, the session does not change", LF(jn(12, .9, 6), 0) === null);
+var rsLog = jn(12, .9, 6);
+check("life: 'לחשב מחדש' counts only results after the restart; the progress card still shows them all",
+  LF(rsLog, 1, { life: 5000 }) === null && vm.runInContext("lifeCal(true).j.n", lfx) === 12 && vm.runInContext("lifeCal().j.n", lfx) === 0);
+check("life: 'בהתחלה' and 'לאחרונה' are the first and last halves, once there are enough results",
+  vm.runInContext("JSON.stringify(workHalf([1, 2, 3, 4, 5], 4, function (L) { return L.join(''); }))", lfx) === '["12","45"]' && vm.runInContext("workHalf([1, 2, 3], 4, String)", lfx) === null);
+check("life: the daily plan carries the life focus, the setting starts on, and a restart is kept by its own key",
+  /life: lifeFocus\(\)/.test(grab(learnF, "dailyPlan")) && /\["focus", "int", "coach", "think", "life"\]/.test(grab(learnF, "LS")) && /if \(p\[1\] === "life" \|\| p\[1\] === "all"\) L\.rs\.life = now;/.test(grab(learnF, "learnAct")));
+check("life: the extra question comes second in the session, not one already in it, and carries its reason",
+  /K\.splice\(Math\.min\(1, K\.length\), 0,/.test(grab(viewsF, "buildDaily")) && /life: 1, lifeNote: plan\.life\.note/.test(grab(viewsF, "buildDaily")) && /!K\.some\(/.test(grab(viewsF, "buildDaily")));
+check("life: the reason is shown on the question, in place of the usual coaching line, and never in the monthly check",
+  /var tn = bm \? "" : st\.lifeNote \|\| topicNote\(it\[0\]\);/.test(stepsF) && /var cht = bm \? "" : st\.lifeNote \|\| coachText\(c\)/.test(stepsF));
+check("life: the Today screen counts the extra question and says why it is there",
+  /pnr = plan\.nr \+ \(LA && LA\.type === "rng" \? 1 : 0\), pnb = plan\.nb \+ \(LA && LA\.type === "bin" \? 1 : 0\)/.test(viewsF) && /data-lifefocus/.test(viewsF));
+check("life: 'מה האפליקציה למדה' shows the results from life, the switch and the restart", /data-lifelrn/.test(learnF) && /tgl\("life",/.test(learnF) && /data-v="rs:life"/.test(learnF));
+check("work card: on the progress screen after the weekly card; calibration in the app leaves out the journal, time estimates and thinking",
+  /h \+= weekCard\(\);[\s\S]{0,80}h \+= workCard\(\);/.test(viewsF) && /e\.s !== "own" && e\.s !== "plan" && e\.s !== "think"/.test(grab(lifeF, "workCard")) && /calLog\(\)/.test(grab(lifeF, "workCard")));
+check("work card: one row each for the app, the journal, time estimates, lists, numbers, people and biases, with a bottom line",
+  ["app", "journal", "plan", "lists", "nums", "people", "bias"].every(function (k) { return grab(lifeF, "workCard").indexOf('workRow("' + k + '"') >= 0; }) && /data-workv/.test(lifeF) && !/data-w="/.test(lifeF));
+check("work card: the journal is compared with the app only within its noise (90%, at least 5 points)", /band = Math\.max\(5, 1\.65 \* J\.se\)/.test(grab(lifeF, "workCard")));
+check("inventory: days left read in plain words", ["invDays(null)", "invDays(.5)", "invDays(12)", "invDays(100)", "invDays(800)"].map(function (e) { return vm.runInContext(e, lfx); }).join("|") === "—|פחות מיום|כ-12 ימים|כ-3 חודשים|יותר משנתיים");
+check("inventory: the heading names a bank that ran out, or the one that runs out soonest",
+  /נגמרו: טענות/.test(vm.runInContext("invHead([{ lab: 'שאלות טווח', left: 5, days: 9 }, { lab: 'טענות', left: 0, days: null }])", lfx)) &&
+  /שאלות טווח, בעוד כ-9 ימים/.test(vm.runInContext("invHead([{ lab: 'שאלות טווח', left: 5, days: 9 }, { lab: 'טענות', left: 50, days: 90 }, { lab: 'פרמי', left: 9, days: null }])", lfx)));
+/* the inventory counts by fingerprint, through the same 'met before' as stage E */
+vm.runInContext(lifeF.split("\n").filter(function (l) { return l.indexOf("var INV") === 0; }).join("\n") + "\n" + ["invFirst", "invStats"].map(function (n) { return grab(lifeF, n); }).join("\n") +
+  "\nfunction bankOK(b) { return function (i) { return i >= 10; }; }", rpx);
+var nowF = Date.now(), dayF = 864e5;
+rpx.ST = { log: [{ k: "r", s: "il", i: 20, ok: 1, t: nowF - 14 * dayF }, { k: "q", s: "sci", i: 21, p: .7, ok: 1, t: nowF - 3 * dayF }, { k: "r", s: "il", i: 22, ok: 0, t: nowF - dayF },
+  { k: "r", s: "il", i: 5, ok: 0, t: nowF - 2 * dayF }, { k: "r", s: "il", i: 20, ok: 1, rp: 1, t: nowF }, { k: "t", s: "prob", i: 7, ok: 1, t: nowF - 40 * dayF }], rpf: [] };
+var IVS = rpx.invStats(), ivR = IVS[0], ivB = IVS[1], ivT = IVS[4];
+check("inventory: questions left are the ones never answered, among those offered (chosen topics, not set aside)",
+  ivR.b === "r" && ivR.tot === D.RANGE.length - 10 && ivR.left === ivR.tot - 3 && ivB.left === ivB.tot && ivT.left === ivT.tot - 1, [ivR.tot, ivR.left, ivB.left, ivT.left].join(","));
+check("inventory: the pace is new questions per day over the last four weeks (at least a week), and none means no estimate",
+  Math.abs(ivR.pace - 4 / 14) < 1e-9 && Math.abs(ivR.days - ivR.left / (4 / 14)) < 1e-6 && ivB.pace === 0 && ivB.days === null && ivT.pace === 0, ivR.pace);
+check("inventory: a group of its own on the progress screen, and life.js is built after the opening check",
+  /grp\("inv", "מלאי שאלות", invHead\(IS\), invCard\(\)\)/.test(viewsF) && /"bench\.js", "life\.js"/.test(buildF));
+
 if (process.env.MCSTAT) console.log("mcq ok " + Math.round(mcOK / D.RANGE.length * 100) + "% pos " + mcPos.join("/") + " exact " + Math.round(mcExact / mcN * 100) + "%");
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");
 console.log("thinking longest " + Math.round(tl * 100) + "%, lessons " + Math.round(ll * 100) + "%, stories " + Math.round(sl * 100) + "%, scale middle " + Math.round(mid * 100) + "%, true shown " + Math.round(tr / tot * 100) + "%");
