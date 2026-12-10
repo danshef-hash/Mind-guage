@@ -1,19 +1,21 @@
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.10c";
+var APP_VERSION = "2026.12.10d";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
+  /* the newest layer on top: a run started from a page (״הרשימה שלי״) opens above it */
+  if (name !== "scrim") $("#" + name).style.zIndex = 40 + STACK.length;
   try { history.pushState({ l: name }, ""); } catch (e) { }
   document.body.style.overflow = "hidden";
   var f = $("#" + name).querySelector("[data-close],button"); if (f && name !== "scrim") setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { } }, 50);
 }
 function hideLayer(name) {
   var i = STACK.lastIndexOf(name); if (i >= 0) STACK.splice(i, 1);
-  $("#" + name).classList.remove("open");
-  if (name === "play") { exitRun(); render(); }
+  $("#" + name).classList.remove("open"); $("#" + name).style.zIndex = "";
+  if (name === "play") { exitRun(); render(); if (PAGE && $("#page").classList.contains("open")) renderPage(); }
   else if (name === "reader" || name === "page") { render(); }
   if (!STACK.length) document.body.style.overflow = "";
 }
@@ -82,6 +84,9 @@ var ACT = {
   bench: function () { startBench(); },
   chal: function () { startChal(); },
   people: function () { openPeople(); },
+  lists: function () { openLists(); },
+  nums: function () { openNums(); },
+  listcheck: function () { startListCheck(); },
   chalshare: function () { chalShare(); }
 };
 
@@ -117,6 +122,7 @@ function boot() {
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", function () { history.back(); }); });
   watchMath($("#playBody")); watchMath($("#readBody")); watchMath($("#pageBody"));
   if (ST.chal && ST.chal.cur) chalFinalize();
+  listsBoot();
   render();
   save(); storeBoot(); bootNotes();
   if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () { }); });

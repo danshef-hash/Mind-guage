@@ -6,6 +6,8 @@ function openPage(kind) { PAGE = kind; renderPage(); if (!$("#page").classList.c
 function renderPage() {
   if (PAGE === "journal") { $("#pageTtl").textContent = "התחזיות שלי"; $("#pageBody").innerHTML = '<div class="in">' + journalHTML() + "</div>"; }
   else if (PAGE === "people") { $("#pageTtl").textContent = "לזכור אנשים"; $("#pageBody").innerHTML = '<div class="in">' + peopleHTML() + "</div>"; }
+  else if (PAGE === "lists") { $("#pageTtl").textContent = "הרשימה שלי"; $("#pageBody").innerHTML = '<div class="in">' + listsHTML() + "</div>"; }
+  else if (PAGE === "nums") { $("#pageTtl").textContent = "מספרים בעל פה"; $("#pageBody").innerHTML = '<div class="in">' + numsHTML() + "</div>"; }
   else if (PAGE === "plan") { $("#pageTtl").textContent = "הערכות זמן"; $("#pageBody").innerHTML = '<div class="in">' + planHTML() + "</div>"; }
   else if (PAGE === "learn") { var sc = $("#pageBody").scrollTop; $("#pageTtl").textContent = "מה האפליקציה למדה עליכם"; $("#pageBody").innerHTML = '<div class="in">' + learnHTML() + "</div>"; $("#pageBody").scrollTop = sc; }
 }
@@ -75,6 +77,12 @@ function openPredSheet() {
     $$("#sheet [data-pd]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); predValid();
   });
 }
+function predAdd(txt, p, due, dm) {
+  if (!ST.preds) ST.preds = [];
+  var o = { id: Date.now().toString(36) + rnd(10, 99), txt: String(txt).trim().slice(0, 200), p: p, due: due, t: Date.now(), res: null, dm: dm || "other" };
+  ST.preds.push(o); award(10); touchDay(); save();
+  return o;
+}
 function predValid() { var b = $("#sheet [data-psave]"); if (b) b.disabled = !($("#pTxt").value.trim() && PDRAFT.p != null && PDRAFT.due != null && PDRAFT.due >= dayNum()); }
 function predIdeas() {
   var all = DOM_IDEAS[PDRAFT.dm] || [], ideas = sample(all, Math.min(3, all.length));
@@ -96,8 +104,7 @@ function predSheetClick(t) {
   if (pd) { PDRAFT.due = dayNum() + (+pd.dataset.pd); $$("#sheet [data-pd]").forEach(function (b) { b.setAttribute("aria-pressed", b === pd ? "true" : "false"); }); $("#pDate").value = ""; haptic("tap"); predValid(); return true; }
   if (t.closest("[data-psave]")) {
     var txt = $("#pTxt").value.trim(); if (!txt || PDRAFT.p == null || PDRAFT.due == null) return true;
-    ST.preds.push({ id: Date.now().toString(36) + rnd(10, 99), txt: txt, p: PDRAFT.p, due: PDRAFT.due, t: Date.now(), res: null, dm: PDRAFT.dm || "other" });
-    award(10); touchDay(); save(); AFTER = renderPage; closeSheet(); return true;
+    predAdd(txt, PDRAFT.p, PDRAFT.due, PDRAFT.dm); AFTER = renderPage; closeSheet(); return true;
   }
   var dc = t.closest("[data-pdelc]");
   if (dc) { ST.preds = ST.preds.filter(function (p) { return p.id !== dc.dataset.pdelc; }); save(); AFTER = renderPage; closeSheet(); return true; }
@@ -105,6 +112,9 @@ function predSheetClick(t) {
 }
 function pageClick(e) {
   var pe = e.target.closest("[data-pe]"); if (pe) { peopleClick(pe); return; }
+  var ls = e.target.closest("[data-ls]"); if (ls) { listsClick(ls); return; }
+  var nc = e.target.closest("[data-nc]"); if (nc) { numChunkClick(nc); return; }
+  var nm = e.target.closest("[data-nm]"); if (nm) { numsClick(nm); return; }
   var tp = e.target.closest("[data-tp]"); if (tp) { planClick(tp); return; }
   var a = e.target.closest("[data-pa]"); if (!a) { var go = e.target.closest("[data-a]"); if (go && ACT[go.dataset.a]) ACT[go.dataset.a](go.dataset.v, go); return; }
   var k = a.dataset.pa, id = a.dataset.id, p = (ST.preds || []).filter(function (x) { return x.id === id; })[0];
@@ -117,6 +127,49 @@ function pageClick(e) {
     award(15); save(); haptic(ok ? "good" : "bad");
     renderPage(); setTimeout(checkAch, 300);
   }
+}
+
+/* ---------- one prediction from your own week, at the end of the daily session (December 2026) ----------
+   Once or twice a week, short and optional: offered at most every 4 days, and not when a prediction was written in the
+   last 3 days. It goes into the journal like any other, and the daily summary shows it in place of the bridge to life.
+   ST.lifep = { last: the day it was last offered, n: times offered, made: predictions written from it }. */
+var WEEK_IDEAS = [["work", "אסיים את המשימה הכי חשובה שלי עד יום חמישי"], ["work", "הפגישה הקרובה תסתיים בזמן"], ["home", "נאכל ארוחת ערב משפחתית לפחות שלוש פעמים השבוע"],
+  ["home", "המשלוח שהזמנתי יגיע עד סוף השבוע"], ["health", "אלך לישון לפני 23:00 לפחות ארבעה לילות השבוע"], ["health", "אצא להליכה של חצי שעה לפחות שלוש פעמים השבוע"],
+  ["money", "אעמוד בתקציב הקניות השבוע"], ["study", "אסיים את הפרק הבא בקורס עד שבת"], ["fun", "אסיים את הספר שעל השידה עד סוף השבוע"], ["world", "יירד גשם באזור שלי השבוע"]];
+var LP_DAYS = 4, LP_QUIET = 3;
+function lifeP() { if (!ST.lifep || typeof ST.lifep !== "object") ST.lifep = { last: -99, n: 0, made: 0 }; return ST.lifep; }
+function lifePredDue() {
+  var L = lifeP(), t = dayNum(), recent = (ST.preds || []).some(function (p) { return p.t && Date.now() - p.t < LP_QUIET * 86400000; });
+  return t - (typeof L.last === "number" ? L.last : -99) >= LP_DAYS && !recent;
+}
+function lifePredIdeas() { return sample(WEEK_IDEAS, 3).map(function (x) { return '<button type="button" class="idea" data-lpi="' + esc(x[1]) + '" data-dm="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join(""); }
+function lifePredHTML() {
+  return '<div class="insight bridge lifepred" data-lp><b class="bl">' + ic("journal") + "תחזית אחת מהחיים שלכם השבוע</b>" +
+    '<p style="margin:0 0 10px">משהו שתדעו עליו בוודאות תוך שבוע, ואחוז. לא חובה: התחזית נכנסת ליומן התחזיות, וכשמגיע הזמן מכריעים.</p>' +
+    '<label class="sr" for="lpTxt">התחזית</label><textarea id="lpTxt" class="ftext" rows="2" maxlength="200" placeholder="למשל: אסיים את המשימה עד יום חמישי"></textarea>' +
+    '<div class="ideas" data-lpideas><span>רעיונות:</span>' + lifePredIdeas() + "</div>" +
+    '<h4 class="fh">מה הסיכוי שזה יקרה?</h4><div class="pgrid">' + [10, 20, 30, 40, 50, 60, 70, 80, 90, 95].map(function (v) { return '<button type="button" data-lpp="' + v + '"><b class="ltr">' + v + "%</b></button>"; }).join("") + "</div>" +
+    '<h4 class="fh">מתי תדעו?</h4><div class="chips">' + [[3, "בעוד 3 ימים"], [5, "בעוד 5 ימים"], [7, "בעוד שבוע"]].map(function (d) { return '<button class="chip" type="button" data-lpw="' + d[0] + '" aria-pressed="' + (d[0] === 7 ? "true" : "false") + '">' + d[1] + "</button>"; }).join("") + "</div>" +
+    '<div class="btn-row"><button class="btn soft" type="button" data-lpskip>לא הפעם</button><button class="btn" type="button" data-lpsave disabled>לשמור ביומן</button></div></div>';
+}
+function lifePredBind(box) {
+  var D = { p: null, w: 7, dm: "other", idea: "" }, ta = box.querySelector("#lpTxt"), sv = box.querySelector("[data-lpsave]");
+  function valid() { sv.disabled = !(ta.value.trim() && D.p != null); }
+  ta.addEventListener("input", function () { if (ta.value.trim() !== D.idea) D.dm = "other"; valid(); });
+  box.addEventListener("click", function (e) {
+    var t = e.target, x;
+    if ((x = t.closest("[data-lpi]"))) { ta.value = x.dataset.lpi; D.idea = x.dataset.lpi; D.dm = x.dataset.dm || "other"; haptic("tap"); valid(); return; }
+    if ((x = t.closest("[data-lpp]"))) { D.p = +x.dataset.lpp / 100; box.querySelectorAll("[data-lpp]").forEach(function (b) { b.classList.toggle("on", b === x); }); haptic("tap"); valid(); return; }
+    if ((x = t.closest("[data-lpw]"))) { D.w = +x.dataset.lpw; box.querySelectorAll("[data-lpw]").forEach(function (b) { b.setAttribute("aria-pressed", b === x ? "true" : "false"); }); haptic("tap"); return; }
+    if (t.closest("[data-lpskip]")) { box.innerHTML = '<b class="bl">' + ic("journal") + "תחזית מהחיים</b>בסדר. אפשר תמיד לכתוב תחזית ב״יומן התחזיות שלי״, בלשונית כיול."; return; }
+    if (t.closest("[data-lpsave]")) {
+      if (sv.disabled) return;
+      var o = predAdd(ta.value, D.p, dayNum() + D.w, D.dm), L = lifeP(); L.made = (L.made || 0) + 1; save(); haptic("good");
+      box.innerHTML = '<b class="bl">' + ic("check") + "נשמר ביומן התחזיות</b>״" + esc(o.txt) + "״, <bdi>" + Math.round(o.p * 100) + "%</bdi>. ב" + fmtDay(o.due) + ' תתבקשו להכריע.<br><button class="link" type="button" data-lpj>' + ic("journal") + " ליומן התחזיות</button>";
+      return;
+    }
+    if (t.closest("[data-lpj]")) { AFTER = function () { openPage("journal"); }; closeLayer(); }
+  });
 }
 
 /* ---------- single-value slider (0-100%) ---------- */

@@ -587,6 +587,109 @@ check("people: deleting a person removes all their cards", px.ST.people.list.len
 check("people: cards are valid only while their person and detail exist", /if \(p\[0\] === "pp"\) return !!pplFact\(p\[1\], p\[2\]\);/.test(core));
 check("people: every saved state gets an empty people list", /people: \{ list: \[\] \}/.test(core));
 
+/* ---------- numbers from life, chunked by you (December 2026) ---------- */
+var memS = fs.readFileSync(path.join(SRC, "mem.js"), "utf8"), ckx = { Math: Math, Date: Date, String: String };
+vm.createContext(ckx);
+vm.runInContext(["rnd", "pick", "shuffle", "sum", "mean", "clamp"].map(function (n) { return grab(core, n); }).join("\n") + "\n" +
+  memS.slice(memS.indexOf("function ckRand("), memS.indexOf("/* four different formats")) + "\n" +
+  ["ckRound", "ckNextLv", "ckStartLv", "ckGroups", "ckSplit", "ckBreaks", "ckTip"].map(function (n) { return grab(memS, n); }).join("\n") + "\nfunction esc(s) { return String(s); }", ckx);
+var CKF = vm.runInContext("CK_FMT", ckx), CKL = { 1: [5, 7], 2: [7, 9], 3: [10, 11], 4: [12, 14], 5: [15, 18] };
+check("chunk: 20 formats from life across 5 levels, at least 3 at each level, unique", CKF.length === 20 && [1, 2, 3, 4, 5].every(function (L) { return CKF.filter(function (f) { return f.lv === L; }).length >= 3; }) && dups(CKF.map(function (f) { return f.k; })).length === 0 && dups(CKF.map(function (f) { return f.t; })).length === 0);
+var ckBad = [];
+CKF.forEach(function (f) { for (var r = 0; r < 200; r++) { var P = f.p(), num = P.map(function (x) { return x[0]; }).join(""); if (!/^\d+$/.test(num) || num.length < CKL[f.lv][0] || num.length > CKL[f.lv][1] || P.some(function (x) { return !x[0].length || typeof x[1] !== "string"; })) { ckBad.push(f.k + ":" + num); break; } } });
+check("chunk: every format makes digits only, in parts, with a length that fits its level", !ckBad.length, ckBad.join(" "));
+var ckReal = [];
+for (var cr = 0; cr < 300; cr++) {
+  var CP = vm.runInContext("CK_PARTS", ckx), mo = CP.mobile(), la = CP.land(), ap = CP.appt(), pk = CP.park();
+  if (!/^05[02348]$/.test(mo[0][0]) || mo.map(function (x) { return x[0]; }).join("").length !== 10) ckReal.push("mobile");
+  if (!/^0[23489]$/.test(la[0][0]) || la.map(function (x) { return x[0]; }).join("").length !== 9 || la[1][0].charAt(0) === "0") ckReal.push("land");
+  if (!(+ap[0][0] >= 1 && +ap[0][0] <= 28 && +ap[1][0] >= 1 && +ap[1][0] <= 12 && +ap[2][0] >= 8 && +ap[2][0] <= 18 && ["00", "15", "30", "45"].indexOf(ap[3][0]) >= 0)) ckReal.push("appt");
+  if (!(+pk[0][0] >= 1 && +pk[0][0] <= 4 && pk[2][0].length === 3)) ckReal.push("park");
+  var bus = CKF.filter(function (f) { return f.k === "bus"; })[0].p(); if (!(+bus[1][0] >= 6 && +bus[1][0] <= 22 && +bus[2][0] % 5 === 0 && +bus[2][0] < 60)) ckReal.push("bus");
+}
+check("chunk: numbers look real: Israeli phone prefixes, valid dates and times, a floor and a spot", !ckReal.length, ckReal.slice(0, 5).join(" "));
+var ckRounds = [1, 2, 3, 4, 5].every(function (L) { for (var r = 0; r < 50; r++) { var R = vm.runInContext("ckRound(" + L + ")", ckx); if (R.length !== 4 || dups(R.map(function (x) { return x.k; })).length || R.some(function (x) { return Math.abs(x.lv - L) > 2; }) || R.filter(function (x) { return x.lv === L; }).length < 3) return false; } return true; });
+check("chunk: a round has four different numbers, at least three of them from its own level", ckRounds);
+check("chunk: the level goes up after 3 or 4 right, down after 0 or 1, and stays within 1-5", vm.runInContext("[ckNextLv(2, 4), ckNextLv(2, 3), ckNextLv(2, 2), ckNextLv(2, 1), ckNextLv(1, 0), ckNextLv(5, 4)].join()", ckx) === "3,3,2,1,1,5");
+check("chunk: a round starts at the saved level, or from the longest number of the earlier drill", vm.runInContext("[ckStartLv({ lv: 4 }), ckStartLv({}), ckStartLv({ last: 7 }), ckStartLv({ last: 9 }), ckStartLv({ last: 11 }), ckStartLv({ last: 16 })].join()", ckx) === "4,2,1,2,3,4");
+check("chunk: the groups cover the number, and what is left becomes the last group", vm.runInContext("JSON.stringify([ckGroups(10, [3, 3]), ckGroups(5, [4, 4]), ckGroups(6, []), ckSplit('0527398164', [3, 3]), ckBreaks([3, 3, 4])])", ckx) === '[[3,3,4],[4,1],[6],["052","739","8164"],[3,6]]');
+check("chunk: the tip notices no split, a group of 5 or more, and a split by the number's structure", /לא חילקתם/.test(vm.runInContext("ckTip('1234567', [7], [['123', ''], ['4567', '']])", ckx)) && /5 ספרות/.test(vm.runInContext("ckTip('1234567', [5, 2], [['123', ''], ['4567', '']])", ckx)) && /בדיוק לפי המבנה/.test(vm.runInContext("ckTip('1234567', [3, 4], [['123', ''], ['4567', '']])", ckx)));
+var ckStep = memS.slice(memS.indexOf("STEPS.chunk = function"), memS.indexOf("STEPS.grid = function"));
+check("chunk: the earlier drill stays in the code under another name, and the drill splits by your own groups", /STEPS\.chunkFixed = function/.test(memS) && /ckPadHTML\("data-cs"\)/.test(ckStep) && /keyEntry\(/.test(ckStep) && /ckStructHTML\(F\.parts\)/.test(ckStep) && /chunk: \{ t: "מספרים מהחיים, בגושים"/.test(viewsSrc));
+check("chunk: results join the chunking records, marked as from life, with the level", /pushCap\(rec\.h, \{ v: longest, n: k, of: res\.length, lv: lv, gs: [^}]*f: 1, t: Date\.now\(\) \}\)/.test(ckStep));
+var m6 = ctx.LESSONS.filter(function (l) { return l.id === "m6"; })[0];
+check("lesson m6: the practice button and a tip describe the drill with numbers from life", m6.b.some(function (b) { return b[0] === "go" && b[1] === "chunk" && /מהחיים/.test(b[2]); }) && m6.b.some(function (b) { return b[0] === "tip" && /בלי רווחים/.test(b[1]); }));
+
+/* ---------- "הרשימה שלי": a real list on the route or the pegs, checked at the next visit ---------- */
+var lsSrc = fs.readFileSync(path.join(SRC, "lists.js"), "utf8"), lsx = { Math: Math, Date: Date, String: String, JSON: JSON, TODAY: 21000 };
+vm.createContext(lsx);
+vm.runInContext(fs.readFileSync(path.join(SRC, "data_mem.js"), "utf8") + "\n" + ["sum", "clamp", "rnd"].map(function (n) { return grab(core, n); }).join("\n") + "\n" + grab(memS, "loci") +
+  "\nvar ST = { set: { loci: null }, seen: {} }, STEPS = {}; function dayNum() { return TODAY; }\n" + lsSrc, lsx);
+check("my list: items come one a line, tidied, at most 60 characters, empty lines dropped", JSON.stringify(vm.runInContext("listParse('  חלב \\n\\n ביצים   טריות\\n' + 'א'.repeat(80))", lsx)) === JSON.stringify(["חלב", "ביצים טריות", "א".repeat(60)]));
+check("my list: 3 to 10 items", /לפחות 3/.test(vm.runInContext("listCheckItems(['א', 'ב'])", lsx)) && /עד 10/.test(vm.runInContext("listCheckItems('אבגדהוזחטיכ'.split(''))", lsx)) && vm.runInContext("listCheckItems(['א', 'ב', 'ג'])", lsx) === null);
+vm.runInContext("ST.set.loci = ['א1', 'א2', 'א3', 'א4', 'א5', 'א6', 'א7', 'א8', 'א9', 'א10']; var C1 = listMake(['חלב', 'לשאול על התקציב', 'לחם'], 'palace', 'shop');", lsx);
+var C1 = lsx.C1;
+check("my list: a list on the palace keeps the route as it was, starts unplaced, with room for a picture per item", C1.m === "palace" && C1.loci[0] === "א1" && C1.ok === 0 && C1.it.length === 3 && C1.it.every(function (x) { return x.im === ""; }) && lsx.ST.lists.cur === C1);
+check("my list: on the pegs there is no route, and the pegs name the places", vm.runInContext("var C2 = listMake(['א', 'ב', 'ג'], 'pegs'); !C2.loci && listWhere(C2, 2) === PEGS[2][0]", lsx));
+vm.runInContext("ST.lists.cur = C1;", lsx);
+check("my list: an unplaced list is never checked", vm.runInContext("listReady(C1)", lsx) === false);
+vm.runInContext("C1.ok = 1; C1.t = Date.now(); C1.bs = BOOT_ID;", lsx);
+check("my list: right after placing, in the same visit, the check waits", vm.runInContext("listReady(C1)", lsx) === false);
+check("my list: the check is ready at the next opening of the app", vm.runInContext("C1.bs = 'another'; var r = listReady(C1); C1.bs = BOOT_ID; r", lsx) === true);
+check("my list: or 3 hours later, or after coming back from 15 minutes away", vm.runInContext("C1.t = Date.now() - 3 * 3600000 - 1; var a = listReady(C1); C1.t = Date.now() - 60000; RETURN_T = Date.now(); var b = listReady(C1); RETURN_T = 0; a && b", lsx) === true);
+var LR = vm.runInContext("listFinish([2, 1, 0], 2)", lsx), LRJ = JSON.stringify(lsx.ST.lists);
+check("my list: the check keeps only numbers: how many, how many recalled, after how long, used in life", LR.n === 3 && LR.g === 1.5 && LR.u === 2 && LR.m === "palace" && LR.k === "shop" && lsx.ST.lists.cur === null && !/חלב|התקציב|לחם/.test(LRJ));
+vm.runInContext("ST.lists.res.push({ n: 5, g: 4.5, u: null }, { n: 4, g: 2, u: 0 })", lsx);
+var LSS = vm.runInContext("listStats()", lsx);
+check("my list: the numbers: lists checked, share recalled, and used in life among those who answered", LSS.n === 3 && Math.abs(LSS.rate - 8 / 12) < 1e-9 && LSS.un === 2 && LSS.uk === 1, JSON.stringify(LSS));
+check("my list: the check is open recall with self-rating, as in the techniques", /recallSeq\(el, qs, head, use\)/.test(lsSrc) && /q\.g = g; score \+= g \/ 2/.test(memS) && /q\.n \?/.test(grab(memS, "recallSeq")));
+var ABSx = vm.runInContext("ABS", lsx), WAYS = vm.runInContext("ABS_WAYS", lsx).map(function (w) { return w[0]; });
+check("abstract to picture: at least 16 abstract items, each with two examples of a named way", ABSx.length >= 16 && dups(ABSx.map(function (a) { return a.t; })).length === 0 && ABSx.every(function (a) { return a.e.length === 2 && a.e.every(function (x) { return (WAYS.indexOf(x[0]) >= 0 || x[0] === "מילה שנשמעת דומה") && x[1].length > 8; }); }), ABSx.length);
+check("abstract to picture: a word inside a word is really inside it", ABSx.every(function (a) { return a.e.every(function (x) { if (x[0] !== "מילה שמסתתרת בתוכו") return true; var fin = function (w) { return w.replace(/ך/g, "כ").replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ף/g, "פ").replace(/ץ/g, "צ"); };
+  var root = { "סבלנות": "סבל", "להאריך את הדרכון": "דרך", "לשלם חשבון חשמל": "חשמל", "פרטיות": "פרט" }[a.t]; return root && fin(a.t).indexOf(fin(root)) >= 0 && fin(x[1]).indexOf(fin(root)) >= 0; }); }));
+var m7 = ctx.LESSONS.filter(function (l) { return l.id === "m7"; })[0], m8 = ctx.LESSONS.filter(function (l) { return l.id === "m8"; })[0];
+var m7sci = m7.b.filter(function (b) { return b[0] === "sci" && /2007/.test(b[1]); })[0];
+check("lesson m7: the long-term finding with its sources (O'Hara 2007: 112 adults, five years; Gross 2014: up to a quarter), and a button to the list", !!m7sci && /112/.test(m7sci[1]) && /חמש שנים/.test(m7sci[1]) && /2014/.test(m7sci[1]) && /רבע/.test(m7sci[1]) && /עקיפין/.test(m7sci[1]) && m7.b.some(function (b) { return b[0] === "go" && b[1] === "lists"; }) && m8.b.some(function (b) { return b[0] === "go" && b[1] === "lists"; }));
+check("my list: placing and checking run as their own kind, which the session-length learner does not count as extra practice", (lsSrc.match(/kind: "life"/g) || []).length === 2 && /x\.k !== "srs" && x\.k !== "bench" && x\.k !== "life"/.test(fs.readFileSync(path.join(SRC, "learn.js"), "utf8")));
+check("my list: the lesson buttons open the tool", /k === "lists"\) openLists\(\)/.test(viewsSrc) && /b\[1\] === "lists" \? "list"/.test(viewsSrc));
+
+/* ---------- "מספרים בעל פה": real numbers in the spaced repetition ---------- */
+var nmSrc = fs.readFileSync(path.join(SRC, "nums.js"), "utf8"), nmx = { Math: Math, Date: Date, String: String, TODAY: 21000 };
+vm.createContext(nmx);
+vm.runInContext("var ST = { srs: {}, nums: { list: [] } }; function dayNum() { return TODAY; } function save() {} function award() {} function touchDay() {} function esc(s) { return String(s); }" +
+  " var PID = 0; function pplId() { return 'n' + (++PID); } function srsAdd(id) { if (!ST.srs[id]) ST.srs[id] = { d: dayNum() + 1, s: 1, n: 0, l: 0 }; }\n" +
+  ["sum"].map(function (n) { return grab(core, n); }).join("\n") + "\n" + ["ckGroups", "ckSplit"].map(function (n) { return grab(memS, n); }).join("\n") + "\n" + nmSrc +
+  "\nthis.T = function (o) { numDraft(); for (var k in o) NDR[k] = o[k]; return numSave(); };", nmx);
+check("numbers: secrets are refused: a label naming a password, a secret code, a PIN or a card", ["סיסמה לוויפיי", "הקוד הסודי של הכספת", "PIN של הכרטיס", "כרטיס אשראי", "מספר חשבון בבנק"].every(function (l) { return vm.runInContext("numSecret(" + JSON.stringify(l) + ", '12345')", nmx) === "label"; }) && ["הטלפון של אמא", "בית הספר היסודי", "קוד לדלת הבניין", "מספר לקוח בחברת החשמל"].every(function (l) { return vm.runInContext("numSecret(" + JSON.stringify(l) + ", '0527398164')", nmx) === null; }));
+check("numbers: a number that passes the card checksum is refused, others of that length are not", vm.runInContext("numSecret('משהו', '4111111111111111')", nmx) === "card" && vm.runInContext("numSecret('משהו', '4111111111111112')", nmx) === null && vm.runInContext("luhnOK('79927398713')", nmx) === true);
+check("numbers: exactly right counts 2, one digit off (wrong, missing, extra or two swapped) 1, more 0", vm.runInContext("[numGrade('0527398164', '052-739-8164'), numGrade('0527398164', '0527398165'), numGrade('0527398164', '0527398146'), numGrade('0527398164', '052739816'), numGrade('0527398164', '05273981644'), numGrade('0527398164', '0527398199'), numGrade('123', '')].join()", nmx) === "2,1,1,1,1,0,0");
+check("numbers: a number needs a label and 3 to 20 digits", /של מה/.test(nmx.T({ v: "12345" })) && /קצר/.test(nmx.T({ lab: "קוד", v: "12" })) && /עד 20/.test(nmx.T({ lab: "ארוך", v: "123456789012345678901" })) && nmx.ST.nums.list.length === 0);
+check("numbers: the visible warning about passwords and cards comes with the refusal", /סיסמאות/.test(nmx.T({ lab: "סיסמה", v: "123456" })) && /כרטיס אשראי/.test(nmx.T({ lab: "חשבון", v: "4111 1111 1111 1111" })) && nmx.ST.nums.list.length === 0);
+var NE = nmx.T({ lab: " הטלפון  של אמא ", v: "052-739-8164", g: [3, 3], hk: "052 כמו כולם" }), N1 = nmx.ST.nums.list[0];
+check("numbers: saved as digits with your groups (the rest as a last group), and one card due tomorrow", NE === null && N1.lab === "הטלפון של אמא" && N1.v === "0527398164" && JSON.stringify(N1.g) === "[3,3,4]" && nmx.ST.srs["nm:" + N1.id] && nmx.ST.srs["nm:" + N1.id].d === 21001);
+check("numbers: the same number is not added twice", /כבר/.test(nmx.T({ lab: "שוב", v: "0527398164" })));
+vm.runInContext("ST.nums.list[0].h = [[1, 2, 8], [2, 2, 9], [3, 0, 7], [4, 2, 1]]", nmx);
+check("numbers: recall after a week counts retrievals 7 days or more after the previous one", Math.abs(vm.runInContext("numRec7()", nmx) - 2 / 3) < 1e-9);
+vm.runInContext("numDelete(ST.nums.list[0].id)", nmx);
+check("numbers: deleting a number removes its card", nmx.ST.nums.list.length === 0 && !Object.keys(nmx.ST.srs).length);
+check("numbers: cards are valid while their number exists, and open as 'מספרים בעל פה' with the keypad", /if \(p\[0\] === "nm"\) return !!numFind\(p\[1\]\);/.test(core) && /kind === "nm"\) \{ numRecall\(/.test(steps) && /kind === "nm" \? "מספרים בעל פה"/.test(steps) && /keyEntry\(el, head/.test(grab(nmSrc, "numRecall")));
+check("numbers: the warning is shown on the list and on the form", /NUM_WARN/.test(grab(nmSrc, "numListHTML")) && /NUM_WARN/.test(grab(nmSrc, "numNewHTML")) && /לא לשמור כאן סיסמאות, קודים סודיים, או פרטי כרטיס אשראי וחשבון בנק/.test(nmSrc));
+check("from life: every saved state gets an empty list, numbers and prediction record", /lists: \{ cur: null, res: \[\], ab: \{ n: 0, y: 0 \} \}, nums: \{ list: \[\] \}, lifep: \{ last: -99, n: 0, made: 0 \}/.test(core));
+
+/* ---------- one prediction from life, at the end of the daily session, once or twice a week ---------- */
+var exSrc = fs.readFileSync(path.join(SRC, "extra.js"), "utf8"), lpx = { Math: Math, Date: Date, String: String, TODAY: 21000 };
+vm.createContext(lpx);
+vm.runInContext("var ST = { preds: [] }; function dayNum() { return TODAY; } function award() {} function touchDay() {} function save() {} function rnd(a, b) { return a; }\n" +
+  exSrc.slice(exSrc.indexOf("var DOMS = "), exSrc.indexOf("function domName(")) + exSrc.slice(exSrc.indexOf("var WEEK_IDEAS"), exSrc.indexOf("function lifeP(")) + ["lifeP", "lifePredDue", "predAdd"].map(function (n) { return grab(exSrc, n); }).join("\n"), lpx);
+check("life prediction: offered when it was not offered for 4 days and nothing was written for 3", vm.runInContext("lifePredDue()", lpx) === true);
+check("life prediction: not again within 4 days of the last time", vm.runInContext("ST.lifep.last = TODAY - 3; var a = lifePredDue(); ST.lifep.last = TODAY - 4; var b = lifePredDue(); !a && b", lpx) === true);
+check("life prediction: not when a prediction was written in the last 3 days", vm.runInContext("ST.preds = [{ t: Date.now() - 2 * 86400000 }]; var a = lifePredDue(); ST.preds = [{ t: Date.now() - 4 * 86400000 }]; var b = lifePredDue(); !a && b", lpx) === true);
+var PA = vm.runInContext("ST.preds = []; predAdd(' אסיים עד חמישי ', .7, TODAY + 7, 'work')", lpx);
+check("life prediction: it goes into the journal like any prediction, with its domain", PA.txt === "אסיים עד חמישי" && PA.p === .7 && PA.due === 21007 && PA.dm === "work" && PA.res === null && lpx.ST.preds.length === 1);
+var DOMK = vm.runInContext("DOMS.map(function (d) { return d[0]; })", lpx);
+check("life prediction: ideas for one week, each with a known domain", vm.runInContext("WEEK_IDEAS", lpx).every(function (x) { return DOMK.indexOf(x[0]) >= 0 && x[1].length > 10; }) && vm.runInContext("WEEK_IDEAS.length", lpx) >= 8);
+check("life prediction: only in the daily summary, in place of the bridge, short and optional", /var lp = RUN\.kind === "daily" && lifePredDue\(\);/.test(steps) && /lp \? lifePredHTML\(\) : '<div class="insight bridge">/.test(steps) && /data-lpskip>לא הפעם/.test(exSrc));
+
 if (process.env.MCSTAT) console.log("mcq ok " + Math.round(mcOK / D.RANGE.length * 100) + "% pos " + mcPos.join("/") + " exact " + Math.round(mcExact / mcN * 100) + "%");
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");
 console.log("thinking longest " + Math.round(tl * 100) + "%, lessons " + Math.round(ll * 100) + "%, stories " + Math.round(sl * 100) + "%, scale middle " + Math.round(mid * 100) + "%, true shown " + Math.round(tr / tot * 100) + "%");

@@ -692,7 +692,36 @@ details.grp .gh{display:block;font-size:14px;color:var(--mute);margin-top:3px;li
 /* remembering people */
 .gr3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .gr3 .btn{padding:0 6px;font-size:15px;min-height:52px}
-.ftext+.flabel{margin-top:14px}</style>
+.ftext+.flabel{margin-top:14px}/* ---------- numbers from life, chunked by you; my list; numbers by heart; one prediction from life (December 2026) ---------- */
+.ck-ctx{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:600;margin:2px 0 12px;color:var(--text)}
+.ck-ctx svg{width:20px;height:20px;color:var(--brass);flex:none}
+.ck-num{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:6px 12px;min-height:64px;padding:12px 10px;margin:0 0 12px;border-radius:16px;
+  background:var(--panel);border:1px solid var(--rule2);font-size:31px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;direction:ltr}
+.ck-g{color:var(--brass2);border-bottom:3px solid var(--brass);padding:0 2px 2px;border-radius:2px}
+.ck-rest{color:var(--text);opacity:.88}
+.ck-sz{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;direction:ltr;margin-bottom:6px}
+.ck-sz button{min-height:54px;border-radius:14px;background:var(--panel);border:1px solid var(--rule2);font-size:22px;font-weight:700}
+.ck-sz button:active{background:var(--panel2)}
+.ck-sz button.fn{color:var(--mute);display:grid;place-items:center}
+.ck-sz button.fn svg{width:22px;height:22px}
+.ck-struct{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;direction:ltr;margin:0 0 6px}
+.ck-part{display:flex;flex-direction:column;align-items:center;min-width:48px;padding:8px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--rule2)}
+.ck-part b{font-size:22px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.ck-part small{font-size:12.5px;color:var(--mute);direction:rtl}
+.warnbox{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:12px 14px;margin-top:4px;font-size:14.5px;line-height:1.55;
+  background:rgba(255,138,126,.08);border:1px solid rgba(255,138,126,.45);color:var(--text)}
+.warnbox .wi{flex:none;color:var(--coral);padding-top:1px}
+.warnbox svg{width:20px;height:20px}
+.listplate h3{display:flex;align-items:center;gap:8px}
+.listplate h3 svg{width:22px;height:22px;color:var(--brass)}
+.lst-miss{margin-top:12px}
+.lst-miss ul{margin:4px 0 8px;padding-inline-start:20px}
+.lst-miss li{margin:2px 0}
+.abs-ways{line-height:1.7}
+.nm-big{font-size:28px!important;font-weight:800!important;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.lifepred .ftext{margin-top:2px}
+.lifepred .pgrid{grid-template-columns:repeat(5,1fr)}
+</style>
 </head>
 <body>
 <div id="app"><main id="view" aria-live="polite"></main></div>
@@ -4608,8 +4637,9 @@ LESSONS = LESSONS.concat([
 ["q","למה אמני שחמט זוכרים עמדות אמיתיות טוב יותר, אבל לא עמדות אקראיות?",["כי הם מזהים תבניות מוכרות, וזה עובד רק כשיש תבניות","כי יש להם זיכרון טוב יותר באופן כללי","כי הם מתאמנים על עמדות אקראיות"],0,"מה קרה ליתרון כשהכלים סודרו באקראי?","היתרון שלהם בא מגושים, תבניות שהם מכירים. בלוח אקראי אין תבניות, והם חוזרים לקיבולת רגילה."],
 ["q","מה מלמד המקרה של S.F.?",["גושים משפרים מאוד זיכרון בתחום אחד, אבל זה לא עובר לתחומים אחרים","אימון מגדיל את זיכרון העבודה בכל תחום, אם מתאמנים מספיק זמן ובאופן קבוע","זיכרון של 80 ספרות הוא מולד"],0,"מה קרה כשבדקו אותו על אותיות?","הטווח לאותיות נשאר בערך 6. השיפור הדרמטי היה ספציפי לשיטה שבנה לספרות."],
 ["q","איך כדאי לקבץ את הרצף 2 0 2 4 1 0 0 7?",["2024 100 7, או 2024 1007","20 24 10 07","2 0 2 4 1 0 0 7, כל ספרה לבד"],0,"חפשו שנה, ומספרים עגולים או מוכרים.","2024 היא שנה מוכרת, ו-100 הוא מספר עגול. כל גוש עם משמעות חוסך מקום בזיכרון העבודה."],
+["tip","<b>בתרגול באפליקציה</b> המספר מגיע כמו בחיים: טלפון, קוד לדלת, מקום בחניון או מועד של תור, בלי רווחים. את החלוקה לגושים עושים אתם, כי בחיים אף אחד לא יחלק בשבילכם. אחרי התשובה מופיע המבנה שיש במספר (קידומת, שעה, יום, קומה), כי חלק עם משמעות הוא הגוש הכי טוב. וכשמישהו מכתיב לכם מספר, אמרו אותו בחזרה בגושים."],
 ["key",["גוש = כמה פריטים שהמוח מתייחס אליהם כיחידה אחת","מומחים זוכרים יותר כי הם מכירים יותר תבניות","גושים תלויים בתחום: מה שעובד בספרות לא עובר לאותיות","קבצו ב-3–4, חפשו שנים, דפוסים ומשמעות"]],
-["go","chunk","לתרגל מספרים ארוכים בגושים"]
+["go","chunk","לתרגל: מספרים מהחיים, לחלק לגושים"]
 ]},
 {id:"m7",sec:"stm",t:"ארמון הזיכרון",s:"הטכניקה של אלופי הזיכרון, צעד אחר צעד",m:8,b:[
 ["p","<b>שיטת המקומות</b>, שנקראת גם ״ארמון הזיכרון״, היא אחת מטכניקות הזיכרון העתיקות והחזקות ביותר. הרעיון: המוח שלנו מצוין בזכירת <b>מקומות ומסלולים</b>. אם ״מניחים״ פריטים לאורך מסלול מוכר, אפשר אחר כך ״ללכת״ בו בדמיון ולאסוף אותם, בסדר."],
@@ -4625,8 +4655,12 @@ LESSONS = LESSONS.concat([
 ["q","מה הכי חשוב בתמונה שמניחים בכל תחנה?",["שתהיה חיה, מוגזמת ובאינטראקציה עם המקום","שתהיה מציאותית והגיונית","שתהיה קטנה ופשוטה"],0,"איזו תמונה תיזכר יותר: ״חלב על השולחן״ או ״צונאמי של חלב בדלת״?","תמונות מוגזמות, עם תנועה ורגש, בולטות יותר ונקשרות טוב יותר למקום."],
 ["q","מה מצאו דרסלר ועמיתיו אחרי 40 ימי אימון?",["היכולת לזכור מילים יותר מהוכפלה, ורוב השיפור נשמר גם אחרי חודשים","לא היה שיפור משמעותי, כי השיטה מתאימה רק לאלופים","המשתתפים שכחו את השיטה אחרי שבוע, ולכן כל השיפור נעלם מהר מאוד"],0,"זה אחד הממצאים החזקים בתחום.","אחרי 40 ימים של כחצי שעה ביום, הזכירה יותר מהוכפלה, וגם אחרי ארבעה חודשים רוב השיפור נשמר."],
 ["q","למה כדאי לבנות את המסלול מתוך הבית שלכם, ולא להשתמש במסלול שמישהו אחר הציע?",["כי מסלול מוכר לכם זמין בלי מאמץ, והוא העוגן של השיטה","כי זה מרגיש אישי ויפה יותר, וכך נהנים יותר מהתרגול עצמו","אין הבדל, כל מסלול עובד באותה מידה אחרי כמה ימים"],0,"מה השיטה מנצלת?","השיטה מנצלת זיכרון מרחבי קיים. מסלול מוכר הוא עוגן חזק, ולא צריך לזכור גם אותו."],
+["h","מהתרגיל לחיים"],
+["sci","כמה זמן נשאר היתרון? רות או׳הרה ועמיתיה (2007) בדקו 112 מבוגרים בני 60 ומעלה, חמש שנים אחרי קורס בטכניקות זיכרון לרשימות מילים. בממוצע, הזכירה שלהם כבר לא הייתה שונה באופן מובהק מהרמה שלפני הקורס. אבל מי שסיפרו שהם <b>ממשיכים להשתמש</b> בטכניקה זכרו יותר. במחקר גדול אחר, ACTIVE, כ-700 מבוגרים בני 65 ומעלה עברו אימון זיכרון שכלל את שיטת המקומות, ולאורך חמש שנות מעקב רק <b>עד רבע</b> מהם הראו סימנים לכך שהם משתמשים בה (גרוס ועמיתיו, 2014). שם השימוש נמדד בעקיפין, ולכן המספר הוא הערכה גסה. המסקנה זהירה אבל ברורה: השיטה עוזרת למי שממשיך להשתמש בה, ורוב האנשים מפסיקים."],
+["tip","לכן יש באפליקציה <b>״הרשימה שלי״</b>: מניחים רשימה אמיתית על המסלול (קניות, סידורים, נקודות לשיחה או להרצאה), ובכניסה הבאה לאפליקציה בודקים מה נשאר. גם דבר מופשט, כמו ״לשאול על התקציב״, אפשר להפוך לתמונה: חפץ שקשור אליו, מילה שמסתתרת בתוכו, או מישהו שעושה אותו. המטרה היא שהשיטה תהיה משהו שאתם עושים בסופר או לפני פגישה, ולא רק באפליקציה."],
 ["key",["המוח מצוין במקומות ובמסלולים: השיטה מנצלת את זה","מסלול קבוע של 10 תחנות, תמונה מוגזמת בכל תחנה","טובה לרשימות ולסדר, פחות לרעיונות מופשטים","בהתחלה איטי, ועם תרגול נהיה מהיר"]],
-["go","palace","לתרגל ארמון זיכרון"]
+["go","palace","לתרגל ארמון זיכרון"],
+["go","lists","לנסות על רשימה אמיתית"]
 ]},
 {id:"m8",sec:"stm",t:"יתדות, סיפורים ושמות",s:"עוד שלוש טכניקות שימושיות",m:8,b:[
 ["p","ארמון הזיכרון דורש מסלול. לפעמים צריך משהו פשוט יותר, או משהו שמאפשר לשלוף פריט לפי מספר: ״מה היה השלב החמישי?״. כאן נכנסות <b>היתדות</b>."],
@@ -4644,7 +4678,8 @@ LESSONS = LESSONS.concat([
 ["q","למה רוב האנשים ״שוכחים״ שמות?",["כי השם לא נקלט מלכתחילה, בגלל חוסר קשב בהיכרות","כי שמות נמחקים מהזיכרון אחרי דקה אם לא חוזרים עליהם","כי יש להם זיכרון חלש"],0,"על מה אנחנו חושבים ברגע ההיכרות?","הבעיה היא בשלב הקידוד: השם לא קיבל קשב. לכן הצעד הראשון הוא להחליט לשים לב."],
 ["q","רוצים לזכור שהפריט השלישי ברשימה הוא ״לימון״. מה התמונה המתאימה?",["ציפור במעוף שנושאת לימון ענק במקור","מפרשית ענקית שהמפרש שלה עשוי מקליפת לימון","נר דולק שהלהבה שלו בצורת לימון"],0,"מה היתד של המספר 3?","היתד של 3 היא ציפור במעוף. תמונה חיה של הציפור עם הלימון קושרת בין המספר לפריט."],
 ["key",["יתדות: תמונה קבועה לכל מספר, שליפה ישירה לפי מקום","שרשרת: סיפור רציף שבו כל פריט פוגש את הבא","שמות: קשב, חזרה, קישור, שליפה","בכל הטכניקות: תמונה חיה ומוגזמת"]],
-["go","pegs","לתרגל יתדות"]
+["go","pegs","לתרגל יתדות"],
+["go","lists","לתלות על היתדות רשימה אמיתית"]
 ]}
 ]);
 var SECS = {cal:"כיול",think:"חשיבה",ltm:"זיכרון לטווח ארוך",stm:"זיכרון לטווח קצר וטכניקות"};
@@ -4956,6 +4991,7 @@ var KEY = "mg1", ST, LS_CAP = 5000;
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
   return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] }, bme: { open: {}, res: [], seen: {}, nm: {} },
+    lists: { cur: null, res: [], ab: { n: 0, y: 0 } }, nums: { list: [] }, lifep: { last: -99, n: 0, made: 0 },
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
@@ -5241,6 +5277,7 @@ function srsValid(id) {
   if (p[0] === "r") return !!RANGE[+p[1]];
   if (p[0] === "b") return !!BIN[+p[1]];
   if (p[0] === "pp") return !!pplFact(p[1], p[2]);
+  if (p[0] === "nm") return !!numFind(p[1]);
   if (p[0] === "l") { var L = lessonById(p[1]); return !!(L && L.b[+p[2]] && L.b[+p[2]][0] === "q"); }
   return false;
 }
@@ -5354,6 +5391,9 @@ var IC = {
   story: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v14H6.5A1.5 1.5 0 0 0 5 18.5z"/><path d="M5 18.5A1.5 1.5 0 0 0 6.5 20H19"/><path d="M9 7.5h6M9 11h4"/>',
   pegs: '<path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/>',
   palace: '<path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  list: '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.5 6.5l1.4 1.4 2.3-2.7M3.5 12l1.4 1.4 2.3-2.7M3.5 17.5l1.4 1.4 2.3-2.7"/>',
+  undo: '<path d="M9 14.5L4.5 10 9 5.5"/><path d="M4.5 10H15a4.5 4.5 0 0 1 0 9h-3"/>',
+  hash: '<path d="M10 3.5L8 20.5M16.5 3.5l-2 17M4.5 8.5h16M3.5 15.5h16"/>',
   chunk: '<rect x="2.5" y="8" width="5.6" height="8" rx="1.6"/><rect x="9.2" y="8" width="5.6" height="8" rx="1.6"/><rect x="15.9" y="8" width="5.6" height="8" rx="1.6"/>',
   srs: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/>',
   prob: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/>',
@@ -5671,7 +5711,7 @@ function learnLenInfo() {
   if (daily.length < 3) info.why = "עוד מעט נתונים: צריך לפחות 3 אימונים יומיים.";
   else {
     var quit = daily.filter(function (r) { return !r.f && r.i / r.n < .7; }).length, fin = daily.filter(function (r) { return r.f; });
-    var more = fin.filter(function (r) { return runs.some(function (x) { return x.t > (r.e || r.t) && x.t - (r.e || r.t) < 30 * 60000 && x.k !== "srs" && x.k !== "bench"; }); }).length;
+    var more = fin.filter(function (r) { return runs.some(function (x) { return x.t > (r.e || r.t) && x.t - (r.e || r.t) < 30 * 60000 && x.k !== "srs" && x.k !== "bench" && x.k !== "life"; }); }).length;
     if (quit >= 2) { info.auto = "short"; info.why = "ב-" + quit + " מתוך " + daily.length + " האימונים היומיים האחרונים עצרתם לפני הסוף."; }
     else if (fin.length >= 3 && more >= 2) { info.auto = "long"; info.why = "אחרי " + more + " מהאימונים היומיים האחרונים המשכתם מיד לתרגול נוסף."; }
     else info.why = "את רוב האימונים היומיים האחרונים סיימתם עד הסוף.";
@@ -7265,10 +7305,11 @@ STEPS.fermi = function (st, el, done) {
 /* ============ spaced review ============ */
 STEPS.srs = function (st, el, done) {
   var id = st.id, p = id.split(":"), kind = p[0];
-  var lab = kind === "l" ? "מתוך השיעור ״" + esc(lessonById(p[1]).t) + "״" : kind === "pp" ? "לזכור אנשים" : "עובדה שהפתיעה אתכם בתרגול הכיול";
+  var lab = kind === "l" ? "מתוך השיעור ״" + esc(lessonById(p[1]).t) + "״" : kind === "pp" ? "לזכור אנשים" : kind === "nm" ? "מספרים בעל פה" : "עובדה שהפתיעה אתכם בתרגול הכיול";
   var head = kicker("srs", "חזרה מרווחת") + '<p class="inst" style="margin-top:-4px">' + lab + "</p>";
   function grade(g, extra) { srsGrade(id, g); done({ k: "srs", ok: g === 2, g: g }); }
   if (kind === "pp") { pplRecall(st, el, head, pplFind(p[1]), pplFact(p[1], p[2]), grade); return; }
+  if (kind === "nm") { numRecall(st, el, head, numFind(p[1]), grade); return; }
   if (kind === "r") {
     var it = RANGE[+p[1]];
     el.innerHTML = head + '<p class="qtext sm">' + esc(it[1]) + '</p><p class="inst">נסו להיזכר בתשובה, ורק אז הציגו אותה.</p><div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + "להציג תשובה</button></div></div>";
@@ -7348,16 +7389,20 @@ function finishRun() {
   else if (!calList.length && M.length) ins = pick(MEM_TIPS);
   else if (!calList.length && T.length) ins = pick(THINK_TIPS);
   else ins = insights(1)[0];
+  if (RUN.ctx && RUN.ctx.ins) ins = RUN.ctx.ins;
+  /* once or twice a week, the daily summary offers one prediction from life in place of the bridge */
+  var lp = RUN.kind === "daily" && lifePredDue();
   var sk = streak();
-  el.innerHTML = '<div class="sum-hero">' + ic("trophy") + "<h2>" + (RUN.kind === "daily" ? "האימון היומי הושלם" : RUN.kind === "quick" ? "האימון המהיר הושלם" : "הסבב הושלם") + "</h2><p>" + (sk > 1 ? "רצף של " + sk + " ימים ברציפות" : "כל תשובה מוסיפה לגרף הכיול שלכם") + "</p></div>" +
+  el.innerHTML = '<div class="sum-hero">' + ic("trophy") + "<h2>" + (RUN.kind === "daily" ? "האימון היומי הושלם" : RUN.kind === "quick" ? "האימון המהיר הושלם" : (RUN.ctx && RUN.ctx.doneT) || "הסבב הושלם") + "</h2><p>" + (sk > 1 ? "רצף של " + sk + " ימים ברציפות" : "כל תשובה מוסיפה לגרף הכיול שלכם") + "</p></div>" +
     (lines.length ? '<div class="lines">' + lines.map(function (l) { return "<div><span>" + l[0] + "</span><b>" + l[1] + "</b></div>"; }).join("") + "</div>" : "") +
     '<div class="insight">' + ins + "</div>" +
-    (RUN.kind === "daily" ? '<div class="insight bridge"><b class="bl">' + ic("bridge") + "גשר לחיים</b>" + BRIDGE[dayNum() % BRIDGE.length] + "</div>" : "") +
+    (RUN.kind === "daily" ? (lp ? lifePredHTML() : '<div class="insight bridge"><b class="bl">' + ic("bridge") + "גשר לחיים</b>" + BRIDGE[dayNum() % BRIDGE.length] + "</div>") : "") +
     '<div class="btn-row">' + (RUN.again ? '<button class="btn soft" type="button" data-again>עוד סבב</button>' : "") + '<button class="btn" type="button" data-end>סיום</button></div>';
   $("#playCnt").textContent = "";
   var again = RUN.again;
   el.querySelector("[data-end]").addEventListener("click", function () { closeLayer("play", true); });
   if (again) el.querySelector("[data-again]").addEventListener("click", function () { var o = again(); RUN = null; startRunInPlace(o); });
+  if (lp) { var LP = lifeP(); LP.last = dayNum(); LP.n = (LP.n || 0) + 1; save(); lifePredBind(el.querySelector("[data-lp]")); }
   var li = levelInfo();
   el.querySelector(".sum-hero").insertAdjacentHTML("afterend", '<div class="sumlv"><span>רמה ' + li.L + ": " + li.t + '</span><span class="bar"><i style="width:' + li.pct + '%"></i></span><span class="ltr">' + li.into + " / " + li.need + " XP</span></div>");
   setTimeout(checkAch, 400);
@@ -7466,8 +7511,9 @@ function mcqSeq(el, qs, head, onDone) {
   show();
 }
 /* open recall with self-rating, in place of choosing among four (December 2026): try to recall, show the answer, rate
-   yourself, as in the spaced repetition and "לזכור אנשים". qs: [{ q (html), a (text) }]. onDone gets the score: 1 for
-   "זכרתי", 1/2 for "בערך" */
+   yourself, as in the spaced repetition and "לזכור אנשים". qs: [{ q (html), a (text), n (optional note under the answer) }].
+   Each grade is also kept on its question (q.g), for callers that need to know which were missed. onDone gets the score:
+   1 for "זכרתי", 1/2 for "בערך" */
 var RECALL_G = [[0, "לא זכרתי"], [1, "בערך"], [2, "זכרתי"]];
 function gradeRow(labels) { return '<div class="tf" style="grid-template-columns:repeat(3,1fr)">' + (labels || RECALL_G).map(function (g) { return '<button type="button" data-g="' + g[0] + '">' + g[1] + "</button>"; }).join("") + "</div>"; }
 function recallSeq(el, qs, head, onDone) {
@@ -7480,9 +7526,9 @@ function recallSeq(el, qs, head, onDone) {
       '<p class="qtext sm">' + q.q + '</p><p class="inst">נסו להיזכר בעצמכם, ורק אז הציגו את התשובה.</p><div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + "להציג תשובה</button></div></div>";
     el.querySelector("[data-show]").addEventListener("click", function () {
       var f = el.querySelector("[data-f]");
-      f.innerHTML = '<div class="fb good recall-ans" style="border-color:var(--rule2)"><div class="ans" style="font-size:20px;margin:0">' + esc(q.a) + '</div></div><p class="inst" style="margin:14px 0 8px">כמה טוב זכרתם?</p>' + gradeRow();
+      f.innerHTML = '<div class="fb good recall-ans" style="border-color:var(--rule2)"><div class="ans" style="font-size:20px;margin:0">' + esc(q.a) + "</div>" + (q.n ? '<p style="margin:6px 0 0">' + esc(q.n) + "</p>" : "") + '</div><p class="inst" style="margin:14px 0 8px">כמה טוב זכרתם?</p>' + gradeRow();
       f.querySelectorAll("[data-g]").forEach(function (b) {
-        b.addEventListener("click", function () { if (f.dataset.done) return; f.dataset.done = 1; var g = +b.dataset.g; score += g / 2; haptic(g === 2 ? "good" : g === 0 ? "bad" : "tap"); i++; show(); });
+        b.addEventListener("click", function () { if (f.dataset.done) return; f.dataset.done = 1; var g = +b.dataset.g; q.g = g; score += g / 2; haptic(g === 2 ? "good" : g === 0 ? "bad" : "tap"); i++; show(); });
       });
     });
   }
@@ -7561,7 +7607,9 @@ STEPS.digits = function (st, el, done) {
     '<button class="row" type="button" data-m="b"><span class="ic">' + ic("srs") + '</span><span class="tx"><b>בסדר הפוך</b><span>מהספרה האחרונה לראשונה' + (b.best ? ". שיא: " + b.best : "") + '</span></span>' + ic("chev", "chev") + "</button></div>";
   el.querySelectorAll("[data-m]").forEach(function (x) { x.addEventListener("click", function () { run(x.dataset.m); }); });
 };
-STEPS.chunk = function (st, el, done) {
+/* the earlier chunking drill: a random number shown already split into groups. Kept, and no longer comes up (December
+   2026): STEPS.chunk below gives numbers as they come in life, with no spaces, and you split them yourself. */
+STEPS.chunkFixed = function (st, el, done) {
   var groups = [];
   spanDrill(el, {
     key: "chunk", title: "מספרים ארוכים בגושים", icon: "chunk", start: 8, min: 6, max: 24, unit: "ספרות",
@@ -7582,6 +7630,156 @@ STEPS.chunk = function (st, el, done) {
     label: "ספרות במספר ארוך", norm: "8–12",
     note: "בלי גושים, זיכרון העבודה מחזיק כ-4 יחידות. עם גושים, כל יחידה יכולה להכיל 3–4 ספרות. חפשו שנים, דפוסים ומספרים מוכרים."
   }, done);
+};
+
+/* ---------- numbers from life, chunked by you (December 2026) ----------
+   A number as it comes in life (a phone number, a door code, a parking spot, an appointment), with no spaces. You split
+   it yourself: each tap on 1-5 makes the next group of that many digits. A short break, then you type the number. After
+   the answer, the structure the number really has (prefix, hour, day, spot). Four numbers a round; the level (1-5, by
+   length) goes up after 3 or 4 right, and down after 0 or 1. Results join memRec("chunk"), marked f: 1. */
+function ckRand(n, nz) { var s = nz ? String(rnd(1, 9)) : ""; while (s.length < n) s += rnd(0, 9); return s; }
+function ckP2(n) { return (n < 10 ? "0" : "") + n; }
+var CK_PARTS = {
+  mobile: function () { return [["05" + pick(["0", "2", "3", "4", "8"]), "קידומת"], [ckRand(3, 1), ""], [ckRand(4), ""]]; },
+  land: function () { return [["0" + pick(["2", "3", "4", "8", "9"]), "קידומת"], [ckRand(3, 1), ""], [ckRand(4), ""]]; },
+  park: function () { return [[String(rnd(1, 4)), "קומה"], [String(rnd(10, 39)), "אזור"], [String(rnd(100, 399)), "מקום"]]; },
+  appt: function () { return [[ckP2(rnd(1, 28)), "יום"], [ckP2(rnd(1, 12)), "חודש"], [ckP2(rnd(8, 18)), "שעה"], [pick(["00", "15", "30", "45"]), "דקות"]]; },
+  plate: function () { return [[ckRand(3, 1), ""], [ckRand(2), ""], [ckRand(3), ""]]; },
+  order: function () { return [[ckRand(3, 1), ""], [ckRand(3), ""], [ckRand(4), ""]]; },
+  code: function () { return [[ckRand(4, 1), "קוד"]]; },
+  ext: function () { return [[String(rnd(100, 999)), "שלוחה"]]; }
+};
+function ckJoin() { var a = []; for (var i = 0; i < arguments.length; i++) a = a.concat(CK_PARTS[arguments[i]]()); return a; }
+var CK_FMT = [
+  { k: "door", lv: 1, t: "קוד לדלת הבניין של חברים", p: function () { return [[ckRand(2, 1), ""], [ckRand(3), ""]]; } },
+  { k: "otp", lv: 1, t: "קוד אימות שהגיע במסרון", p: function () { return [[ckRand(3, 1), ""], [ckRand(3), ""]]; } },
+  { k: "park", lv: 1, t: "החניה בקניון: קומה, אזור ומקום", p: function () { return ckJoin("park"); } },
+  { k: "locker", lv: 1, t: "מספר הלוקר בבריכה, וקוד המנעול", p: function () { return [[String(rnd(100, 499)), "לוקר"]].concat(CK_PARTS.code()); } },
+  { k: "plate", lv: 2, t: "מספר הרכב השכור", p: function () { return ckJoin("plate"); } },
+  { k: "bus", lv: 2, t: "קו האוטובוס והשעה שבה הוא יוצא", p: function () { return [[String(rnd(100, 999)), "קו"], [ckP2(rnd(6, 22)), "שעה"], [ckP2(5 * rnd(0, 11)), "דקות"]]; } },
+  { k: "appt", lv: 2, t: "תור לרופא: תאריך ושעה", p: function () { return ckJoin("appt"); } },
+  { k: "land", lv: 2, t: "הטלפון הקווי של המרפאה", p: function () { return ckJoin("land"); } },
+  { k: "flight", lv: 2, t: "מספר הטיסה, השער ושעת העלייה למטוס", p: function () { return [[String(rnd(300, 999)), "טיסה"], [ckP2(rnd(1, 30)), "שער"], [ckP2(rnd(5, 23)), "שעה"], [ckP2(5 * rnd(0, 11)), "דקות"]]; } },
+  { k: "mobile", lv: 3, t: "הטלפון של האינסטלטור", p: function () { return ckJoin("mobile"); } },
+  { k: "order", lv: 3, t: "מספר ההזמנה, לבירור במוקד", p: function () { return ckJoin("order"); } },
+  { k: "room", lv: 3, t: "תור לבדיקה: תאריך, שעה וחדר", p: function () { return ckJoin("appt").concat([[String(rnd(100, 350)), "חדר"]]); } },
+  { k: "phonedoor", lv: 4, t: "הטלפון של חברים, וקוד הכניסה לבניין שלהם", p: function () { return ckJoin("mobile", "code"); } },
+  { k: "platepark", lv: 4, t: "מספר הרכב, והמקום שבו החניתם אותו", p: function () { return ckJoin("plate", "park"); } },
+  { k: "orderext", lv: 4, t: "מספר ההזמנה, והשלוחה במוקד", p: function () { return ckJoin("order", "ext"); } },
+  { k: "landext", lv: 4, t: "הטלפון במשרד, והשלוחה של מי שצריך", p: function () { return ckJoin("land", "ext"); } },
+  { k: "phonepark", lv: 5, t: "הטלפון של המוסך, והמקום שבו השארתם את הרכב", p: function () { return ckJoin("mobile", "park"); } },
+  { k: "phoneappt", lv: 5, t: "הטלפון של המרפאה, ומועד התור", p: function () { return ckJoin("mobile", "appt"); } },
+  { k: "plateappt", lv: 5, t: "מספר הרכב, ומועד הטיפול במוסך", p: function () { return ckJoin("plate", "appt"); } },
+  { k: "landdoor", lv: 5, t: "הטלפון במשרד, השלוחה, וקוד הדלת", p: function () { return ckJoin("land", "ext", "code"); } }
+];
+var CK_LV_LEN = { 1: "5–7", 2: "7–9", 3: "10–11", 4: "12–14", 5: "15–18" };
+/* four different formats: the level's own first, then the one below, then the one above */
+function ckRound(lv) {
+  var out = [];
+  [lv, lv - 1, lv + 1, lv - 2].forEach(function (L) { shuffle(CK_FMT.filter(function (f) { return f.lv === L; })).forEach(function (f) { if (out.length < 4) out.push(f); }); });
+  return out.map(function (f) { return { k: f.k, t: f.t, lv: f.lv, parts: f.p() }; });
+}
+function ckNextLv(lv, k) { return k >= 3 ? Math.min(5, lv + 1) : k <= 1 ? Math.max(1, lv - 1) : lv; }
+/* where a new round starts: the saved level, or one guessed from the longest number of the earlier drill */
+function ckStartLv(rec) { if (rec.lv >= 1 && rec.lv <= 5) return rec.lv; var l = rec.last || 0; return l >= 13 ? 4 : l >= 10 ? 3 : l >= 8 ? 2 : l ? 1 : 2; }
+/* the groups that cover a number of len digits: the sizes chosen, and whatever is left as one last group */
+function ckGroups(len, sizes) {
+  var out = [], used = 0;
+  (sizes || []).forEach(function (s) { if (used < len && s > 0) { s = Math.min(s, len - used); out.push(s); used += s; } });
+  if (used < len) out.push(len - used);
+  return out;
+}
+function ckSplit(str, sizes) { var o = [], i = 0; ckGroups(str.length, sizes).forEach(function (s) { o.push(str.substr(i, s)); i += s; }); return o; }
+function ckBreaks(sizes) { var o = [], c = 0; sizes.slice(0, -1).forEach(function (s) { c += s; o.push(c); }); return o; }
+/* the number with the groups made so far, and the digits not yet in a group */
+function ckShowHTML(num, sizes) {
+  var i = 0, h = "";
+  sizes.forEach(function (s) { if (i < num.length) { h += '<span class="ck-g">' + num.substr(i, s) + "</span>"; i += s; } });
+  if (i < num.length) h += '<span class="ck-rest">' + num.slice(i) + "</span>";
+  return '<div class="ck-num ltr" data-ckn aria-live="polite">' + h + "</div>";
+}
+/* the buttons: a group of 1 to 5 digits, and undo. attr names the data attribute, so a page and a drill can each use it */
+function ckPadHTML(attr) {
+  return '<div class="ck-sz">' + [1, 2, 3, 4, 5].map(function (n) { return "<button type=\"button\" " + attr + '="' + n + '" aria-label="גוש של ' + (n === 1 ? "ספרה אחת" : n + " ספרות") + '">' + n + "</button>"; }).join("") +
+    "<button type=\"button\" " + attr + '="u" class="fn" aria-label="לבטל את הגוש האחרון">' + ic("undo") + "</button></div>";
+}
+function ckStructHTML(parts) {
+  return '<div class="ck-struct ltr">' + parts.map(function (p) { return '<span class="ck-part"><b>' + p[0] + "</b>" + (p[1] ? "<small>" + esc(p[1]) + "</small>" : "<small>&nbsp;</small>") + "</span>"; }).join("") + "</div>";
+}
+/* typing a number on the keypad; breaks: where to show a space while typing */
+function keyEntry(el, head, ask, breaks, cb) {
+  var val = "";
+  el.innerHTML = head + '<p class="inst">' + ask + '</p><div class="entry" data-e><span class="ph">הקלידו כאן</span></div><div class="keypad">' +
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (d) { return '<button type="button" data-d="' + d + '">' + d + "</button>"; }).join("") +
+    '<button type="button" class="fn" data-del>מחיקה</button><button type="button" data-d="0">0</button><button type="button" class="ok" data-ok>אישור</button></div>';
+  var E = el.querySelector("[data-e]");
+  function paint() { E.innerHTML = val ? val.split("").map(function (c, i) { return (i && breaks.indexOf(i) >= 0 ? " " : "") + c; }).join("") : '<span class="ph">הקלידו כאן</span>'; }
+  el.querySelectorAll("[data-d]").forEach(function (b) { b.addEventListener("click", function () { if (val.length < 24) { val += b.dataset.d; paint(); haptic("tap"); } }); });
+  el.querySelector("[data-del]").addEventListener("click", function () { val = val.slice(0, -1); paint(); });
+  el.querySelector("[data-ok]").addEventListener("click", function () { if (val) cb(val); });
+}
+function ckTip(num, gs, parts) {
+  var nat = parts.map(function (p) { return p[0].length; });
+  if (gs.length === 1) return "לא חילקתם את המספר. גם חלוקה פשוטה, לגושים של 3 ו-4 ספרות, מקלה מאוד.";
+  if (Math.max.apply(null, gs) >= 5) return "גוש של 5 ספרות ומעלה כבר קשה להחזיק כיחידה אחת. נסו גושים של 2 עד 4.";
+  if (gs.join(",") === nat.join(",")) return "חילקתם בדיוק לפי המבנה של המספר. זו החלוקה שהכי קל לזכור.";
+  return "";
+}
+STEPS.chunk = function (st, el, done) {
+  var rec = memRec("chunk"), lv = ckStartLv(rec), round = ckRound(lv), i = 0, res = [], head = kicker("chunk", "מספרים מהחיים, בגושים");
+  var first = !(rec.h || []).some(function (x) { return x.f; });
+  function dots() { return '<div class="dotsrow" style="justify-content:flex-start;margin-bottom:10px">' + round.map(function (_, k) { return '<i class="' + (k <= i ? "on" : "") + '"></i>'; }).join("") + "</div>"; }
+  function intro() {
+    el.innerHTML = head + '<p class="qtext sm">ארבעה מספרים, כמו שהם מגיעים בחיים: טלפון, קוד לדלת, חניה או תור. בלי רווחים.</p>' +
+      '<p class="inst">את החלוקה לגושים עושים אתם: בכל הקשה על מספר מ-1 עד 5 נוצר הגוש הבא, בגודל הזה. אחרי הפסקה קצרה תקלידו את המספר כולו. אחרי כל תשובה תראו איזה מבנה יש במספר.</p>' +
+      '<div class="ls-tip"><div class="lab">' + ic("think") + "מה עוזר</div>קידומת, שעה, תאריך, מספר קומה: חלק שיש לו משמעות הוא הגוש הכי טוב. ובלי משמעות: גושים של 3 ו-4 ספרות.</div>" + contBtn("להתחיל");
+    bindNext(el, card);
+  }
+  function card() {
+    if (!RUN) return;
+    if (i >= round.length) { end(); return; }
+    var F = round[i], num = F.parts.map(function (p) { return p[0]; }).join(""), sz = [];
+    el.innerHTML = head + dots() + '<p class="ck-ctx">' + ic("chunk") + "<span>" + esc(F.t) + "</span></p>" + ckShowHTML(num, sz) +
+      '<p class="inst" data-cki>חלקו לגושים: כמה ספרות בגוש הראשון?</p>' + ckPadHTML("data-cs") + contBtn("זו החלוקה שלי");
+    function upd() {
+      el.querySelector("[data-ckn]").outerHTML = ckShowHTML(num, sz);
+      var left = num.length - Math.min(num.length, sum(sz));
+      el.querySelector("[data-cki]").textContent = !sz.length ? "חלקו לגושים: כמה ספרות בגוש הראשון?" : left ? "ועוד " + (left === 1 ? "ספרה אחת" : left + " ספרות") + ". כמה בגוש הבא?" : "כל הספרות בגושים. אפשר לבטל ולנסות חלוקה אחרת.";
+    }
+    el.querySelectorAll("[data-cs]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var v = b.dataset.cs;
+        if (v === "u") sz.pop(); else if (sum(sz) < num.length) sz.push(Math.min(+v, num.length - sum(sz)));
+        haptic("tap"); upd();
+      });
+    });
+    bindNext(el, function () {
+      var gs = ckGroups(num.length, sz);
+      distractor(el, 8, function () {
+        keyEntry(el, head + dots(), "הקלידו את המספר: " + esc(F.t) + ".", ckBreaks(gs), function (v) {
+          var ok = v === num; haptic(ok ? "good" : "bad");
+          res.push({ ok: ok, len: num.length, gs: gs });
+          var tip = ckTip(num, gs, F.parts);
+          el.innerHTML = head + dots() + fbHTML(ok, ok ? "נכון" : "לא בדיוק", "המספר: <bdi class=\"ltr\">" + ckSplit(num, gs).join(" ") + "</bdi>" + (ok ? "" : " · הקלדתם: <bdi class=\"ltr\">" + esc(v) + "</bdi>"), tip) +
+            '<p class="inst" style="margin:14px 0 6px">המבנה שיש במספר הזה:</p>' + ckStructHTML(F.parts) + contBtn(i < round.length - 1 ? "למספר הבא" : "לסיכום");
+          bindNext(el, function () { i++; card(); });
+        });
+      });
+    });
+  }
+  function end() {
+    var k = res.filter(function (r) { return r.ok; }).length, longest = Math.max.apply(null, [0].concat(res.filter(function (r) { return r.ok; }).map(function (r) { return r.len; })));
+    var allG = []; res.forEach(function (r) { allG = allG.concat(r.gs); });
+    var avg = allG.length ? mean(allG) : 0, nx = ckNextLv(lv, k);
+    rec.lv = nx; if (longest) { rec.best = Math.max(rec.best || 0, longest); rec.last = longest; }
+    pushCap(rec.h, { v: longest, n: k, of: res.length, lv: lv, gs: +avg.toFixed(1), f: 1, t: Date.now() }); touchDay(); save();
+    el.innerHTML = head + resultHTML(k + "<small style='font-size:22px;color:var(--mute)'> / " + res.length + "</small>", "מספרים שהקלדתם נכון",
+      '<div class="cmp"><div><b>' + (longest || "—") + '</b><span>ספרות במספר הארוך שזכרתם</span></div><div><b>' + (avg ? trimz(avg.toFixed(1)) : "—") + "</b><span>ספרות בגוש, בממוצע אצלכם</span></div></div>" +
+      '<p class="note">' + (avg > 4.2 ? "הגושים שלכם גדולים. נסו לפרק ל-2 עד 4 ספרות, ולחפש חלקים עם משמעות. " : "") + "בחיים אף אחד לא יחלק בשבילכם: כשמישהו מכתיב מספר, אמרו אותו בחזרה בגושים, ושאלו מה המבנה שלו." +
+      (nx !== lv ? " בפעם הבאה המספרים יהיו " + (nx > lv ? "ארוכים" : "קצרים") + " יותר: " + CK_LV_LEN[nx] + " ספרות." : "") + "</p>") + contBtn();
+    bindNext(el, function () { done({ k: "m", label: "מספרים מהחיים", val: k + " מתוך " + res.length + (longest ? ", הארוך: " + longest + " ספרות" : "") }); });
+  }
+  if (first) intro(); else card();
 };
 STEPS.grid = function (st, el, done) {
   var rec = memRec("grid"), len = rec.last ? Math.max(2, rec.last - 1) : 3, fails = 0, best = 0, trials = 0, head = kicker("grid", "רצף מיקומים");
@@ -7825,6 +8023,8 @@ function openPage(kind) { PAGE = kind; renderPage(); if (!$("#page").classList.c
 function renderPage() {
   if (PAGE === "journal") { $("#pageTtl").textContent = "התחזיות שלי"; $("#pageBody").innerHTML = '<div class="in">' + journalHTML() + "</div>"; }
   else if (PAGE === "people") { $("#pageTtl").textContent = "לזכור אנשים"; $("#pageBody").innerHTML = '<div class="in">' + peopleHTML() + "</div>"; }
+  else if (PAGE === "lists") { $("#pageTtl").textContent = "הרשימה שלי"; $("#pageBody").innerHTML = '<div class="in">' + listsHTML() + "</div>"; }
+  else if (PAGE === "nums") { $("#pageTtl").textContent = "מספרים בעל פה"; $("#pageBody").innerHTML = '<div class="in">' + numsHTML() + "</div>"; }
   else if (PAGE === "plan") { $("#pageTtl").textContent = "הערכות זמן"; $("#pageBody").innerHTML = '<div class="in">' + planHTML() + "</div>"; }
   else if (PAGE === "learn") { var sc = $("#pageBody").scrollTop; $("#pageTtl").textContent = "מה האפליקציה למדה עליכם"; $("#pageBody").innerHTML = '<div class="in">' + learnHTML() + "</div>"; $("#pageBody").scrollTop = sc; }
 }
@@ -7894,6 +8094,12 @@ function openPredSheet() {
     $$("#sheet [data-pd]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); predValid();
   });
 }
+function predAdd(txt, p, due, dm) {
+  if (!ST.preds) ST.preds = [];
+  var o = { id: Date.now().toString(36) + rnd(10, 99), txt: String(txt).trim().slice(0, 200), p: p, due: due, t: Date.now(), res: null, dm: dm || "other" };
+  ST.preds.push(o); award(10); touchDay(); save();
+  return o;
+}
 function predValid() { var b = $("#sheet [data-psave]"); if (b) b.disabled = !($("#pTxt").value.trim() && PDRAFT.p != null && PDRAFT.due != null && PDRAFT.due >= dayNum()); }
 function predIdeas() {
   var all = DOM_IDEAS[PDRAFT.dm] || [], ideas = sample(all, Math.min(3, all.length));
@@ -7915,8 +8121,7 @@ function predSheetClick(t) {
   if (pd) { PDRAFT.due = dayNum() + (+pd.dataset.pd); $$("#sheet [data-pd]").forEach(function (b) { b.setAttribute("aria-pressed", b === pd ? "true" : "false"); }); $("#pDate").value = ""; haptic("tap"); predValid(); return true; }
   if (t.closest("[data-psave]")) {
     var txt = $("#pTxt").value.trim(); if (!txt || PDRAFT.p == null || PDRAFT.due == null) return true;
-    ST.preds.push({ id: Date.now().toString(36) + rnd(10, 99), txt: txt, p: PDRAFT.p, due: PDRAFT.due, t: Date.now(), res: null, dm: PDRAFT.dm || "other" });
-    award(10); touchDay(); save(); AFTER = renderPage; closeSheet(); return true;
+    predAdd(txt, PDRAFT.p, PDRAFT.due, PDRAFT.dm); AFTER = renderPage; closeSheet(); return true;
   }
   var dc = t.closest("[data-pdelc]");
   if (dc) { ST.preds = ST.preds.filter(function (p) { return p.id !== dc.dataset.pdelc; }); save(); AFTER = renderPage; closeSheet(); return true; }
@@ -7924,6 +8129,9 @@ function predSheetClick(t) {
 }
 function pageClick(e) {
   var pe = e.target.closest("[data-pe]"); if (pe) { peopleClick(pe); return; }
+  var ls = e.target.closest("[data-ls]"); if (ls) { listsClick(ls); return; }
+  var nc = e.target.closest("[data-nc]"); if (nc) { numChunkClick(nc); return; }
+  var nm = e.target.closest("[data-nm]"); if (nm) { numsClick(nm); return; }
   var tp = e.target.closest("[data-tp]"); if (tp) { planClick(tp); return; }
   var a = e.target.closest("[data-pa]"); if (!a) { var go = e.target.closest("[data-a]"); if (go && ACT[go.dataset.a]) ACT[go.dataset.a](go.dataset.v, go); return; }
   var k = a.dataset.pa, id = a.dataset.id, p = (ST.preds || []).filter(function (x) { return x.id === id; })[0];
@@ -7936,6 +8144,49 @@ function pageClick(e) {
     award(15); save(); haptic(ok ? "good" : "bad");
     renderPage(); setTimeout(checkAch, 300);
   }
+}
+
+/* ---------- one prediction from your own week, at the end of the daily session (December 2026) ----------
+   Once or twice a week, short and optional: offered at most every 4 days, and not when a prediction was written in the
+   last 3 days. It goes into the journal like any other, and the daily summary shows it in place of the bridge to life.
+   ST.lifep = { last: the day it was last offered, n: times offered, made: predictions written from it }. */
+var WEEK_IDEAS = [["work", "אסיים את המשימה הכי חשובה שלי עד יום חמישי"], ["work", "הפגישה הקרובה תסתיים בזמן"], ["home", "נאכל ארוחת ערב משפחתית לפחות שלוש פעמים השבוע"],
+  ["home", "המשלוח שהזמנתי יגיע עד סוף השבוע"], ["health", "אלך לישון לפני 23:00 לפחות ארבעה לילות השבוע"], ["health", "אצא להליכה של חצי שעה לפחות שלוש פעמים השבוע"],
+  ["money", "אעמוד בתקציב הקניות השבוע"], ["study", "אסיים את הפרק הבא בקורס עד שבת"], ["fun", "אסיים את הספר שעל השידה עד סוף השבוע"], ["world", "יירד גשם באזור שלי השבוע"]];
+var LP_DAYS = 4, LP_QUIET = 3;
+function lifeP() { if (!ST.lifep || typeof ST.lifep !== "object") ST.lifep = { last: -99, n: 0, made: 0 }; return ST.lifep; }
+function lifePredDue() {
+  var L = lifeP(), t = dayNum(), recent = (ST.preds || []).some(function (p) { return p.t && Date.now() - p.t < LP_QUIET * 86400000; });
+  return t - (typeof L.last === "number" ? L.last : -99) >= LP_DAYS && !recent;
+}
+function lifePredIdeas() { return sample(WEEK_IDEAS, 3).map(function (x) { return '<button type="button" class="idea" data-lpi="' + esc(x[1]) + '" data-dm="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join(""); }
+function lifePredHTML() {
+  return '<div class="insight bridge lifepred" data-lp><b class="bl">' + ic("journal") + "תחזית אחת מהחיים שלכם השבוע</b>" +
+    '<p style="margin:0 0 10px">משהו שתדעו עליו בוודאות תוך שבוע, ואחוז. לא חובה: התחזית נכנסת ליומן התחזיות, וכשמגיע הזמן מכריעים.</p>' +
+    '<label class="sr" for="lpTxt">התחזית</label><textarea id="lpTxt" class="ftext" rows="2" maxlength="200" placeholder="למשל: אסיים את המשימה עד יום חמישי"></textarea>' +
+    '<div class="ideas" data-lpideas><span>רעיונות:</span>' + lifePredIdeas() + "</div>" +
+    '<h4 class="fh">מה הסיכוי שזה יקרה?</h4><div class="pgrid">' + [10, 20, 30, 40, 50, 60, 70, 80, 90, 95].map(function (v) { return '<button type="button" data-lpp="' + v + '"><b class="ltr">' + v + "%</b></button>"; }).join("") + "</div>" +
+    '<h4 class="fh">מתי תדעו?</h4><div class="chips">' + [[3, "בעוד 3 ימים"], [5, "בעוד 5 ימים"], [7, "בעוד שבוע"]].map(function (d) { return '<button class="chip" type="button" data-lpw="' + d[0] + '" aria-pressed="' + (d[0] === 7 ? "true" : "false") + '">' + d[1] + "</button>"; }).join("") + "</div>" +
+    '<div class="btn-row"><button class="btn soft" type="button" data-lpskip>לא הפעם</button><button class="btn" type="button" data-lpsave disabled>לשמור ביומן</button></div></div>';
+}
+function lifePredBind(box) {
+  var D = { p: null, w: 7, dm: "other", idea: "" }, ta = box.querySelector("#lpTxt"), sv = box.querySelector("[data-lpsave]");
+  function valid() { sv.disabled = !(ta.value.trim() && D.p != null); }
+  ta.addEventListener("input", function () { if (ta.value.trim() !== D.idea) D.dm = "other"; valid(); });
+  box.addEventListener("click", function (e) {
+    var t = e.target, x;
+    if ((x = t.closest("[data-lpi]"))) { ta.value = x.dataset.lpi; D.idea = x.dataset.lpi; D.dm = x.dataset.dm || "other"; haptic("tap"); valid(); return; }
+    if ((x = t.closest("[data-lpp]"))) { D.p = +x.dataset.lpp / 100; box.querySelectorAll("[data-lpp]").forEach(function (b) { b.classList.toggle("on", b === x); }); haptic("tap"); valid(); return; }
+    if ((x = t.closest("[data-lpw]"))) { D.w = +x.dataset.lpw; box.querySelectorAll("[data-lpw]").forEach(function (b) { b.setAttribute("aria-pressed", b === x ? "true" : "false"); }); haptic("tap"); return; }
+    if (t.closest("[data-lpskip]")) { box.innerHTML = '<b class="bl">' + ic("journal") + "תחזית מהחיים</b>בסדר. אפשר תמיד לכתוב תחזית ב״יומן התחזיות שלי״, בלשונית כיול."; return; }
+    if (t.closest("[data-lpsave]")) {
+      if (sv.disabled) return;
+      var o = predAdd(ta.value, D.p, dayNum() + D.w, D.dm), L = lifeP(); L.made = (L.made || 0) + 1; save(); haptic("good");
+      box.innerHTML = '<b class="bl">' + ic("check") + "נשמר ביומן התחזיות</b>״" + esc(o.txt) + "״, <bdi>" + Math.round(o.p * 100) + "%</bdi>. ב" + fmtDay(o.due) + ' תתבקשו להכריע.<br><button class="link" type="button" data-lpj>' + ic("journal") + " ליומן התחזיות</button>";
+      return;
+    }
+    if (t.closest("[data-lpj]")) { AFTER = function () { openPage("journal"); }; closeLayer(); }
+  });
 }
 
 /* ---------- single-value slider (0-100%) ---------- */
@@ -8687,6 +8938,420 @@ function pplRecall(st, el, head, p, f, grade) {
   });
 }
 
+/* ============ "הרשימה שלי": a real list on the palace route or on the pegs (December 2026) ============
+   A real list (shopping, errands, points for a talk or a meeting) is placed on the route of the memory palace, or on
+   the pegs 1-10, one item at a time, with an optional picture of your own. The next time the app is opened, open recall
+   checks what is left: try, show, rate yourself, as in recallSeq. There are no notifications: the check waits for the
+   next visit (the app reopened, back after 15 minutes or more away, or 3 hours later). Placing also practises turning
+   abstract things into a picture, and there is a short drill for that alone ("מופשט לתמונה").
+   Why: after training, most people stop using the method of loci, and its benefit stays mostly with those who keep
+   using it (O'Hara et al., 2007; Gross et al., 2014). So the practice here is on lists from life.
+   Placing and checking run as kind "life": the session-length learner (learn.js) does not read them as extra practice.
+   Data: ST.lists = { cur: null | { id, k, m: "palace" | "pegs", it: [{ t, im }], loci: [10 names], t, bs, ok },
+   res: [{ t, m, k, n, g, h, u }], ab: { n, y } }. The items stay only until the check; the results keep numbers only. */
+var LIST_KINDS = [["shop", "קניות"], ["errand", "סידורים"], ["talk", "נקודות לשיחה או להרצאה"], ["other", "אחר"]];
+var LIST_PH = { shop: "חלב\nביצים\nלחם\nבננות\nסבון כלים", errand: "לשלם חשבון חשמל\nלאסוף חבילה מהדואר\nלקבוע תור לרופא שיניים", talk: "להודות לצוות\nלשאול על התקציב\nלהציע עבודה מהבית ביום רביעי", other: "פריט אחד בכל שורה" };
+var LIST_MIN = 3, LIST_MAX = 10, LIST_READY_H = 3, LIST_AWAY_MIN = 15;
+/* BOOT_ID: this opening of the app. RETURN_T: when the app came back after being away for a while */
+var BOOT_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), RETURN_T = 0, HIDDEN_T = 0;
+var LST = { mode: "home", err: "", flash: "" }, LD = {};
+
+function listState() {
+  if (!ST.lists || typeof ST.lists !== "object") ST.lists = { cur: null, res: [], ab: { n: 0, y: 0 } };
+  if (!Array.isArray(ST.lists.res)) ST.lists.res = [];
+  if (!ST.lists.ab || typeof ST.lists.ab !== "object") ST.lists.ab = { n: 0, y: 0 };
+  if (ST.lists.cur && (!Array.isArray(ST.lists.cur.it) || !ST.lists.cur.it.length)) ST.lists.cur = null;
+  return ST.lists;
+}
+function listKindName(k) { for (var i = 0; i < LIST_KINDS.length; i++) if (LIST_KINDS[i][0] === k) return LIST_KINDS[i][1]; return ""; }
+/* one item a line: spaces tidied, at most 60 characters each */
+function listParse(txt) { return String(txt || "").split(/\n+/).map(function (x) { return x.replace(/\s+/g, " ").trim().slice(0, 60); }).filter(function (x) { return x; }); }
+function listCheckItems(items) {
+  if (items.length < LIST_MIN) return "כתבו לפחות " + LIST_MIN + " פריטים, כל פריט בשורה.";
+  if (items.length > LIST_MAX) return "עד " + LIST_MAX + " פריטים: יש 10 תחנות. אפשר לחלק לשתי רשימות.";
+  return null;
+}
+function listMake(items, m, k) {
+  var c = { id: Date.now().toString(36), k: k || "", m: m === "pegs" ? "pegs" : "palace", it: items.map(function (t) { return { t: t, im: "" }; }), t: Date.now(), bs: BOOT_ID, ok: 0 };
+  if (c.m === "palace") c.loci = loci().slice();
+  listState().cur = c;
+  return c;
+}
+/* the check waits for the next visit */
+function listReady(c) { return !!(c && c.ok && (c.bs !== BOOT_ID || Date.now() - c.t >= LIST_READY_H * 3600000 || RETURN_T > c.t)); }
+function listWhere(c, k) { return c.m === "pegs" ? PEGS[k][0] : (c.loci && c.loci[k]) || "תחנה " + (k + 1); }
+function listOnto(c) { return c.m === "pegs" ? "על היתדות" : "על המסלול"; }
+/* "לפני ..." */
+function listAgo(t) {
+  var m = Math.max(1, Math.round((Date.now() - t) / 60000)); if (m < 60) return m === 1 ? "דקה" : m + " דקות";
+  var h = Math.round(m / 60); if (h < 24) return h === 1 ? "שעה" : h === 2 ? "שעתיים" : h + " שעות";
+  var d = Math.round(h / 24); return d === 1 ? "יום" : d === 2 ? "יומיים" : d + " ימים";
+}
+/* the check is done: keep the numbers, let the items go. grades: 0-2 per item; u: used it in life (2 without looking,
+   1 with a look, 0 not yet) or null */
+function listFinish(grades, u) {
+  var L = listState(), c = L.cur; if (!c) return null;
+  var r = { t: Date.now(), m: c.m, k: c.k || "", n: c.it.length, g: sum(grades.map(function (g) { return clamp(+g || 0, 0, 2); })) / 2, h: +((Date.now() - c.t) / 3600000).toFixed(1), u: u == null ? null : u };
+  L.res.push(r); if (L.res.length > 200) L.res = L.res.slice(-200);
+  L.cur = null;
+  return r;
+}
+function listStats() {
+  var R = listState().res, U = R.filter(function (r) { return r.u != null; });
+  return { n: R.length, rate: R.length ? sum(R.map(function (r) { return r.g; })) / sum(R.map(function (r) { return r.n; })) : null, un: U.length, uk: U.filter(function (r) { return r.u >= 1; }).length };
+}
+
+/* ---------- turning something abstract into a picture ---------- */
+var ABS_WAYS = [
+  ["חפץ שקשור אליו", "״לשלם חשבון חשמל״: נורה ענקית שמחזיקה חשבונית"],
+  ["מילה שמסתתרת בתוכו", "״סבלנות״: סבל שסוחב ארגז ענק, לאט ובנחת"],
+  ["מישהו שעושה את זה", "״לשאול את המנהלת על החופשה״: המנהלת במשקפי שמש, עם מזוודה"],
+  ["הגזמה ותנועה", "״להזכיר את המועד האחרון״: שעון חול בגודל של בניין, שהחול שלו נשפך על השולחן"]
+];
+function absWaysHTML() { return '<div class="hintbox abs-ways">' + ABS_WAYS.map(function (w) { return "<b>" + w[0] + ":</b> " + w[1]; }).join("<br>") + "</div>"; }
+/* examples for the drill: [way, picture] */
+var ABS = [
+  { t: "לבקש העלאה במשכורת", e: [["חפץ שקשור אליו", "תלוש משכורת שמטפס במדרגות נעות"], ["הגזמה ותנועה", "מעלית מלאה מטבעות, שעולה עד הגג"]] },
+  { t: "לשאול על התקציב", e: [["חפץ שקשור אליו", "מחשבון ענק שיושב על הארנק"], ["מישהו שעושה את זה", "מנהלת החשבונות סופרת שטרות על השולחן"]] },
+  { t: "סבלנות", e: [["מילה שמסתתרת בתוכו", "סבל שסוחב ארגז ענק, לאט ובנחת"], ["חפץ שקשור אליו", "צב שנשען על שעון חול"]] },
+  { t: "להאריך את הדרכון", e: [["מילה שמסתתרת בתוכו", "דרך ארוכה שמתגלגלת מתוך הדרכון"], ["הגזמה ותנועה", "דרכון שנמתח כמו מסטיק"]] },
+  { t: "גמישות", e: [["מילה שנשמעת דומה", "גומי ענק שמתמתח בין שני קירות"], ["מישהו שעושה את זה", "מתעמלת שמתקפלת לתוך מזוודה"]] },
+  { t: "לשלם חשבון חשמל", e: [["חפץ שקשור אליו", "נורה ענקית שמחזיקה חשבונית"], ["מילה שמסתתרת בתוכו", "חשמלית שנוסעת על החשבון"]] },
+  { t: "להזכיר לצוות את המועד האחרון", e: [["הגזמה ותנועה", "שעון חול בגודל של בניין, שהחול שלו נשפך על שולחן הישיבות"], ["חפץ שקשור אליו", "לוח שנה שתאריך אחד בו בוער"]] },
+  { t: "להודות למתנדבים", e: [["חפץ שקשור אליו", "זר פרחים ענק שאומר ״תודה״ בקול"], ["מישהו שעושה את זה", "כל המתנדבים על במה, ואתם תולים להם מדליות"]] },
+  { t: "לבטל את המינוי לחדר הכושר", e: [["הגזמה ותנועה", "מספריים ענקיים שגוזרים משקולת לשניים"], ["חפץ שקשור אליו", "כרטיס מנוי שנזרק לפח וקופץ ממנו בחזרה"]] },
+  { t: "לקבוע תור לרופא שיניים", e: [["חפץ שקשור אליו", "שן ענקית שמחזיקה יומן ועט"], ["הגזמה ותנועה", "מברשת שיניים שמצלצלת כמו טלפון"]] },
+  { t: "פרטיות", e: [["מילה שמסתתרת בתוכו", "פרט קטן שמתחבא מאחורי וילון"], ["חפץ שקשור אליו", "וילון כבד שנסגר על חלון"]] },
+  { t: "שקיפות", e: [["מילה שנשמעת דומה", "שק שקוף מלא מסמכים, שרואים דרכו הכול"], ["חפץ שקשור אליו", "קיר זכוכית בחדר הישיבות"]] },
+  { t: "שיתוף פעולה", e: [["מישהו שעושה את זה", "שתי ידיים שמושכות יחד חבל עבה"], ["חפץ שקשור אליו", "סירת משוטים עם ארבעה חותרים באותו קצב"]] },
+  { t: "לבדוק את לחץ האוויר בצמיגים", e: [["הגזמה ותנועה", "צמיג שמתנפח כמו בלון ומרחף"], ["חפץ שקשור אליו", "מד לחץ ענק שמחובר לגלגל"]] },
+  { t: "לברך את השכנים על הלידה", e: [["חפץ שקשור אליו", "עגלת תינוק עם צרור בלונים בפתח הדלת שלהם"], ["מישהו שעושה את זה", "חסידה שמביאה עוגה לשכנים"]] },
+  { t: "לבקש הנחה", e: [["הגזמה ותנועה", "תג מחיר שמתכווץ בזמן שמסתכלים עליו"], ["חפץ שקשור אליו", "מספריים שגוזרים את המחיר לחצי"]] },
+  { t: "ביטחון עצמי", e: [["מישהו שעושה את זה", "מישהו עומד על במה, ידיים על המותניים וחיוך רחב"], ["חפץ שקשור אליו", "אריה בעניבה שנכנס לראיון עבודה"]] },
+  { t: "לאשר את הטיול השנתי", e: [["חפץ שקשור אליו", "חותמת ענקית שנוחתת על אוטובוס"], ["הגזמה ותנועה", "אוטובוס עם כנפיים שממריא מחצר בית הספר"]] }
+];
+function startAbs() {
+  var idx = pickFrom("abs", ABS.length, 4);
+  startRun({ title: "מופשט לתמונה", steps: idx.map(function (i, k) { return { type: "absImg", i: i, k: k, of: idx.length }; }), kind: "practice",
+    ctx: { doneT: "התרגול הושלם", ins: "מה שמופשט נשכח, ומה שרואים נשאר. בפעם הבאה שיש לכם רשימה עם דברים כמו ״לשאול״, ״לבקש״ או ״להזכיר״, נסו להפוך כל אחד לתמונה לפני שאתם מניחים אותו." } });
+}
+STEPS.absImg = function (st, el, done) {
+  var A = ABS[st.i], head = kicker("palace", "מופשט לתמונה"), cx = RUN.ctx.ab || (RUN.ctx.ab = { n: 0, y: 0 });
+  el.innerHTML = head + '<div class="dotsrow" style="justify-content:flex-start;margin-bottom:12px">' + Array.apply(null, Array(st.of)).map(function (_, k) { return '<i class="' + (k <= st.k ? "on" : "") + '"></i>'; }).join("") + "</div>" +
+    '<p class="qtext">' + esc(A.t) + '</p><p class="inst">איזו תמונה תזכיר לכם את זה? משהו שרואים, שומעים או מחזיקים. חשבו על תמונה, או כתבו אותה, ורק אז הציגו דוגמאות.</p>' +
+    '<input class="ftext" data-abin maxlength="120" autocomplete="off" placeholder="התמונה שלי (לא חובה)" aria-label="התמונה שלי">' +
+    '<div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + "להציג שתי דוגמאות</button></div></div>";
+  el.querySelector("[data-show]").addEventListener("click", function () {
+    el.querySelector("[data-abin]").readOnly = true;
+    var f = el.querySelector("[data-f]");
+    f.innerHTML = '<div class="fb good recall-ans" style="border-color:var(--rule2)">' + A.e.map(function (x) { return '<p style="margin:0 0 6px"><b>' + esc(x[0]) + ":</b> " + esc(x[1]) + "</p>"; }).join("") +
+      '<p class="s" style="margin:4px 0 0">אין תמונה ״נכונה״: הטובה ביותר היא זו שאתם המצאתם.</p></div><p class="inst" style="margin:14px 0 8px">ולכם הייתה תמונה?</p>' +
+      '<div class="tf"><button type="button" data-g="2">הייתה לי תמונה</button><button type="button" data-g="0">לא עלה לי רעיון</button></div>';
+    f.querySelectorAll("[data-g]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (f.dataset.done) return; f.dataset.done = 1;
+        cx.n++; if (b.dataset.g === "2") cx.y++; haptic("tap");
+        if (st.k < st.of - 1) { done(); return; }
+        var ab = listState().ab; ab.n += cx.n; ab.y += cx.y; touchDay(); save();
+        done({ k: "m", label: "מופשט לתמונה", val: "תמונה ל-" + cx.y + " מתוך " + cx.n });
+      });
+    });
+  });
+};
+
+/* ---------- placing the list, one item at a time ---------- */
+function startListPlace() {
+  var c = listState().cur; if (!c) return;
+  startRun({ title: "הרשימה שלי", steps: [{ type: "listPlace" }], kind: "life",
+    ctx: { doneT: "הרשימה מונחת", ins: "הבדיקה תחכה לכם בכניסה הבאה לאפליקציה. וכשתצטרכו את הרשימה בחיים, בסופר או בשיחה, נסו קודם מהזיכרון, ורק אחר כך הציצו." } });
+}
+STEPS.listPlace = function (st, el, done) {
+  var c = listState().cur, i = 0; if (!c) { done(); return; }
+  var pegs = c.m === "pegs", head = kicker(pegs ? "pegs" : "palace", "הרשימה שלי");
+  function card() {
+    if (!RUN) return;
+    if (i >= c.it.length) { fin(); return; }
+    var it = c.it[i], where = listWhere(c, i);
+    el.innerHTML = head + '<div class="dotsrow" style="margin-bottom:4px">' + c.it.map(function (_, k) { return '<i class="' + (k <= i ? "on" : "") + '"></i>'; }).join("") + "</div>" +
+      '<div class="flash"><div>' + (pegs ? '<div class="w num" style="font-size:52px">' + (i + 1) + '</div><div class="w sm" style="margin-top:2px" data-lw>' + esc(where) + "</div>"
+        : '<small style="margin:0 0 6px">תחנה ' + (i + 1) + '</small><div class="w sm" data-lw>' + esc(where) + "</div>") +
+      '<div class="w" style="margin-top:10px;color:var(--brass2)" data-li>' + esc(it.t) + "</div><small>" +
+      (pegs ? "תמונה אחת של " + esc(where) + " עם ״" + esc(it.t) + "״: חיה, מוגזמת ובתנועה." : "תמונה אחת שבה ״" + esc(it.t) + "״ נמצא ב" + esc(where) + ": גדולה, מוגזמת, עם תנועה, צליל או ריח.") + "</small></div></div>" +
+      '<button class="link" type="button" data-abw>' + ic("think") + " פריט מופשט? כך הופכים אותו לתמונה</button><div data-abwb></div>" +
+      '<label class="flabel" for="lpIm">התמונה שלי (לא חובה)</label><input id="lpIm" class="ftext" maxlength="120" autocomplete="off" placeholder="במילים קצרות, כדי לבדוק אותה אחר כך" value="' + esc(it.im || "") + '">' +
+      contBtn(i < c.it.length - 1 ? "הבא" : "סיימתי להניח");
+    el.querySelector("[data-abw]").addEventListener("click", function (e) { e.currentTarget.remove(); el.querySelector("[data-abwb]").innerHTML = absWaysHTML(); });
+    bindNext(el, function () { it.im = (el.querySelector("#lpIm").value || "").replace(/\s+/g, " ").trim().slice(0, 120); save(); i++; card(); });
+  }
+  function fin() {
+    c.ok = 1; c.t = Date.now(); c.bs = BOOT_ID; award(10); touchDay(); save();
+    el.innerHTML = head + '<div class="flash"><div><div class="w sm">הרשימה מונחת</div><small>' + c.it.length + " פריטים " + listOnto(c) + ".</small></div></div>" +
+      '<p class="qtext sm">עכשיו ' + (pegs ? "עברו על היתדות מ-1 עד " + c.it.length : "לכו במסלול פעם אחת בדמיון, מהתחנה הראשונה עד האחרונה") + ", ואספו את הפריטים בלי להציץ.</p>" +
+      '<p class="inst">הבדיקה תחכה לכם בכניסה הבאה לאפליקציה, בלי התראות. וכשתצטרכו את הרשימה בחיים, נסו קודם מהזיכרון.</p>' + contBtn("סיום");
+    bindNext(el, function () { done({ k: "m", label: "הרשימה שלי", val: c.it.length + " פריטים הונחו " + listOnto(c) }); });
+  }
+  card();
+};
+
+/* ---------- the check, at the next visit ---------- */
+function startListCheck() {
+  var c = listState().cur; if (!c || !c.ok) return;
+  startRun({ title: "מה נשאר מהרשימה", steps: [{ type: "listCheck" }], kind: "life", ctx: { doneT: "הבדיקה הושלמה" } });
+}
+STEPS.listCheck = function (st, el, done) {
+  var c = listState().cur; if (!c || !c.ok) { done(); return; }
+  var pegs = c.m === "pegs", n = c.it.length, ago = listAgo(c.t), head = kicker(pegs ? "pegs" : "palace", "מה נשאר מהרשימה"), qs = null;
+  el.innerHTML = head + '<p class="qtext sm">לפני ' + ago + " הנחתם " + n + " פריטים " + listOnto(c) + (c.k ? " (" + esc(listKindName(c.k)) + ")" : "") + ". בלי להציץ: מה נשאר?</p>" +
+    '<p class="inst">' + (pegs ? "עברו על היתדות בראש" : "לכו במסלול בדמיון") + ", ואחר כך הציגו את התשובות אחת אחת. הדירוג תלוי בכנות שלכם.</p>" + contBtn("להתחיל");
+  bindNext(el, function () {
+    qs = c.it.map(function (it, k) {
+      return { q: pegs ? "מה היה על יתד " + (k + 1) + ", " + esc(PEGS[k][0]) + "?" : "מה הנחתם ב" + esc(listWhere(c, k)) + "? (תחנה " + (k + 1) + ")", a: it.t, n: it.im ? "התמונה שלכם: " + it.im : "" };
+    });
+    recallSeq(el, qs, head, use);
+  });
+  function use(sc) {
+    var u = null;
+    el.innerHTML = head + '<p class="qtext sm">ובחיים: השתמשתם ברשימה מהזיכרון?</p><p class="inst">בסופר, בסידורים או בשיחה. לא חובה לענות.</p><div class="chips">' +
+      [[2, "כן, בלי להציץ"], [1, "כן, עם הצצה"], [0, "עוד לא, או שלא היה צורך"]].map(function (x) { return '<button class="chip" type="button" data-lu="' + x[0] + '" aria-pressed="false">' + x[1] + "</button>"; }).join("") + "</div>" + contBtn("לסיכום");
+    el.querySelectorAll("[data-lu]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var v = +b.dataset.lu; u = u === v ? null : v; haptic("tap");
+        el.querySelectorAll("[data-lu]").forEach(function (x) { x.setAttribute("aria-pressed", +x.dataset.lu === u ? "true" : "false"); });
+      });
+    });
+    bindNext(el, function () { fin(sc, u); });
+  }
+  function fin(sc, u) {
+    var grades = qs.map(function (q) { return q.g == null ? 0 : q.g; }), items = c.it.slice();
+    listFinish(grades, u); award(10); touchDay(); save();
+    var miss = [], part = [];
+    items.forEach(function (it, k) { var w = (pegs ? "יתד " + (k + 1) + ", " : "") + listWhere(c, k); if (grades[k] === 0) miss.push([it.t, w]); else if (grades[k] === 1) part.push([it.t, w]); });
+    var li = function (x) { return "<li><b>" + esc(x[0]) + "</b> (" + esc(x[1]) + ")</li>"; };
+    el.innerHTML = head + resultHTML(scTxt(sc) + "<small style='font-size:22px;color:var(--mute)'> / " + n + "</small>", "מה שנשאר מהרשימה, אחרי " + ago,
+      (miss.length || part.length ? '<div class="ls-tip lst-miss">' + (miss.length ? '<div class="lab">' + ic("x") + "לא נזכרתם</div><ul>" + miss.map(li).join("") + "</ul>" : "") + (part.length ? '<div class="lab">' + ic("think") + "בערך</div><ul>" + part.map(li).join("") + "</ul>" : "") + "</div>" : "") +
+      '<p class="note">' + (miss.length ? "פריט שנשכח הוא בדרך כלל פריט שהתמונה שלו הייתה חלשה, או לא נגעה במקום. בפעם הבאה, תנו לפריט לעשות משהו לתחנה: לשבור, להציף, לצבוע. " : "כל הרשימה נשארה. ") +
+      "הרשימה נמחקה מהטלפון, ונשארו רק המספרים.</p>") + contBtn();
+    bindNext(el, function () { done({ k: "m", label: "מה נשאר מהרשימה", val: scTxt(sc) + " מתוך " + n }); });
+  }
+};
+
+/* ---------- the page ---------- */
+function openLists() { LST.mode = "home"; LST.flash = ""; LST.err = ""; openPage("lists"); }
+function listDraft() { LD = { k: "", m: "palace", txt: "" }; LST.err = ""; }
+function listCollect() { var t = $("#lsTxt"); if (t) LD.txt = t.value; }
+function listsHTML() { return LST.mode === "new" ? listNewHTML() : listHomeHTML(); }
+function listHomeHTML() {
+  var L = listState(), c = L.cur, S = listStats();
+  var h = LST.flash ? '<div class="done-note" style="margin-bottom:14px">' + ic("check") + "<span>" + LST.flash + "</span></div>" : "";
+  if (c && !c.ok) h += '<div class="pred due" data-lstate="open"><p><b>ההנחה לא הסתיימה.</b> ' + c.it.length + " פריטים מחכים " + (c.m === "pegs" ? "ליתדות" : "למסלול") + '.</p><div class="pa"><button class="btn soft" type="button" data-ls="place">להמשיך להניח</button><button class="btn soft" type="button" data-ls="drop">לוותר על הרשימה</button></div></div>';
+  else if (c && listReady(c)) h += '<div class="pred due" data-lstate="ready"><p><b>הרשימה מחכה לבדיקה:</b> ' + c.it.length + " פריטים " + listOnto(c) + ", מלפני " + listAgo(c.t) + '. בלי להציץ: מה נשאר?</p><div class="pa"><button class="btn" type="button" data-ls="check">' + ic("eye") + "לבדוק מה נשאר</button></div></div>";
+  else if (c) h += '<div class="pred" data-lstate="placed"><p><b>הרשימה מונחת</b> (' + c.it.length + " פריטים " + listOnto(c) + '). הבדיקה תחכה לכם בכניסה הבאה לאפליקציה.</p><p class="note" style="margin:0">כשתצטרכו את הרשימה בחיים, נסו קודם מהזיכרון, ורק אחר כך הציצו.</p><button class="link" type="button" data-ls="drop">לוותר על הרשימה</button></div>';
+  h += '<p class="page-p">רשימה אמיתית שלכם: קניות, סידורים, נקודות לשיחה או להרצאה. מניחים אותה על המסלול של ארמון הזיכרון או על היתדות, ובכניסה הבאה לאפליקציה בודקים מה נשאר. כך הטכניקה עוברת מתרגיל לחיים.</p>';
+  h += '<button class="btn wide" type="button" data-ls="new">' + ic("list") + "רשימה חדשה</button>" +
+    '<button class="btn soft wide" type="button" data-ls="abs" style="margin-top:10px">' + ic("palace") + "תרגול: מופשט לתמונה (כ-2 דקות)</button>";
+  h += '<div class="ls-tip" style="margin-top:16px"><div class="lab">' + ic("palace") + "איך זה עובד</div><b>1. כותבים רשימה אמיתית,</b> של היום או של השבוע.<br><b>2. מניחים כל פריט בתחנה,</b> בתמונה חיה ומוגזמת. דבר מופשט הופכים לתמונה.<br><b>3. כשצריך אותה בחיים,</b> מנסים קודם מהזיכרון.<br><b>4. בכניסה הבאה לאפליקציה</b> בודקים מה נשאר.</div>";
+  if (S.n) h += '<h2 class="sec">איך זה הולך</h2><div class="kv"><div><b>' + S.n + "</b><span>רשימות שבדקתם</span></div><div><b>" + pct(S.rate) + "</b><span>מהפריטים נשארו, בממוצע</span></div><div><b>" + (S.un ? S.uk + "/" + S.un : "—") + "</b><span>השתמשתם ברשימה בחיים</span></div></div>";
+  var ab = L.ab; if (ab.n) h += '<p class="note">במופשט לתמונה: הייתה לכם תמונה ל-' + ab.y + " מתוך " + ab.n + " פריטים.</p>";
+  h += '<p class="note" data-lsci>אחרי קורס בשיטת המקומות, רוב האנשים מפסיקים להשתמש בה, והיתרון נשאר בעיקר אצל מי שממשיכים (או׳הרה ועמיתיה, 2007; גרוס ועמיתיו, 2014). לכן מתרגלים כאן על רשימות אמיתיות. הפרטים בשיעור ״ארמון הזיכרון״.</p>';
+  h += '<p class="note">הרשימה נשמרת רק בטלפון, ונמחקת אחרי הבדיקה. נשארים רק המספרים.</p>';
+  return h;
+}
+function listNewHTML() {
+  var pegs = LD.m === "pegs", L = pegs ? PEGS.map(function (p) { return p[0]; }) : loci();
+  var chip = function (a, v, t, on) { return '<button class="chip" type="button" data-ls="' + a + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '">' + t + "</button>"; };
+  var h = '<h2 class="sec" style="margin-top:4px">רשימה חדשה</h2><p class="page-p">רשימה אמיתית, של היום או של השבוע הקרוב. 3 עד 10 פריטים.</p>';
+  h += '<p class="flabel">מה ברשימה? (לא חובה)</p><div class="chips" style="margin:6px 0 4px">' + LIST_KINDS.map(function (k) { return chip("kind", k[0], k[1], LD.k === k[0]); }).join("") + "</div>";
+  h += '<p class="flabel" style="margin-top:14px">איפה להניח?</p><div class="chips" style="margin:6px 0 8px">' + chip("m", "palace", "ארמון: המסלול שלי", !pegs) + chip("m", "pegs", "יתדות: 1 עד 10", pegs) + "</div>";
+  h += '<div class="peg-list">' + L.map(function (p, k) { return "<div><b>" + (k + 1) + "</b>" + esc(p) + "</div>"; }).join("") + "</div>";
+  if (!pegs) h += '<button class="link" type="button" data-ls="route">' + ic("edit") + " להתאים את המסלול לבית שלי</button>";
+  h += '<label class="flabel" for="lsTxt" style="margin-top:14px">הפריטים, כל פריט בשורה</label><textarea id="lsTxt" class="ftext" rows="6" maxlength="800" placeholder="' + esc(LIST_PH[LD.k || "other"]) + '">' + esc(LD.txt || "") + "</textarea>";
+  h += '<p class="note">גם דברים מופשטים מתאימים, כמו ״לשאול על התקציב״: כשמניחים אותם, הופכים אותם לתמונה.</p>';
+  h += (LST.err ? '<p class="note" style="color:var(--coral)" data-lserr>' + LST.err + "</p>" : "") +
+    '<div class="btn-row" style="margin-top:16px"><button class="btn soft" type="button" data-ls="back">ביטול</button><button class="btn" type="button" data-ls="go">' + ic("check") + (pegs ? "לתלות על היתדות" : "להניח על המסלול") + "</button></div>";
+  return h;
+}
+function listsClick(b) {
+  var a = b.dataset.ls, v = b.dataset.v, L = listState();
+  if (LST.mode === "new") listCollect();
+  if (a !== "go") LST.err = "";
+  if (a === "new") {
+    if (L.cur) { openSheet("<h3>להחליף את הרשימה?</h3><p>הרשימה הקודמת (" + L.cur.it.length + " פריטים) עוד לא נבדקה. רשימה חדשה תחליף אותה.</p>" + '<div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn" type="button" data-lsnew>רשימה חדשה</button></div>'); return; }
+    listDraft(); LST.mode = "new"; LST.flash = "";
+  }
+  else if (a === "back") { LST.mode = "home"; }
+  else if (a === "kind") LD.k = LD.k === v ? "" : v;
+  else if (a === "m") LD.m = v;
+  else if (a === "route") { openLociSheet(renderPage); return; }
+  else if (a === "go") {
+    var items = listParse(LD.txt), err = listCheckItems(items);
+    if (err) LST.err = err;
+    else { listMake(items, LD.m, LD.k); save(); LST.mode = "home"; LST.flash = ""; renderPage(); startListPlace(); return; }
+  }
+  else if (a === "place") { startListPlace(); return; }
+  else if (a === "check") { startListCheck(); return; }
+  else if (a === "abs") { startAbs(); return; }
+  else if (a === "drop") { openSheet("<h3>לוותר על הרשימה?</h3><p>הפריטים יימחקו מהטלפון, בלי בדיקה.</p>" + '<div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-lsdrop>לוותר</button></div>'); return; }
+  haptic("tap"); var sc = LST.mode === "new" ? $("#pageBody").scrollTop : 0; renderPage(); $("#pageBody").scrollTop = sc;
+}
+function listSheetClick(t) {
+  if (t.closest("[data-lsdrop]")) { listState().cur = null; save(); LST.mode = "home"; LST.flash = "הרשימה נמחקה."; AFTER = renderPage; closeSheet(); return true; }
+  if (t.closest("[data-lsnew]")) { listState().cur = null; save(); listDraft(); LST.mode = "new"; LST.flash = ""; AFTER = renderPage; closeSheet(); return true; }
+  return false;
+}
+/* back after a while counts as a new visit: the Today screen can offer the check */
+function listsBoot() {
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { HIDDEN_T = Date.now(); return; }
+    if (HIDDEN_T && Date.now() - HIDDEN_T >= LIST_AWAY_MIN * 60000) { RETURN_T = Date.now(); if (!STACK.length && TAB === "today") render(); }
+  });
+}
+
+/* ============ "מספרים בעל פה": numbers I want to know by heart (December 2026) ============
+   Real numbers worth knowing without the phone: a family member's phone, the car's plate, a customer number asked for
+   again and again. You split each number into groups (as in the chunking drill), add a link if you like, and it comes
+   back in the spaced repetition, asked as in life ("הטלפון של אמא: מה המספר?") and typed on the keypad: exactly right
+   counts as remembered, one digit off as "almost", anything else as not yet. Built like "לזכור אנשים" (people.js).
+   A visible note asks not to keep passwords, secret codes or card and bank details here; a label that names one, or a
+   number that passes the card checksum, is refused.
+   Data: ST.nums.list = [{ id, lab, v (digits), g (group sizes), hk, t, lr, h: [[time, grade, days since the previous]] }].
+   Cards: "nm:<id>". */
+var NUM = { mode: "list", id: null, err: "", flash: "" }, NDR = {};
+var NUM_SECRET = /סיסמ|ה?קוד\s+ה?סודי|ה?קוד\s+ה?אישי|אשראי|כרטיס\s+חיוב|חשבון\s+ב?בנק|מספר\s+ה?חשבון|כספומט|cvv|\bpin\b/i;
+function numState() {
+  if (!ST.nums || typeof ST.nums !== "object") ST.nums = { list: [] };
+  if (!Array.isArray(ST.nums.list)) ST.nums.list = [];
+  return ST.nums;
+}
+function numFind(id) { return numState().list.filter(function (n) { return n.id === id; })[0] || null; }
+function numCardId(n) { return "nm:" + n.id; }
+function numDigits(s) { return String(s == null ? "" : s).replace(/[^0-9]/g, ""); }
+/* the checksum of payment card numbers (Luhn) */
+function luhnOK(d) { var s = 0, alt = false; for (var i = d.length - 1; i >= 0; i--) { var x = +d.charAt(i); if (alt) { x *= 2; if (x > 9) x -= 9; } s += x; alt = !alt; } return s % 10 === 0; }
+function numSecret(lab, d) { if (NUM_SECRET.test(String(lab || ""))) return "label"; if (d.length >= 13 && d.length <= 19 && luhnOK(d)) return "card"; return null; }
+/* exactly right: 2. One digit off (one wrong, missing, extra, or two neighbours swapped): 1. Otherwise 0. */
+function numGrade(want, got) {
+  want = numDigits(want); got = numDigits(got);
+  if (want === got) return 2;
+  var a = want, b = got, n = a.length, m = b.length; if (Math.abs(n - m) > 1) return 0;
+  var D = []; for (var i = 0; i <= n; i++) { D[i] = [i]; for (var j = 1; j <= m; j++) D[i][j] = i ? 0 : j; }
+  for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) {
+    var c = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+    D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + c);
+    if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) D[i][j] = Math.min(D[i][j], D[i - 2][j - 2] + 1);
+  }
+  return D[n][m] <= 1 ? 1 : 0;
+}
+function numShow(n) { return ckSplit(n.v, n.g && n.g.length ? n.g : []).join(" "); }
+
+/* ---------- the numbers ---------- */
+function numReviews() { var o = []; numState().list.forEach(function (n) { (n.h || []).forEach(function (x) { o.push(x); }); }); return o; }
+function numRec7() { var R = numReviews().filter(function (x) { return x[2] >= 7; }); return R.length >= 3 ? R.filter(function (x) { return x[1] === 2; }).length / R.length : null; }
+
+/* ---------- saving ---------- */
+function numDraft() { NDR = { lab: "", v: "", hk: "", g: [] }; NUM.err = ""; }
+function numCollect() { $$("#pageBody [data-nf]").forEach(function (el) { NDR[el.dataset.nf] = el.value; }); }
+function numSave() {
+  var lab = String(NDR.lab || "").replace(/\s+/g, " ").trim().slice(0, 40), raw = numDigits(NDR.v), hk = String(NDR.hk || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  if (!lab) return "כתבו של מה המספר, למשל ״הטלפון של אמא״.";
+  if (raw.length < 3) return "המספר קצר מדי: לפחות 3 ספרות.";
+  if (raw.length > 20) return "עד 20 ספרות. מספר ארוך יותר אפשר לשמור בשני חלקים.";
+  var sec = numSecret(lab, raw);
+  if (sec === "label") return "לא לשמור כאן סיסמאות, קודים סודיים, או פרטי כרטיס אשראי וחשבון בנק. מספרים כאלה עדיף לשמור במנהל סיסמאות.";
+  if (sec === "card") return "המספר נראה כמו מספר של כרטיס אשראי, ואותו לא כדאי לשמור כאן. אם זה לא כרטיס, אפשר לשמור את המספר בשני חלקים.";
+  if (numState().list.some(function (x) { return x.v === raw; })) return "המספר הזה כבר ברשימה.";
+  var n = { id: pplId(), lab: lab, v: raw, g: ckGroups(raw.length, NDR.g || []), hk: hk, t: Date.now(), lr: dayNum(), h: [] };
+  numState().list.push(n); srsAdd(numCardId(n));
+  NUM.flash = "נשמר. מחר תופיע שאלה על " + esc(lab) + " בחזרה המרווחת. ועד אז: נסו להיזכר במספר בעוד כמה דקות, בלי להציץ.";
+  award(8); touchDay(); save();
+  return null;
+}
+function numDelete(id) { delete ST.srs["nm:" + id]; numState().list = numState().list.filter(function (n) { return n.id !== id; }); save(); }
+
+/* ---------- the page ---------- */
+var NUM_WARN = '<div class="warnbox" data-nmwarn>' + "<span class=\"wi\">" + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>' +
+  "<span><b>לא לשמור כאן סיסמאות, קודים סודיים, או פרטי כרטיס אשראי וחשבון בנק.</b> הכול נשמר בטלפון ובקובץ הגיבוי, בלי הצפנה. מספרים כאלה עדיף לשמור במנהל סיסמאות.</span></div>";
+function openNums() { NUM.mode = "list"; NUM.flash = ""; NUM.err = ""; openPage("nums"); }
+function numDue(n) { var c = ST.srs[numCardId(n)], t = dayNum(); if (!c) return ""; return c.d <= t ? "היום" : c.d === t + 1 ? "מחר" : fmtDay(c.d); }
+function numListHTML() {
+  var L = numState().list, r7 = numRec7();
+  var h = NUM.flash ? '<div class="done-note" style="margin-bottom:14px">' + ic("check") + "<span>" + NUM.flash + "</span></div>" : "";
+  h += '<p class="page-p">מספרים שכדאי לדעת בלי הטלפון: הטלפון של בן משפחה, מספר הרכב, מספר לקוח שמבקשים ממכם שוב ושוב. מחלקים כל מספר לגושים, והאפליקציה שואלת עליו שוב בימים הבאים, במרווחים הולכים וגדלים.</p>' + NUM_WARN;
+  h += '<button class="btn wide" type="button" data-nm="new" style="margin-top:14px">' + ic("hash") + "מספר חדש</button>";
+  if (L.length) {
+    var t = dayNum();
+    h += '<h2 class="sec">המספרים</h2><div class="rows">' + L.slice().sort(function (a, b) { return b.t - a.t; }).map(function (n) {
+      var c = ST.srs[numCardId(n)], d = c ? c.d : Infinity;
+      return '<button class="row" type="button" data-nm="open" data-v="' + n.id + '"><span class="ic">' + ic("hash") + '</span><span class="tx"><b>' + esc(n.lab) + '</b><span><bdi class="ltr">' + numShow(n) + '</bdi></span></span><span class="meta">' + (d <= t ? "היום" : d === t + 1 ? "מחר" : "") + "</span>" + ic("chev", "chev") + "</button>";
+    }).join("") + "</div>";
+    h += '<h2 class="sec">איך זה הולך</h2><div class="kv"><div><b>' + L.length + "</b><span>מספרים</span></div><div><b>" + (r7 != null ? pct(r7) : "—") + "</b><span>נזכרתם אחרי שבוע ומעלה</span></div></div>";
+  }
+  h += '<div class="ls-tip" style="margin-top:16px"><div class="lab">' + ic("chunk") + "מה עוזר</div><b>גושים:</b> 3 ו-4 ספרות, או לפי המבנה (קידומת, שנה, קומה).<br><b>משמעות לכל גוש:</b> שנה, גיל, מספר של קו או של בית.<br><b>לשלוף, לא לקרוא:</b> לפני שמחייגים, נסו קודם מהזיכרון.</div>";
+  return h;
+}
+function numNewHTML() {
+  var d = numDigits(NDR.v).slice(0, 20), g = NDR.g || [];
+  var h = '<h2 class="sec" style="margin-top:4px">מספר חדש</h2>' + NUM_WARN;
+  h += '<label class="flabel" for="nf_lab" style="margin-top:14px">של מה המספר?</label><input id="nf_lab" class="ftext" data-nf="lab" maxlength="40" autocomplete="off" placeholder="למשל: הטלפון של אמא" value="' + esc(NDR.lab || "") + '">';
+  h += '<label class="flabel" for="nf_v" style="margin-top:14px">המספר</label><input id="nf_v" class="ftext ltr" data-nf="v" inputmode="numeric" maxlength="30" autocomplete="off" placeholder="0521234567" value="' + esc(NDR.v || "") + '">';
+  h += '<p class="flabel" style="margin-top:14px">חלוקה לגושים: כמה ספרות בכל גוש?</p>' + (d ? ckShowHTML(d, g) : '<p class="note" style="margin:0 0 8px">כתבו את המספר, ואז חלקו אותו לגושים בכפתורים.</p>') + ckPadHTML("data-nc");
+  h += '<label class="flabel" for="nf_hk" style="margin-top:14px">מה עוזר לזכור? (לא חובה)</label><textarea id="nf_hk" class="ftext" data-nf="hk" rows="2" maxlength="160" placeholder="למשל: 052, ואז 739 כמו... ו-8164">' + esc(NDR.hk || "") + "</textarea>";
+  h += (NUM.err ? '<p class="note" style="color:var(--coral)" data-nmerr>' + NUM.err + "</p>" : "") +
+    '<div class="btn-row" style="margin-top:16px"><button class="btn soft" type="button" data-nm="back">ביטול</button><button class="btn" type="button" data-nm="save">' + ic("check") + "לשמור</button></div>";
+  return h;
+}
+function numItemHTML() {
+  var n = numFind(NUM.id); if (!n) { NUM.mode = "list"; return numListHTML(); }
+  var hh = (n.h || []).slice(-8).map(function (x) { return '<i class="' + (x[1] === 2 ? "g" : x[1] === 1 ? "y" : "r") + '"></i>'; }).join("");
+  return (NUM.flash ? '<div class="done-note" style="margin-bottom:14px">' + ic("check") + "<span>" + NUM.flash + "</span></div>" : "") +
+    '<h2 class="ppl-name">' + esc(n.lab) + '</h2><div class="pred"><p class="nm-big"><bdi class="ltr">' + numShow(n) + "</bdi></p>" + (n.hk ? '<p class="note" style="margin:4px 0 0">הקשר: ' + esc(n.hk) + "</p>" : "") +
+    '<div class="pm"><span>שליפה הבאה: ' + (numDue(n) || "—") + "</span>" + (hh ? '<span class="chal-marks sm" aria-label="שליפות קודמות">' + hh + "</span>" : "") + "</div></div>" +
+    '<div class="btn-row" style="margin-top:6px"><button class="btn soft" type="button" data-nm="back">לרשימה</button></div>' +
+    '<button class="link" type="button" data-nm="del" style="margin-top:14px;color:var(--coral)">למחוק את המספר</button>';
+}
+function numsHTML() { return NUM.mode === "new" ? numNewHTML() : NUM.mode === "item" ? numItemHTML() : numListHTML(); }
+function numsClick(b) {
+  var a = b.dataset.nm, v = b.dataset.v;
+  if (NUM.mode === "new") numCollect();
+  if (a !== "save") NUM.err = "";
+  if (a === "new") { numDraft(); NUM.mode = "new"; NUM.flash = ""; }
+  else if (a === "back") { NUM.mode = "list"; NUM.flash = ""; }
+  else if (a === "save") { var err = numSave(); if (err) NUM.err = err; else NUM.mode = "list"; }
+  else if (a === "open") { NUM.id = v; NUM.mode = "item"; NUM.flash = ""; }
+  else if (a === "del") { var n = numFind(NUM.id); if (n) openSheet("<h3>למחוק את המספר?</h3><p>" + esc(n.lab) + "</p>" + '<div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-nmdel="' + n.id + '">למחוק</button></div>'); return; }
+  haptic("tap"); var sc = NUM.mode === "new" ? $("#pageBody").scrollTop : 0; renderPage(); $("#pageBody").scrollTop = sc;
+}
+/* the group buttons on the form: each tap makes the next group, undo removes the last */
+function numChunkClick(b) {
+  numCollect(); NUM.err = "";
+  var d = numDigits(NDR.v).slice(0, 20), g = NDR.g || (NDR.g = []), x = b.getAttribute("data-nc");
+  while (g.length && sum(g) > d.length) g.pop();
+  if (x === "u") g.pop(); else if (sum(g) < d.length) g.push(Math.min(+x, d.length - sum(g)));
+  haptic("tap"); var sc = $("#pageBody").scrollTop; renderPage(); $("#pageBody").scrollTop = sc;
+}
+function numSheetClick(t) {
+  var d = t.closest("[data-nmdel]"); if (d) { numDelete(d.dataset.nmdel); NUM.mode = "list"; NUM.flash = ""; AFTER = renderPage; closeSheet(); return true; }
+  return false;
+}
+
+/* ---------- retrieval, inside the spaced repetition ---------- */
+function numRecall(st, el, head, n, grade) {
+  var gs = n.g && n.g.length ? n.g : ckGroups(n.v.length, []);
+  keyEntry(el, head + '<p class="qtext sm">' + esc(n.lab) + ": מה המספר?</p>", "נסו להיזכר ולהקליד, בלי להציץ.", ckBreaks(gs), function (v) {
+    var g = numGrade(n.v, v), today = dayNum(); haptic(g === 2 ? "good" : g ? "tap" : "bad");
+    n.h = n.h || []; n.h.push([Date.now(), g, Math.max(0, today - (n.lr != null ? n.lr : today))]); if (n.h.length > 60) n.h = n.h.slice(-60); n.lr = today; save();
+    var shown = '<bdi class="ltr">' + numShow(n) + "</bdi>";
+    if (g === 2) {
+      el.innerHTML = head + fbHTML(true, "נכון", "המספר: " + shown, n.hk ? "הקשר שלכם: " + esc(n.hk) : "") + contBtn();
+      bindNext(el, function () { grade(2); }); return;
+    }
+    /* a miss is the best moment for a stronger link */
+    el.innerHTML = head + fbHTML(false, g ? "כמעט: ספרה אחת" : "עוד לא", "המספר: " + shown + " · הקלדתם: <bdi class=\"ltr\">" + esc(v) + "</bdi>",
+      (n.hk ? "הקשר הקודם: " + esc(n.hk) + ". " : "") + "זה הרגע הכי טוב לחזק את הקשר: מה המבנה של המספר, ומה כל גוש מזכיר לכם?") +
+      '<label class="flabel" for="nmHk">' + (n.hk ? "קשר חזק יותר (לא חובה)" : "קשר (לא חובה)") + '</label><textarea id="nmHk" class="ftext" rows="2" maxlength="160" placeholder="למשל: 739, כמו מספר הבית של סבתא"></textarea>' + contBtn();
+    bindNext(el, function () { var nv = (el.querySelector("#nmHk").value || "").trim(); if (nv) { n.hk = nv.slice(0, 160); save(); } grade(g); });
+  });
+}
+
 /* ============ "הטיות עליכם": your own decisions, then how much a bias moved them ============
    Content in data_bias.js. Saved in ST.bme:
      open: { "kind:id": { v, d, r } }  the first half of a pair, waiting for the other version (at least BME_GAP days later)
@@ -9157,7 +9822,8 @@ var PR = {
   read: { t: "מה זוכרים ממה שקוראים", d: "טקסט קצר ושימושי, ואחר כך שליפה פתוחה: העיקר, הלמה והפרט שחשוב", ic: "story", sec: "ltm", b: function () { var r = pickFrom("rd", READS.length, 1)[0]; return [{ type: "readText", r: r }, { type: "readQ", r: r }]; } },
   words: { t: "רשימת מילים", d: "9 עד 21 מילים לפי ההצלחה שלכם, עם ניבוי של כמה תזכרו", ic: "words", sec: "ltm", b: function () { return [{ type: "words" }]; } },
   digits: { t: "טווח ספרות", d: "מדידה: כמה ספרות אתם זוכרים, קדימה ובסדר הפוך", ic: "digits", sec: "stm", b: function () { return [{ type: "digits" }]; } },
-  chunk: { t: "מספרים ארוכים בגושים", d: "לזכור יותר ספרות בעזרת קיבוץ", ic: "chunk", sec: "stm", b: function () { return [{ type: "chunk" }]; } },
+  /* chunking: numbers from life with no spaces, split by you (December 2026), in place of a number split in advance */
+  chunk: { t: "מספרים מהחיים, בגושים", d: "טלפון, קוד, חניה או תור: המספר מגיע בלי רווחים, ואתם מחלקים אותו", ic: "chunk", sec: "stm", b: function () { return [{ type: "chunk" }]; } },
   grid: { t: "רצף מיקומים", d: "מדידה: כמה משבצות ברצף אתם זוכרים", ic: "grid", sec: "stm", b: function () { return [{ type: "grid" }]; } },
   palace: { t: "ארמון זיכרון", d: "10 פריטים לאורך מסלול בבית", ic: "palace", sec: "tech", b: function () { return [{ type: "palace" }]; } },
   pegs: { t: "שיטת היתדות", d: "תמונה קבועה לכל מספר מ-1 עד 10", ic: "pegs", sec: "tech", b: function () { return [{ type: "pegs" }]; } },
@@ -9180,7 +9846,7 @@ function startPractice(key) {
 /* the memory drill of the day. Digit span and the location sequence left the rotation (December 2026): they measure short-term
    memory, but practising them does not improve memory in life (Melby-Lervåg, Redick & Hulme, 2016). They stay as measures. */
 var DRILLS = ["words", "read", "pegs", "palace", "chunk"];
-var DRILL_NAMES = { read: "טקסט ושליפה", words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "גושים" };
+var DRILL_NAMES = { read: "טקסט ושליפה", words: "רשימת מילים", digits: "טווח ספרות", story: "סיפור ופרטים", grid: "רצף מיקומים", names: "אנשים ופרטים", pegs: "יתדות", palace: "ארמון זיכרון", chunk: "מספרים בגושים" };
 function todayDrill() { return DRILLS[dayNum() % DRILLS.length]; }
 /* one thinking step for the daily session: "bias" is a decision of your own now, not a naming question */
 function thinkOne(t) { return t === "bias" ? (bmePlan(1)[0] || nThink("bias", 1)[0]) : nThink(t, 1)[0]; }
@@ -9249,8 +9915,11 @@ VIEWS.today = function () {
     (oc != null ? '<div class="big ltr">' + signed(oc) + '</div><div class="lbl">' + (Math.abs(oc) <= 5 ? "נקודות מהכיול המושלם" : oc > 0 ? "נקודות ביטחון יתר" : "נקודות ביטחון חסר") + '</div><span class="verdict ' + vd.c + '">' + vd.t + "</span>"
       : '<div class="big" style="font-size:26px">המד מתכייל</div><div class="lbl">' + (o.n ? "עוד " + (10 - o.n) + " תשובות והמחוג יראה איפה אתם" : "אחרי 10 תשובות המחוג יראה אם יש לכם ביטחון יתר או חסר") + "</div>") +
     "</div>" + figsRow(o) + "</section>";
-  var doneToday = ST.daily[dayNum()], due = srsDue().length, drill = todayDrill();
+  var doneToday = ST.daily[dayNum()], due = srsDue().length, drill = todayDrill(), lc = listState().cur;
   var plan = dailyPlan();
+  /* "הרשימה שלי": a list placed earlier waits for its check at the next visit, with no notifications */
+  if (listReady(lc)) h += '<section class="plate listplate" data-listcard><h3>' + ic(lc.m === "pegs" ? "pegs" : "palace") + "הרשימה שלכם מחכה</h3><p>לפני " + listAgo(lc.t) + " הנחתם " + lc.it.length + " פריטים " + listOnto(lc) + ". בלי להציץ: מה נשאר? דקה או שתיים.</p>" +
+    '<button class="btn wide" type="button" data-a="listcheck">' + ic("eye") + "לבדוק מה נשאר</button></section>";
   var parts = [["range", plan.nr === 1 ? "טווח אחד" : plan.nr + " טווחים"], ["bin", plan.nb === 1 ? "טענה אחת" : plan.nb + " נכון או לא"], [PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
   if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
   if (due) parts.push(["srs", Math.min(due, plan.srs) + " כרטיסי חזרה"]);
@@ -9296,8 +9965,12 @@ VIEWS.mem = function () {
   var h = topBar() + '<h2 class="page-h">זיכרון</h2><p class="page-p">שיפור כללי של קידוד ושליפה, בשיטות שנבדקו במחקר. בלי הבטחות לקסמים: מה שמשתפר הוא האסטרטגיה, והיא עוברת איתכם לכל מקום.</p>';
   h += '<h2 class="sec">לטווח ארוך</h2><div class="rows">' + row("prac", "srs", "srs", PR.srs.t, PR.srs.d, "", due ? '<span class="badge">' + due + "</span>" : ic("chev", "chev")) + row("prac", "read", "story", PR.read.t, PR.read.d, "") + row("prac", "words", "words", PR.words.t, PR.words.d, "") + "</div>";
   h += '<p class="note">' + (ST.pending ? (pairsReady() ? "זוגות המילים מהאימון הקודם מחכים לשליפה באימון היומי." : "זוגות המילים שלכם יחכו לשליפה באימון היומי הבא, אחרי 6 שעות לפחות.") : "בסוף כל אימון יומי תקבלו זוגות מילים לשלוף באימון הבא.") + "</p>";
-  var np = pplState().list.length;
-  h += '<h2 class="sec">טכניקות</h2><div class="rows">' + row("people", "", "names", "לזכור אנשים", "שמות ופרטים של אנשים אמיתיים, ושגרה שתעבור אליכם", np ? plural(np, "אדם אחד", "אנשים") : "") + ["palace", "pegs"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") +
+  /* from life (December 2026): the tools where the content is your own */
+  var np = pplState().list.length, lc = listState().cur, nn = numState().list.length;
+  h += '<h2 class="sec">מהחיים</h2><div class="rows" data-life>' + row("people", "", "names", "לזכור אנשים", "שמות ופרטים של אנשים אמיתיים, ושגרה שתעבור אליכם", np ? plural(np, "אדם אחד", "אנשים") : "") +
+    row("lists", "", "list", "הרשימה שלי", "רשימה אמיתית על המסלול או על היתדות. בכניסה הבאה בודקים מה נשאר", "", listReady(lc) ? '<span class="badge">1</span>' : "") +
+    row("nums", "", "hash", "מספרים בעל פה", "טלפונים ומספרים שכדאי לדעת, בחזרה המרווחת", nn ? plural(nn, "מספר אחד", "מספרים") : "") + "</div>";
+  h += '<h2 class="sec">טכניקות</h2><div class="rows">' + ["palace", "pegs"].map(function (k) { return row("prac", k, PR[k].ic, PR[k].t, PR[k].d, ""); }).join("") +
     row("prac", "chunk", "chunk", PR.chunk.t, PR.chunk.d, c.best ? "שיא " + c.best : "") + "</div>";
   /* measures, not training: digit span and the location sequence */
   h += '<h2 class="sec">מדידה</h2><div class="rows" data-meas>' + row("prac", "digits", "digits", PR.digits.t, PR.digits.d, f.best || b.best ? "שיא " + (f.best || "—") + " / " + (b.best || "—") : "") + row("prac", "grid", "grid", PR.grid.t, PR.grid.d, g.best ? "שיא " + g.best : "") + "</div>" +
@@ -9412,7 +10085,7 @@ VIEWS.prog = function () {
 
   var f = memRec("dsf"), b = memRec("dsb"), g = memRec("grid"), c = memRec("chunk");
   function avgOf(key) { var a = memList(key).slice(-10); return a.length ? pct(sum(a.map(function (x) { return x.g; })) / sum(a.map(function (x) { return x.n || 12; }))) : "—"; }
-  var mw = ST.meta.filter(function (m) { return m.k === "words"; }).slice(-10);
+  var mw = ST.meta.filter(function (m) { return m.k === "words"; }).slice(-10), LSt = listStats();
   function wordsKV(mw) {
     if (!mw.length) return "<div><b>—</b><span>מילים שנזכרתם</span></div>";
     var ns = mw.map(function (m) { return m.n || 12; }), same = ns.every(function (n) { return n === ns[0]; }), avp = trimz(mean(mw.map(function (m) { return m.p; })).toFixed(1));
@@ -9426,7 +10099,8 @@ VIEWS.prog = function () {
     wordsKV(mw) +
     "<div><b>" + avgOf("pairs") + "</b><span>זוגות שנשמרו לאימון הבא</span></div>" +
     "<div><b>" + avgOf("read") + "</b><span>מה שנזכרתם מטקסטים (שליפה פתוחה)</span></div><div><b>" + avgOf("story") + "</b><span>פרטים מסיפורים</span></div><div><b>" + (pplRec7() != null ? pct(pplRec7()) : "—") + "</b><span>שמות ופרטים של אנשים, אחרי שבוע</span></div>" +
-    "<div><b>" + avgOf("palace") + "</b><span>ארמון זיכרון</span></div><div><b>" + avgOf("pegs") + "</b><span>יתדות</span></div></div></div>");
+    "<div><b>" + avgOf("palace") + "</b><span>ארמון זיכרון</span></div><div><b>" + avgOf("pegs") + "</b><span>יתדות</span></div>" +
+    "<div><b>" + (LSt.n ? pct(LSt.rate) : "—") + "</b><span>מה שנשאר מרשימות אמיתיות" + (LSt.n ? " (" + LSt.n + ")" : "") + "</span></div><div><b>" + (numRec7() != null ? pct(numRec7()) : "—") + "</b><span>מספרים בעל פה, אחרי שבוע</span></div></div></div>");
 
   var TS = trapStats();
   function trapCard() {
@@ -9523,7 +10197,7 @@ function openLesson(id) {
     else if (t === "tip") h += '<div class="ls-tip"><div class="lab">' + ic("think") + "בפועל</div>" + b[1] + "</div>";
     else if (t === "fig") h += '<figure class="ls-fig">' + FIGS[b[1]]() + "</figure>";
     else if (t === "key") h += '<div class="ls-key"><h4>בקצרה</h4><ul>' + b[1].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>";
-    else if (t === "go") h += '<button class="btn soft wide" type="button" data-go="' + b[1] + '" style="margin:0 0 14px">' + ic(PR[b[1]] ? PR[b[1]].ic : b[1] === "journal" ? "journal" : b[1] === "plan" ? "time" : b[1] === "people" ? "names" : "play") + esc(b[2]) + "</button>";
+    else if (t === "go") h += '<button class="btn soft wide" type="button" data-go="' + b[1] + '" style="margin:0 0 14px">' + ic(PR[b[1]] ? PR[b[1]].ic : b[1] === "journal" ? "journal" : b[1] === "plan" ? "time" : b[1] === "people" ? "names" : b[1] === "lists" ? "list" : b[1] === "nums" ? "hash" : "play") + esc(b[2]) + "</button>";
     else if (t === "q") {
       var ord = shuffle(b[2].map(function (_, k) { return k; }));
       h += '<div class="ls-q" data-q="' + i + '"><div class="lab">בדקו את עצמכם</div><div class="qq">' + esc(b[1]) + '</div><div class="opts">' +
@@ -9552,7 +10226,7 @@ function lessonClick(e) {
     bx.querySelector("[data-qf]").innerHTML = fbHTML(ok, ok ? "נכון" : "לא בדיוק", "", esc(q[5]));
     return;
   }
-  var go = t.closest("[data-go]"); if (go) { var k = go.dataset.go; AFTER = function () { if (k === "people") openPeople(); else if (k === "journal" || k === "plan") openPage(k); else startPractice(k); }; history.back(); return; }
+  var go = t.closest("[data-go]"); if (go) { var k = go.dataset.go; AFTER = function () { if (k === "people") openPeople(); else if (k === "lists") openLists(); else if (k === "nums") openNums(); else if (k === "journal" || k === "plan") openPage(k); else startPractice(k); }; history.back(); return; }
   if (t.closest("[data-ldone]")) { lessonDone(); touchDay(); save(); history.back(); return; }
   var ln = t.closest("[data-lnext]"); if (ln) { lessonDone(); save(); openLesson(ln.dataset.lnext); }
 }
@@ -9620,6 +10294,8 @@ function sheetClick(e) {
   if (t.closest("[data-unflag]")) { ST.flags = { r: [], b: [] }; save(); AFTER = openSettings; closeSheet(); return; }
   if (predSheetClick(t)) return;
   if (pplSheetClick(t)) return;
+  if (listSheetClick(t)) return;
+  if (numSheetClick(t)) return;
   if (t.closest("[data-sx]")) { closeSheet(); return; }
   if (t.closest("[data-exit]")) { AFTER = function () { FORCE = true; history.back(); }; closeSheet(); return; }
   if (t.closest("[data-hap]")) { ST.set.haptic = ST.set.haptic ? 0 : 1; save(); t.closest("[data-hap]").setAttribute("aria-checked", !!ST.set.haptic); haptic("good"); return; }
@@ -9655,21 +10331,23 @@ function doImport() {
 function askReset() { openSheet('<h3>לאפס את כל הנתונים?</h3><p>כל התשובות, השיאים, כרטיסי החזרה וההתקדמות בשיעורים יימחקו מהמכשיר. אי אפשר לבטל את זה. כדאי לייצא גיבוי קודם.</p><div class="btn-row"><button class="btn soft" type="button" data-sx>ביטול</button><button class="btn dangerbtn" type="button" data-rconf>למחוק הכול</button></div>'); }
 
 /* ============ layers, history, events, boot ============ */
-var APP_VERSION = "2026.12.10c";
+var APP_VERSION = "2026.12.10d";
 var COPYRIGHT_OWNER = "דניאל שפר", COPYRIGHT_YEAR = "2026";
 var COPYRIGHT_HE = "כל הזכויות שמורות. הקוד, השאלות, ההסברים, השיעורים, הטקסטים והעיצוב של Mind Gauge מוגנים בזכויות יוצרים. " +
   "אין להעתיק, לשנות, להפיץ, לפרסם או למכור אותם, כולם או חלקם, בשום צורה, בלי אישור מראש ובכתב. הגופן Rubik מופץ ברישיון SIL Open Font License 1.1.";
 var STACK = [], FORCE = false, AFTER = null;
 function openLayer(name) {
   $("#" + name).classList.add("open"); STACK.push(name);
+  /* the newest layer on top: a run started from a page (״הרשימה שלי״) opens above it */
+  if (name !== "scrim") $("#" + name).style.zIndex = 40 + STACK.length;
   try { history.pushState({ l: name }, ""); } catch (e) { }
   document.body.style.overflow = "hidden";
   var f = $("#" + name).querySelector("[data-close],button"); if (f && name !== "scrim") setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { } }, 50);
 }
 function hideLayer(name) {
   var i = STACK.lastIndexOf(name); if (i >= 0) STACK.splice(i, 1);
-  $("#" + name).classList.remove("open");
-  if (name === "play") { exitRun(); render(); }
+  $("#" + name).classList.remove("open"); $("#" + name).style.zIndex = "";
+  if (name === "play") { exitRun(); render(); if (PAGE && $("#page").classList.contains("open")) renderPage(); }
   else if (name === "reader" || name === "page") { render(); }
   if (!STACK.length) document.body.style.overflow = "";
 }
@@ -9738,6 +10416,9 @@ var ACT = {
   bench: function () { startBench(); },
   chal: function () { startChal(); },
   people: function () { openPeople(); },
+  lists: function () { openLists(); },
+  nums: function () { openNums(); },
+  listcheck: function () { startListCheck(); },
   chalshare: function () { chalShare(); }
 };
 
@@ -9773,6 +10454,7 @@ function boot() {
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", function () { history.back(); }); });
   watchMath($("#playBody")); watchMath($("#readBody")); watchMath($("#pageBody"));
   if (ST.chal && ST.chal.cur) chalFinalize();
+  listsBoot();
   render();
   save(); storeBoot(); bootNotes();
   if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () { }); });

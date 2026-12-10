@@ -136,7 +136,7 @@ function learnLenInfo() {
   if (daily.length < 3) info.why = "עוד מעט נתונים: צריך לפחות 3 אימונים יומיים.";
   else {
     var quit = daily.filter(function (r) { return !r.f && r.i / r.n < .7; }).length, fin = daily.filter(function (r) { return r.f; });
-    var more = fin.filter(function (r) { return runs.some(function (x) { return x.t > (r.e || r.t) && x.t - (r.e || r.t) < 30 * 60000 && x.k !== "srs" && x.k !== "bench"; }); }).length;
+    var more = fin.filter(function (r) { return runs.some(function (x) { return x.t > (r.e || r.t) && x.t - (r.e || r.t) < 30 * 60000 && x.k !== "srs" && x.k !== "bench" && x.k !== "life"; }); }).length;
     if (quit >= 2) { info.auto = "short"; info.why = "ב-" + quit + " מתוך " + daily.length + " האימונים היומיים האחרונים עצרתם לפני הסוף."; }
     else if (fin.length >= 3 && more >= 2) { info.auto = "long"; info.why = "אחרי " + more + " מהאימונים היומיים האחרונים המשכתם מיד לתרגול נוסף."; }
     else info.why = "את רוב האימונים היומיים האחרונים סיימתם עד הסוף.";

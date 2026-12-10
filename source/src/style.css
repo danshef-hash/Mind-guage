@@ -673,4 +673,32 @@ details.grp .gh{display:block;font-size:14px;color:var(--mute);margin-top:3px;li
 /* remembering people */
 .gr3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .gr3 .btn{padding:0 6px;font-size:15px;min-height:52px}
-.ftext+.flabel{margin-top:14px}
+.ftext+.flabel{margin-top:14px}/* ---------- numbers from life, chunked by you; my list; numbers by heart; one prediction from life (December 2026) ---------- */
+.ck-ctx{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:600;margin:2px 0 12px;color:var(--text)}
+.ck-ctx svg{width:20px;height:20px;color:var(--brass);flex:none}
+.ck-num{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:6px 12px;min-height:64px;padding:12px 10px;margin:0 0 12px;border-radius:16px;
+  background:var(--panel);border:1px solid var(--rule2);font-size:31px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;direction:ltr}
+.ck-g{color:var(--brass2);border-bottom:3px solid var(--brass);padding:0 2px 2px;border-radius:2px}
+.ck-rest{color:var(--text);opacity:.88}
+.ck-sz{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;direction:ltr;margin-bottom:6px}
+.ck-sz button{min-height:54px;border-radius:14px;background:var(--panel);border:1px solid var(--rule2);font-size:22px;font-weight:700}
+.ck-sz button:active{background:var(--panel2)}
+.ck-sz button.fn{color:var(--mute);display:grid;place-items:center}
+.ck-sz button.fn svg{width:22px;height:22px}
+.ck-struct{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;direction:ltr;margin:0 0 6px}
+.ck-part{display:flex;flex-direction:column;align-items:center;min-width:48px;padding:8px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--rule2)}
+.ck-part b{font-size:22px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.ck-part small{font-size:12.5px;color:var(--mute);direction:rtl}
+.warnbox{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:12px 14px;margin-top:4px;font-size:14.5px;line-height:1.55;
+  background:rgba(255,138,126,.08);border:1px solid rgba(255,138,126,.45);color:var(--text)}
+.warnbox .wi{flex:none;color:var(--coral);padding-top:1px}
+.warnbox svg{width:20px;height:20px}
+.listplate h3{display:flex;align-items:center;gap:8px}
+.listplate h3 svg{width:22px;height:22px;color:var(--brass)}
+.lst-miss{margin-top:12px}
+.lst-miss ul{margin:4px 0 8px;padding-inline-start:20px}
+.lst-miss li{margin:2px 0}
+.abs-ways{line-height:1.7}
+.nm-big{font-size:28px!important;font-weight:800!important;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.lifepred .ftext{margin-top:2px}
+.lifepred .pgrid{grid-template-columns:repeat(5,1fr)}

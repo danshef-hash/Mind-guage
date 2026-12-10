@@ -73,6 +73,7 @@ var KEY = "mg1", ST, LS_CAP = 5000;
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
   return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] }, bme: { open: {}, res: [], seen: {}, nm: {} },
+    lists: { cur: null, res: [], ab: { n: 0, y: 0 } }, nums: { list: [] }, lifep: { last: -99, n: 0, made: 0 },
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
     set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
@@ -358,6 +359,7 @@ function srsValid(id) {
   if (p[0] === "r") return !!RANGE[+p[1]];
   if (p[0] === "b") return !!BIN[+p[1]];
   if (p[0] === "pp") return !!pplFact(p[1], p[2]);
+  if (p[0] === "nm") return !!numFind(p[1]);
   if (p[0] === "l") { var L = lessonById(p[1]); return !!(L && L.b[+p[2]] && L.b[+p[2]][0] === "q"); }
   return false;
 }
@@ -471,6 +473,9 @@ var IC = {
   story: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v14H6.5A1.5 1.5 0 0 0 5 18.5z"/><path d="M5 18.5A1.5 1.5 0 0 0 6.5 20H19"/><path d="M9 7.5h6M9 11h4"/>',
   pegs: '<path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/>',
   palace: '<path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  list: '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.5 6.5l1.4 1.4 2.3-2.7M3.5 12l1.4 1.4 2.3-2.7M3.5 17.5l1.4 1.4 2.3-2.7"/>',
+  undo: '<path d="M9 14.5L4.5 10 9 5.5"/><path d="M4.5 10H15a4.5 4.5 0 0 1 0 9h-3"/>',
+  hash: '<path d="M10 3.5L8 20.5M16.5 3.5l-2 17M4.5 8.5h16M3.5 15.5h16"/>',
   chunk: '<rect x="2.5" y="8" width="5.6" height="8" rx="1.6"/><rect x="9.2" y="8" width="5.6" height="8" rx="1.6"/><rect x="15.9" y="8" width="5.6" height="8" rx="1.6"/>',
   srs: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/>',
   prob: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/>',

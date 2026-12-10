@@ -502,6 +502,143 @@ async def prog_checks(b, URL):
     await ctx.close()
 
 
+async def life_checks(b, URL):
+    """Stage D, bridges to life: the list on the route, the abstract-to-picture drill, numbers from life chunked by you,
+    numbers by heart in the spaced repetition, and the lessons that point to them."""
+    ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    pg = await ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    async def mg(): return json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+    async def tap(sel, ms=250): await pg.locator(sel).first.click(); await pg.wait_for_timeout(ms)
+    async def to_mem():
+        await pg.goto(URL); await pg.wait_for_timeout(600)
+        await pg.click('[data-tab="mem"]'); await pg.wait_for_timeout(300)
+    await pg.goto(URL); await pg.wait_for_timeout(700)
+    await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", seed()); await pg.reload(); await pg.wait_for_timeout(700)
+
+    # the memory tab: a group "מהחיים" with the three tools where the content is your own
+    await to_mem()
+    life = [await x.get_attribute("data-a") for x in await pg.locator("#view [data-life] .row").all()]
+    check("memory tab: 'מהחיים' holds people, my list and numbers by heart; chunking stays with the techniques", life == ["people", "lists", "nums"] and await pg.locator('#view [data-a="prac"][data-v="chunk"]').count() == 1, str(life))
+
+    # my list: written, placed on the route item by item, with a picture of your own and help for abstract items
+    await tap('[data-a="lists"]', 500)
+    check("my list: opens with how it works and both buttons", (await pg.locator("#pageTtl").inner_text()) == "הרשימה שלי" and await pg.locator('#pageBody [data-ls="new"]').count() == 1 and await pg.locator('#pageBody [data-ls="abs"]').count() == 1 and await pg.locator("#pageBody [data-lsci]").count() == 1)
+    await tap('#pageBody [data-ls="new"]'); await tap('#pageBody [data-ls="kind"][data-v="errand"]')
+    await pg.fill("#lsTxt", "חלב\nביצים"); await tap('#pageBody [data-ls="go"]', 400)
+    check("my list: fewer than 3 items says what is missing and places nothing", "לפחות 3" in await pg.locator("#pageBody [data-lserr]").inner_text() and not (await mg()).get("lists", {}).get("cur") and await pg.locator('#pageBody [data-ls="kind"][data-v="errand"][aria-pressed="true"]').count() == 1)
+    await pg.fill("#lsTxt", "חלב\nלשאול על התקציב\nלחם\nלאסוף חבילה"); await tap('#pageBody [data-ls="go"]', 700)
+    first = (await pg.locator("#playBody [data-lw]").inner_text(), await pg.locator("#playBody [data-li]").inner_text())
+    check("my list: placing opens above the page, the first item at the first station of the route", await pg.locator("#play.open").count() == 1 and first == ("דלת הכניסה", "חלב"), str(first))
+    await tap("#playBody [data-abw]", 200)
+    check("my list: help for abstract items: four ways to make a picture", await pg.locator("#playBody .abs-ways").count() == 1 and (await pg.locator("#playBody .abs-ways b").count()) == 4)
+    await pg.fill("#lpIm", "צונאמי של חלב בדלת")
+    for _ in range(4): await tap("#playBody [data-next]", 300)
+    st = await mg(); C = st["lists"]["cur"] or {}
+    check("my list: placed, with the route as it was and the picture of the first item", C.get("ok") == 1 and C.get("m") == "palace" and C.get("k") == "errand" and [x["t"] for x in C.get("it", [])] == ["חלב", "לשאול על התקציב", "לחם", "לאסוף חבילה"] and C["it"][0]["im"] == "צונאמי של חלב בדלת" and len(C.get("loci", [])) == 10, str(C)[:200])
+    await tap("#playBody [data-next]", 500)
+    check("my list: the summary says the list is placed and the check waits for the next visit", (await pg.locator("#playBody .sum-hero h2").inner_text()) == "הרשימה מונחת" and "בכניסה הבאה" in await pg.locator("#playBody .insight").inner_text())
+    await tap("#playBody [data-end]", 500)
+    check("my list: back on the page, in the same visit, the check waits", await pg.locator('#pageBody [data-lstate="placed"]').count() == 1)
+    await pg.reload(); await pg.wait_for_timeout(800)
+    check("my list: at the next opening of the app, the Today screen offers the check", await pg.locator("#view [data-listcard]").count() == 1 and "4 פריטים" in await pg.locator("#view [data-listcard]").inner_text())
+    await tap('#view [data-a="listcheck"]', 600)
+    check("my list: the check asks without showing the list", "בלי להציץ" in await pg.locator("#playBody").inner_text() and "חלב" not in await pg.locator("#playBody").inner_text())
+    await tap("#playBody [data-next]", 300)
+    q0 = await pg.locator("#playBody .qtext").inner_text(); shown = ""
+    for i, g in enumerate(["0", "2", "1", "2"]):
+        await tap("#playBody [data-show]", 200)
+        if i == 0: shown = await pg.locator("#playBody .recall-ans").inner_text()
+        await tap(f'#playBody [data-g="{g}"]', 250)
+    check("my list: each station asked in order, the answer and your picture shown only after trying", "דלת הכניסה" in q0 and "חלב" not in q0 and "חלב" in shown and "צונאמי של חלב בדלת" in shown, q0 + " | " + shown)
+    await tap('#playBody [data-lu="2"]', 150); await tap("#playBody [data-next]", 400)
+    res = await pg.locator("#playBody").inner_text()
+    check("my list: the result shows what was recalled, and which items were missed and where", "2.5" in res and "חלב" in res and "דלת הכניסה" in res and "לחם" in res, res[:120])
+    await tap("#playBody [data-next]", 400)
+    st = await mg(); R = (st["lists"].get("res") or [{}])[-1]; raw = await pg.evaluate("localStorage.getItem('mg1')")
+    check("my list: after the check the list is gone and only the numbers stay, with use in life", st["lists"]["cur"] is None and R.get("n") == 4 and R.get("g") == 2.5 and R.get("u") == 2 and R.get("k") == "errand" and "לשאול על התקציב" not in raw and "צונאמי" not in raw, str(R))
+    # on the pegs, left halfway: the page offers to continue or to drop the list
+    await to_mem(); await tap('[data-a="lists"]', 500)
+    check("my list: the page shows the numbers so far", "רשימות שבדקתם" in await pg.locator("#pageBody .kv").inner_text())
+    await tap('#pageBody [data-ls="new"]'); await tap('#pageBody [data-ls="m"][data-v="pegs"]')
+    await pg.fill("#lsTxt", "להודות לצוות\nלהציע עבודה מהבית\nלשאול על התקציב"); await tap('#pageBody [data-ls="go"]', 700)
+    check("my list: on the pegs, the first item hangs on peg 1", (await pg.locator("#playBody [data-lw]").inner_text()) == "נר" and "להודות לצוות" in await pg.locator("#playBody [data-li]").inner_text())
+    await tap("#play [data-close]", 600)
+    check("my list: left halfway, the page offers to continue placing or to drop the list", await pg.locator('#pageBody [data-lstate="open"]').count() == 1 and await pg.locator('#pageBody [data-ls="place"]').count() == 1)
+    await tap('#pageBody [data-ls="drop"]', 400); await tap("[data-lsdrop]", 500)
+    check("my list: dropping the list removes it", (await mg())["lists"]["cur"] is None and await pg.locator("#pageBody [data-lstate]").count() == 0)
+    # abstract to picture: four abstract items, your picture first, then two examples
+    await tap('#pageBody [data-ls="abs"]', 600)
+    q = await pg.locator("#playBody .qtext").inner_text()
+    await pg.fill("#playBody [data-abin]", "תמונה שלי"); await tap("#playBody [data-show]", 250)
+    check("abstract to picture: the examples, with the way of each, come only after trying", await pg.locator("#playBody .recall-ans p b").count() == 2 and q)
+    check("practice run completes: abstract to picture", await drive(pg))
+    check("abstract to picture: four items counted", (await mg())["lists"]["ab"]["n"] == 4)
+
+    # numbers from life, chunked by you
+    await to_mem(); await tap('#view [data-a="prac"][data-v="chunk"]', 600)
+    check("chunking: the first time explains that you split the number yourself", "את החלוקה לגושים עושים אתם" in await pg.locator("#playBody").inner_text())
+    await tap("#playBody [data-next]", 300)
+    num = (await pg.locator("#playBody [data-ckn]").inner_text()).strip(); ctxt = await pg.locator("#playBody .ck-ctx").inner_text()
+    check("chunking: a number from life (its use is named), shown with no spaces and no groups", re.fullmatch(r"\d{5,18}", num) is not None and len(ctxt) > 6 and await pg.locator("#playBody .ck-g").count() == 0, num + " | " + ctxt)
+    await tap('#playBody [data-cs="3"]', 120); await tap('#playBody [data-cs="2"]', 120); await tap('#playBody [data-cs="4"]', 120); await tap('#playBody [data-cs="u"]', 120)
+    gs = await pg.locator("#playBody .ck-g").all_inner_texts()
+    check("chunking: each tap makes the next group, and undo removes the last", gs == [num[:3], num[3:5]], str(gs))
+    await tap("#playBody [data-next]", 9200)
+    check("chunking: after a short break, the number is typed on the keypad", await pg.locator("#playBody .keypad").count() == 1)
+    for d in num: await pg.click(f'#playBody [data-d="{d}"]')
+    await tap("#playBody [data-ok]", 300)
+    fb = await pg.locator("#playBody .fb").inner_text()
+    check("chunking: the answer shows the number in your groups, and the structure it really has", "נכון" in fb and (num[:3] + " " + num[3:5]) in fb and await pg.locator("#playBody .ck-part").count() >= 2 and await pg.locator("#playBody .ck-part small").count() >= 2, fb[:80])
+    check("practice run completes: chunking, numbers from life", await drive(pg))
+    st = await mg(); CH = st["mem"]["chunk"]; H = CH["h"][-1]
+    check("chunking: the round is saved with the level, marked as from life, with the longest number recalled", H.get("f") == 1 and H.get("of") == 4 and H.get("n", 0) >= 1 and H.get("v", 0) >= 5 and CH.get("lv") in (1, 2, 3) and CH.get("best", 0) >= 5, str(H))
+
+    # numbers by heart: a visible warning, refused secrets, groups, and the keypad in the spaced repetition
+    await to_mem(); await tap('[data-a="nums"]', 500)
+    warn = await pg.locator("#pageBody [data-nmwarn]").inner_text()
+    check("numbers: the page shows the warning about passwords and cards", "סיסמאות" in warn and "כרטיס אשראי" in warn)
+    await tap('#pageBody [data-nm="new"]')
+    check("numbers: the form shows the warning too", await pg.locator("#pageBody [data-nmwarn]").count() == 1)
+    await pg.fill("#nf_lab", "הקוד הסודי של הכספת"); await pg.fill("#nf_v", "482915"); await tap('#pageBody [data-nm="save"]', 300)
+    e1 = await pg.locator("#pageBody [data-nmerr]").inner_text()
+    await pg.fill("#nf_lab", "משהו"); await pg.fill("#nf_v", "4111 1111 1111 1111"); await tap('#pageBody [data-nm="save"]', 300)
+    e2 = await pg.locator("#pageBody [data-nmerr]").inner_text()
+    check("numbers: a secret code or a card number is refused, and nothing is saved", "סיסמאות" in e1 and "כרטיס אשראי" in e2 and not (await mg())["nums"]["list"], e1[:40] + " | " + e2[:40])
+    await pg.fill("#nf_lab", "הטלפון של אמא"); await pg.fill("#nf_v", "052-739-8164")
+    for x in ("3", "3"): await tap(f'#pageBody [data-nc="{x}"]', 150)
+    check("numbers: the groups show as you make them, and what you typed stays", (await pg.locator("#pageBody .ck-g").all_inner_texts()) == ["052", "739"] and await pg.input_value("#nf_lab") == "הטלפון של אמא" and await pg.locator("#pageBody [data-nmerr]").count() == 0)
+    await pg.fill("#nf_hk", "052 כמו כולם"); await tap('#pageBody [data-nm="save"]', 400)
+    st = await mg(); N = (st["nums"]["list"] or [{}])[0]
+    check("numbers: saved as digits with your groups, and one card in the spaced repetition", N.get("v") == "0527398164" and N.get("g") == [3, 3, 4] and f"nm:{N.get('id')}" in st["srs"] and await pg.locator('#pageBody [data-nm="open"]', has_text="052 739 8164").count() == 1, str(N))
+    await pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('mg1')); for (const k of Object.keys(s.srs)) { if (k.startsWith('nm:')) s.srs[k].d = 1; else delete s.srs[k]; } localStorage.setItem('mg1', JSON.stringify(s)); }""")
+    await to_mem(); await tap('#view [data-a="prac"][data-v="srs"]', 600)
+    check("numbers: the card opens as 'מספרים בעל פה', asked from the label", "מספרים בעל פה" in await pg.locator("#playBody").inner_text() and (await pg.locator("#playBody .qtext").inner_text()) == "הטלפון של אמא: מה המספר?" and "8164" not in await pg.locator("#playBody").inner_text())
+    for d in "0527398146": await pg.click(f'#playBody [data-d="{d}"]')
+    await tap("#playBody [data-ok]", 300)
+    fb = await pg.locator("#playBody .fb").inner_text()
+    check("numbers: one pair swapped counts as almost, shows the number in groups, and offers a stronger link", "כמעט" in fb and "052 739 8164" in fb and await pg.locator("#nmHk").count() == 1, fb[:80])
+    await pg.fill("#nmHk", "8164: שמונה, ואז השורש של 64"); await tap("#playBody [data-next]", 500)
+    st = await mg(); N = st["nums"]["list"][0]
+    check("numbers: the retrieval is recorded, the new link kept, and the card moved on", len(N["h"]) == 1 and N["h"][0][1] == 1 and N["hk"] == "8164: שמונה, ואז השורש של 64" and st["srs"][f"nm:{N['id']}"]["d"] > 1 and await pg.locator("#playBody .sum-hero").count() == 1)
+    await to_mem(); await tap('[data-a="nums"]', 500); await tap('#pageBody [data-nm="open"]', 300)
+    check("numbers: the number's page shows its history", await pg.locator("#pageBody .chal-marks i.y").count() == 1)
+    await tap('#pageBody [data-nm="del"]', 400); await tap("[data-nmdel]", 500)
+    st = await mg()
+    check("numbers: deleting a number removes it and its card", not st["nums"]["list"] and not any(k.startswith("nm:") for k in st["srs"]))
+
+    # lessons: m6 goes to the new chunking, m7 to the list
+    await to_mem(); await tap('#view [data-a="lesson"][data-v="m6"]', 500)
+    gb = pg.locator('#readBody [data-go="chunk"]')
+    check("lesson m6: the button names numbers from life", await gb.count() == 1 and "מהחיים" in await gb.inner_text())
+    await to_mem(); await tap('#view [data-a="lesson"][data-v="m7"]', 500)
+    check("lesson m7: the long-term finding is there, with its sources", "112" in await pg.locator("#readBody").inner_text() and "2014" in await pg.locator("#readBody").inner_text())
+    await tap('#readBody [data-go="lists"]', 700)
+    check("lesson m7: the button opens my list", (await pg.locator("#pageTtl").inner_text()) == "הרשימה שלי")
+    check("from life: no page errors", not errs, "; ".join(errs[:3]))
+    await ctx.close()
+
+
 async def main():
     port = socket.socket(); port.bind(("127.0.0.1", 0)); PORT = port.getsockname()[1]; port.close()
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -814,6 +951,19 @@ async def main():
                 PR0 = ((await mg())["mem"].get("pairs") or [{}])[-1]
                 check("yesterday's pairs: the open recall result is saved and marked", PR0.get("r") == 1 and PR0.get("n") == 6, str(PR0))
                 check("daily training: no perception or time-sense question", D0 and not [e for e in D0 if e.get("s") in ("per", "time")], str([e.get("s") for e in D0]))
+                # once or twice a week, the daily summary offers one prediction from life, in place of the bridge
+                lp = pg.locator("#playBody [data-lp]")
+                check("daily summary: one prediction from life, in place of the bridge, short and optional", await lp.count() == 1 and await pg.locator("#playBody .insight.bridge").count() == 1 and await pg.locator("#playBody [data-lpskip]").count() == 1)
+                if await lp.count():
+                    sv = pg.locator("#playBody [data-lpsave]")
+                    d0 = await sv.is_disabled()
+                    idea = pg.locator("#playBody [data-lpi]").first; itxt = await idea.get_attribute("data-lpi"); idm = await idea.get_attribute("data-dm")
+                    await idea.click(); await pg.locator('#playBody [data-lpp="70"]').click(); await pg.wait_for_timeout(150)
+                    await sv.click(); await pg.wait_for_timeout(300)
+                    S1 = await mg(); P1 = (S1.get("preds") or [{}])[-1]; today = await pg.evaluate("Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000)")
+                    check("daily summary: the prediction goes into the journal, due in a week, with its domain", d0 and P1.get("txt") == itxt and P1.get("p") == .7 and P1.get("due") == today + 7 and P1.get("dm") == idm and P1.get("res") is None and S1.get("lifep", {}).get("last") == today and S1["lifep"].get("made") == 1, str(P1))
+                    await pg.locator("#playBody [data-lpj]").click(); await pg.wait_for_timeout(700)
+                    check("daily summary: from the saved prediction to the journal, where it waits", (await pg.locator("#pageTtl").inner_text()) == "התחזיות שלי" and await pg.locator("#pageBody .pred", has_text=itxt).count() == 1)
 
             # offline: the service worker serves the app with no network
             await pg.goto(URL)
@@ -839,6 +989,7 @@ async def main():
             await storage_checks(b, URL)
             await bench_checks(b, URL)
             await prog_checks(b, URL)
+            await life_checks(b, URL)
             await b.close()
     finally:
         srv.terminate()

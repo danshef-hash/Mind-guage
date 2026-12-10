@@ -699,10 +699,11 @@ STEPS.fermi = function (st, el, done) {
 /* ============ spaced review ============ */
 STEPS.srs = function (st, el, done) {
   var id = st.id, p = id.split(":"), kind = p[0];
-  var lab = kind === "l" ? "מתוך השיעור ״" + esc(lessonById(p[1]).t) + "״" : kind === "pp" ? "לזכור אנשים" : "עובדה שהפתיעה אתכם בתרגול הכיול";
+  var lab = kind === "l" ? "מתוך השיעור ״" + esc(lessonById(p[1]).t) + "״" : kind === "pp" ? "לזכור אנשים" : kind === "nm" ? "מספרים בעל פה" : "עובדה שהפתיעה אתכם בתרגול הכיול";
   var head = kicker("srs", "חזרה מרווחת") + '<p class="inst" style="margin-top:-4px">' + lab + "</p>";
   function grade(g, extra) { srsGrade(id, g); done({ k: "srs", ok: g === 2, g: g }); }
   if (kind === "pp") { pplRecall(st, el, head, pplFind(p[1]), pplFact(p[1], p[2]), grade); return; }
+  if (kind === "nm") { numRecall(st, el, head, numFind(p[1]), grade); return; }
   if (kind === "r") {
     var it = RANGE[+p[1]];
     el.innerHTML = head + '<p class="qtext sm">' + esc(it[1]) + '</p><p class="inst">נסו להיזכר בתשובה, ורק אז הציגו אותה.</p><div data-f><div class="btn-row"><button class="btn wide soft" type="button" data-show>' + ic("eye") + "להציג תשובה</button></div></div>";
@@ -782,16 +783,20 @@ function finishRun() {
   else if (!calList.length && M.length) ins = pick(MEM_TIPS);
   else if (!calList.length && T.length) ins = pick(THINK_TIPS);
   else ins = insights(1)[0];
+  if (RUN.ctx && RUN.ctx.ins) ins = RUN.ctx.ins;
+  /* once or twice a week, the daily summary offers one prediction from life in place of the bridge */
+  var lp = RUN.kind === "daily" && lifePredDue();
   var sk = streak();
-  el.innerHTML = '<div class="sum-hero">' + ic("trophy") + "<h2>" + (RUN.kind === "daily" ? "האימון היומי הושלם" : RUN.kind === "quick" ? "האימון המהיר הושלם" : "הסבב הושלם") + "</h2><p>" + (sk > 1 ? "רצף של " + sk + " ימים ברציפות" : "כל תשובה מוסיפה לגרף הכיול שלכם") + "</p></div>" +
+  el.innerHTML = '<div class="sum-hero">' + ic("trophy") + "<h2>" + (RUN.kind === "daily" ? "האימון היומי הושלם" : RUN.kind === "quick" ? "האימון המהיר הושלם" : (RUN.ctx && RUN.ctx.doneT) || "הסבב הושלם") + "</h2><p>" + (sk > 1 ? "רצף של " + sk + " ימים ברציפות" : "כל תשובה מוסיפה לגרף הכיול שלכם") + "</p></div>" +
     (lines.length ? '<div class="lines">' + lines.map(function (l) { return "<div><span>" + l[0] + "</span><b>" + l[1] + "</b></div>"; }).join("") + "</div>" : "") +
     '<div class="insight">' + ins + "</div>" +
-    (RUN.kind === "daily" ? '<div class="insight bridge"><b class="bl">' + ic("bridge") + "גשר לחיים</b>" + BRIDGE[dayNum() % BRIDGE.length] + "</div>" : "") +
+    (RUN.kind === "daily" ? (lp ? lifePredHTML() : '<div class="insight bridge"><b class="bl">' + ic("bridge") + "גשר לחיים</b>" + BRIDGE[dayNum() % BRIDGE.length] + "</div>") : "") +
     '<div class="btn-row">' + (RUN.again ? '<button class="btn soft" type="button" data-again>עוד סבב</button>' : "") + '<button class="btn" type="button" data-end>סיום</button></div>';
   $("#playCnt").textContent = "";
   var again = RUN.again;
   el.querySelector("[data-end]").addEventListener("click", function () { closeLayer("play", true); });
   if (again) el.querySelector("[data-again]").addEventListener("click", function () { var o = again(); RUN = null; startRunInPlace(o); });
+  if (lp) { var LP = lifeP(); LP.last = dayNum(); LP.n = (LP.n || 0) + 1; save(); lifePredBind(el.querySelector("[data-lp]")); }
   var li = levelInfo();
   el.querySelector(".sum-hero").insertAdjacentHTML("afterend", '<div class="sumlv"><span>רמה ' + li.L + ": " + li.t + '</span><span class="bar"><i style="width:' + li.pct + '%"></i></span><span class="ltr">' + li.into + " / " + li.need + " XP</span></div>");
   setTimeout(checkAch, 400);
