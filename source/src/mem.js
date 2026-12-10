@@ -31,7 +31,7 @@ function mcqSeq(el, qs, head, onDone) {
         var box = el.querySelector("[data-o]"); if (box.classList.contains("locked")) return; box.classList.add("locked");
         var c = +b.dataset.oi, ok = c === q.a; if (ok) score++; haptic(ok ? "good" : "bad");
         box.querySelectorAll("[data-oi]").forEach(function (x) { var oi = +x.dataset.oi; if (oi === q.a) x.classList.add("right"); else if (oi === c) x.classList.add("wrong"); });
-        later(function () { i++; show(); }, ok ? 650 : 1500);
+        later(function () { i++; show(); }, paced(ok ? 650 : 1500));
       });
     });
   }
@@ -92,13 +92,13 @@ function spanDrill(el, o, done) {
       haptic(ok ? "good" : "bad");
       el.innerHTML = head + '<div class="flash"><div>' + '<div class="w sm" style="color:' + (ok ? "var(--teal)" : "var(--coral)") + '">' + (ok ? "נכון" : "לא בדיוק") + "</div>" +
         (ok ? "<small>עוברים ל-" + len + " " + o.unit + "</small>" : '<small>הרצף היה <bdi class="ltr">' + seq.split("").join(" ") + "</bdi>" + (fails < 2 ? "<br>עוד ניסיון באותו אורך" : "") + "</small>") + "</div></div>";
-      later(function () { if (fails >= 2 || len > o.max || trials > 24) end(); else trial(); }, ok ? 1100 : 2200);
+      later(function () { if (fails >= 2 || len > o.max || trials > 24) end(); else trial(); }, paced(ok ? 1100 : 2200));
     });
   }
   function end() {
     var span = best;
-    rec.last = span || o.min; rec.best = Math.max(rec.best || 0, span); pushCap(rec.h, { v: span, t: Date.now() }); touchDay(); save();
-    el.innerHTML = head + resultHTML(span || "—", o.label, '<div class="cmp"><div><b>' + (rec.best || "—") + '</b><span>השיא שלכם</span></div><div><b>' + o.norm + '</b><span>טווח נפוץ אצל מבוגרים</span></div></div><p class="note">' + o.note + "</p>") + contBtn();
+    rec.last = span || o.min; rec.best = Math.max(rec.best || 0, span); pushCap(rec.h, paceF() === 1 ? { v: span, t: Date.now() } : { v: span, pc: paceF(), t: Date.now() }); touchDay(); save();
+    el.innerHTML = head + resultHTML(span || "—", o.label, '<div class="cmp"><div><b>' + (rec.best || "—") + '</b><span>השיא שלכם</span></div><div><b>' + o.norm + '</b><span>טווח נפוץ אצל מבוגרים</span></div></div><p class="note">' + o.note + "</p>" + paceNote()) + contBtn();
     bindNext(el, function () { done({ k: "m", label: o.label, val: span ? span + " " + o.unit : "—" }); });
   }
   trial();
@@ -120,7 +120,7 @@ STEPS.digits = function (st, el, done) {
     var back = mode === "b";
     spanDrill(el, {
       key: back ? "dsb" : "dsf", title: back ? "טווח ספרות, בסדר הפוך" : "טווח ספרות", icon: "digits", start: back ? 3 : 4, min: back ? 2 : 3, max: back ? 12 : 16, unit: "ספרות",
-      gen: genDigits, show: function (seq, head, cb) { flashSeq(el, head, seq.split(""), 850, 220, cb); },
+      gen: genDigits, show: function (seq, head, cb) { flashSeq(el, head, seq.split(""), paced(850), paced(220), cb); },
       ask: back ? "הקלידו את הספרות <b>בסדר הפוך</b>: מהאחרונה לראשונה." : "הקלידו את הספרות בסדר שבו הופיעו.",
       check: function (seq, v) { return v === (back ? seq.split("").reverse().join("") : seq); },
       label: back ? "ספרות בסדר הפוך" : "ספרות קדימה", norm: back ? "4–6" : "6–8",
@@ -146,7 +146,7 @@ STEPS.chunkFixed = function (st, el, done) {
       return s;
     },
     show: function (seq, head, cb) {
-      var txt = seq.split("").map(function (c, i) { return (groups.indexOf(i) >= 0 ? " " : "") + c; }).join(""), ms = Math.round(seq.length * 750);
+      var txt = seq.split("").map(function (c, i) { return (groups.indexOf(i) >= 0 ? " " : "") + c; }).join(""), ms = Math.round(seq.length * 750 * paceF());
       el.innerHTML = head + '<p class="inst">המספר יוצג ' + (ms / 1000).toFixed(1).replace(".0", "") + ' שניות. חפשו משמעות בכל גוש.</p><div class="flash"><div class="w num" style="font-size:' + (seq.length > 14 ? 30 : seq.length > 10 ? 38 : 46) + 'px;letter-spacing:2px;word-spacing:14px">' + txt + '</div></div><div class="countdown"><i></i></div>';
       var bar = el.querySelector(".countdown i"); bar.style.transition = "width " + ms + "ms linear"; requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.width = "0%"; }); });
       later(cb, ms);
@@ -227,7 +227,7 @@ function ckShowHTML(num, sizes) {
 }
 /* the buttons: a group of 1 to 5 digits, and undo. attr names the data attribute, so a page and a drill can each use it */
 function ckPadHTML(attr) {
-  return '<div class="ck-sz">' + [1, 2, 3, 4, 5].map(function (n) { return "<button type=\"button\" " + attr + '="' + n + '" aria-label="גוש של ' + (n === 1 ? "ספרה אחת" : n + " ספרות") + '">' + n + "</button>"; }).join("") +
+  return '<div class="ck-sz">' + [1, 2, 3, 4, 5].map(function (n) { return "<button type=\"button\" " + attr + '="' + n + '" aria-label="גוש של ' + n + (n === 1 ? " ספרה" : " ספרות") + '">' + n + "</button>"; }).join("") +
     "<button type=\"button\" " + attr + '="u" class="fn" aria-label="לבטל את הגוש האחרון">' + ic("undo") + "</button></div>";
 }
 function ckStructHTML(parts) {
@@ -319,7 +319,7 @@ STEPS.grid = function (st, el, done) {
     function flash() {
       if (i >= seq.length) { later(input, 300); return; }
       var b = B[seq[i]]; b.classList.add("lit");
-      later(function () { b.classList.remove("lit"); i++; later(flash, 230); }, 600);
+      later(function () { b.classList.remove("lit"); i++; later(flash, paced(230)); }, paced(600));
     }
     function input() {
       el.querySelector(".g4").classList.remove("wait"); el.querySelector(".inst").textContent = "עכשיו אתם: הקישו לפי הסדר.";
@@ -337,14 +337,14 @@ STEPS.grid = function (st, el, done) {
         if (ok) { best = Math.max(best, len); fails = 0; len++; } else fails++;
         haptic(ok ? "good" : "bad");
         el.querySelector(".inst").innerHTML = ok ? '<b style="color:var(--teal)">נכון.</b> הרצף הבא ארוך יותר.' : '<b style="color:var(--coral)">לא בדיוק.</b>' + (fails < 2 ? " עוד ניסיון באותו אורך." : "");
-        later(function () { if (fails >= 2 || len > 12 || trials > 24) end(); else trial(); }, ok ? 900 : 1700);
+        later(function () { if (fails >= 2 || len > 12 || trials > 24) end(); else trial(); }, paced(ok ? 900 : 1700));
       }
     }
     later(flash, 700);
   }
   function end() {
-    rec.last = best || 2; rec.best = Math.max(rec.best || 0, best); pushCap(rec.h, { v: best, t: Date.now() }); touchDay(); save();
-    el.innerHTML = head + resultHTML(best || "—", "מיקומים ברצף", '<div class="cmp"><div><b>' + (rec.best || "—") + '</b><span>השיא שלכם</span></div><div><b>5–7</b><span>טווח נפוץ אצל מבוגרים</span></div></div><p class="note">זה החלק ה״חזותי־מרחבי״ של זיכרון העבודה. טיפ: נסו לראות את הרצף כצורה או כמסלול, ולא כנקודות נפרדות.</p>') + contBtn();
+    rec.last = best || 2; rec.best = Math.max(rec.best || 0, best); pushCap(rec.h, paceF() === 1 ? { v: best, t: Date.now() } : { v: best, pc: paceF(), t: Date.now() }); touchDay(); save();
+    el.innerHTML = head + resultHTML(best || "—", "מיקומים ברצף", '<div class="cmp"><div><b>' + (rec.best || "—") + '</b><span>השיא שלכם</span></div><div><b>5–7</b><span>טווח נפוץ אצל מבוגרים</span></div></div><p class="note">זה החלק ה״חזותי־מרחבי״ של זיכרון העבודה. טיפ: נסו לראות את הרצף כצורה או כמסלול, ולא כנקודות נפרדות.</p>' + paceNote()) + contBtn();
     bindNext(el, function () { done({ k: "m", label: "רצף מיקומים", val: best ? best + " משבצות" : "—" }); });
   }
   trial();
@@ -368,16 +368,20 @@ STEPS.words = function (st, el, done) {
   el.innerHTML = head + '<p class="qtext sm">' + N + ' מילים יופיעו אחת אחרי השנייה. אחר כך תנסו להיזכר בהן.</p>' +
     (N !== 12 ? '<p class="inst">אורך הרשימה מתעדכן לפי התוצאות האחרונות שלכם: כשאתם זוכרים כמעט הכול היא מתארכת, וכשקשה היא מתקצרת.</p>' : "") +
     '<p class="inst">טיפ: חברו את המילים לסיפור, או הניחו אותן לאורך מסלול בבית.</p>' +
-    '<div class="conf"><h4>לפני שמתחילים: כמה מילים תזכרו?</h4><div class="cg" style="grid-template-columns:repeat(' + (N > 12 ? 8 : 7) + ',1fr)">' + opts.map(function (n) { return '<button type="button" data-n="' + n + '" style="min-height:50px"><b>' + n + "</b></button>"; }).join("") + "</div></div>";
+    '<div class="conf"><h3>לפני שמתחילים: כמה מילים תזכרו?</h3><div class="cg" style="grid-template-columns:repeat(' + (N > 12 ? 8 : 7) + ',1fr)">' + opts.map(function (n) { return '<button type="button" data-n="' + n + '" style="min-height:50px"><b>' + n + "</b></button>"; }).join("") + "</div></div>";
   el.querySelectorAll("[data-n]").forEach(function (b) { b.addEventListener("click", function () { pred = +b.dataset.n; haptic("tap"); study(); }); });
   function study() {
     var i = 0;
     el.innerHTML = head + '<div class="flash"><div class="w" data-w></div></div><div class="dotsrow">' + words.map(function () { return "<i></i>"; }).join("") + "</div>";
     var W = el.querySelector("[data-w]"), dots = el.querySelectorAll(".dotsrow i");
+    if (paceFree()) {
+      el.insertAdjacentHTML("beforeend", '<div class="btn-row"><button class="btn wide" type="button" data-next>המילה הבאה</button></div>');
+      el.querySelector("[data-next]").addEventListener("click", function () { if (i < words.length) { i++; step(); } });
+    }
     function step() {
       if (i >= words.length) { later(function () { distractor(el, 15, recall); }, 300); return; }
       W.textContent = words[i]; W.style.animation = "none"; void W.offsetWidth; W.style.animation = ""; dots[i].classList.add("on");
-      later(function () { i++; step(); }, 2300);
+      if (!paceFree()) later(function () { i++; step(); }, paced(2300));
     }
     later(step, 500);
   }
@@ -393,7 +397,7 @@ STEPS.words = function (st, el, done) {
     bindNext(el, function () { fin(Object.keys(got).length); });
   }
   function fin(g) {
-    pushCap(ST.meta, { k: "words", p: pred, g: g, n: N, t: Date.now() }, 200); pushCap(memList("words"), { g: g, p: pred, n: N, t: Date.now() }); touchDay(); save();
+    pushCap(ST.meta, { k: "words", p: pred, g: g, n: N, t: Date.now() }, 200); pushCap(memList("words"), paceF() === 1 ? { g: g, p: pred, n: N, t: Date.now() } : { g: g, p: pred, n: N, pc: paceF(), t: Date.now() }); touchDay(); save();
     var nx = wordsLen();
     var d = pred - g;
     el.innerHTML = head + resultHTML(g + "<small style='font-size:22px;color:var(--mute)'> / " + N + "</small>", "מילים שנזכרתם בהן", '<div class="cmp"><div><b>' + pred + '</b><span>ניבאתם</span></div><div><b>' + g + "</b><span>בפועל</span></div></div>" +
@@ -476,7 +480,7 @@ STEPS.pegs = function (st, el, done) {
     if (i >= items.length) { distractor(el, 15, quiz); return; }
     var pg = PEGS[i];
     el.innerHTML = head + '<div class="dotsrow" style="margin-bottom:4px">' + items.map(function (_, k) { return '<i class="' + (k <= i ? "on" : "") + '"></i>'; }).join("") + '</div><div class="flash"><div><div class="w num" style="font-size:56px">' + (i + 1) + '</div><div class="w" style="margin-top:4px">' + esc(items[i]) + '</div><small>היתד: ' + esc(pg[0]) + ". דמיינו " + esc(pg[0]) + " ו" + esc(items[i]) + " בתמונה אחת, חיה ומוגזמת.</small></div></div>" + contBtn(i < 9 ? "הבא" : "סיימתי");
-    var t = later(function () { i++; card(); }, 7000);
+    var t = paceFree() ? null : later(function () { i++; card(); }, paced(7000));
     bindNext(el, function () { clearTimeout(t); i++; card(); });
   }
   function quiz() {
@@ -506,7 +510,7 @@ STEPS.palace = function (st, el, done) {
     var L = loci();
     if (i >= items.length) { distractor(el, 15, quiz); return; }
     el.innerHTML = head + '<div class="dotsrow" style="margin-bottom:4px">' + items.map(function (_, k) { return '<i class="' + (k <= i ? "on" : "") + '"></i>'; }).join("") + '</div><div class="flash"><div><small style="margin:0 0 6px">תחנה ' + (i + 1) + "</small><div class=\"w sm\">" + esc(L[i]) + '</div><div class="w" style="margin-top:10px;color:var(--brass2)">' + esc(items[i]) + "</div><small>מה קורה ל" + esc(items[i]) + " ב" + esc(L[i]) + "? תנו לזה תנועה, צליל או ריח.</small></div></div>" + contBtn(i < 9 ? "הבא" : "סיימתי");
-    var t = later(function () { i++; card(); }, 8000);
+    var t = paceFree() ? null : later(function () { i++; card(); }, paced(8000));
     bindNext(el, function () { clearTimeout(t); i++; card(); });
   }
   function quiz() {

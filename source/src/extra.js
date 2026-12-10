@@ -8,6 +8,7 @@ function renderPage() {
   else if (PAGE === "people") { $("#pageTtl").textContent = "לזכור אנשים"; $("#pageBody").innerHTML = '<div class="in">' + peopleHTML() + "</div>"; }
   else if (PAGE === "lists") { $("#pageTtl").textContent = "הרשימה שלי"; $("#pageBody").innerHTML = '<div class="in">' + listsHTML() + "</div>"; }
   else if (PAGE === "nums") { $("#pageTtl").textContent = "מספרים בעל פה"; $("#pageBody").innerHTML = '<div class="in">' + numsHTML() + "</div>"; }
+  else if (PAGE === "whatsnew") { $("#pageTtl").textContent = "מה חדש"; $("#pageBody").innerHTML = '<div class="in">' + wnHTML() + "</div>"; }
   else if (PAGE === "plan") { $("#pageTtl").textContent = "הערכות זמן"; $("#pageBody").innerHTML = '<div class="in">' + planHTML() + "</div>"; }
   else if (PAGE === "learn") { var sc = $("#pageBody").scrollTop; $("#pageTtl").textContent = "מה האפליקציה למדה עליכם"; $("#pageBody").innerHTML = '<div class="in">' + learnHTML() + "</div>"; $("#pageBody").scrollTop = sc; }
 }
@@ -111,6 +112,7 @@ function predSheetClick(t) {
   return false;
 }
 function pageClick(e) {
+  if (e.target.closest("[data-wnback]")) { history.back(); return; }
   var pe = e.target.closest("[data-pe]"); if (pe) { peopleClick(pe); return; }
   var ls = e.target.closest("[data-ls]"); if (ls) { listsClick(ls); return; }
   var nc = e.target.closest("[data-nc]"); if (nc) { numChunkClick(nc); return; }

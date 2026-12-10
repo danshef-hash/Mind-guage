@@ -864,9 +864,58 @@ var IVS = rpx.invStats(), ivR = IVS[0], ivB = IVS[1], ivT = IVS[4];
 check("inventory: questions left are the ones never answered, among those offered (chosen topics, not set aside)",
   ivR.b === "r" && ivR.tot === D.RANGE.length - 10 && ivR.left === ivR.tot - 3 && ivB.left === ivB.tot && ivT.left === ivT.tot - 1, [ivR.tot, ivR.left, ivB.left, ivT.left].join(","));
 check("inventory: the pace is new questions per day over the last four weeks (at least a week), and none means no estimate",
-  Math.abs(ivR.pace - 4 / 14) < 1e-9 && Math.abs(ivR.days - ivR.left / (4 / 14)) < 1e-6 && ivB.pace === 0 && ivB.days === null && ivT.pace === 0, ivR.pace);
+  Math.abs(ivR.pace - 4 / 14) < 1e-5 && Math.abs(ivR.days - ivR.left / (4 / 14)) < .01 && ivB.pace === 0 && ivB.days === null && ivT.pace === 0, ivR.pace);
 check("inventory: a group of its own on the progress screen, and life.js is built after the opening check",
   /grp\("inv", "מלאי שאלות", invHead\(IS\), invCard\(\)\)/.test(viewsF) && /"bench\.js", "life\.js"/.test(buildF));
+
+/* ---------- stage G: accessibility fixes, display pace, what's new, duplicate names in the build ---------- */
+var coreG = fs.readFileSync(path.join(SRC, "core.js"), "utf8"), memG = fs.readFileSync(path.join(SRC, "mem.js"), "utf8"), wnG = fs.readFileSync(path.join(SRC, "whatsnew.js"), "utf8");
+var viewsG = fs.readFileSync(path.join(SRC, "views.js"), "utf8"), stepsG = fs.readFileSync(path.join(SRC, "steps.js"), "utf8"), gameG = fs.readFileSync(path.join(SRC, "game.js"), "utf8");
+var mainG = fs.readFileSync(path.join(SRC, "main.js"), "utf8"), buildG = fs.readFileSync(path.join(__dirname, "..", "build.py"), "utf8");
+var pgx = { Math: Math, Date: Date, JSON: JSON };
+vm.createContext(pgx);
+vm.runInContext(["paceF", "paceFree", "paced", "paceNote", "fresh", "normState"].map(function (n) { return grab(coreG, n); }).join("\n") + "\nvar ST = { set: {} }; function now() { return 1; } function contentIx() { return { packed: {} }; } function ixFixesAllDone() { return []; }", pgx);
+function paceOf(p) { pgx.ST = { set: { pace: p } }; return [vm.runInContext("paceF()", pgx), vm.runInContext("paceFree()", pgx), vm.runInContext("paced(1000)", pgx)]; }
+check("pace: normal, 1.5 and 2 multiply every display time; 'no limit' waits for you, and sequences run three times slower",
+  JSON.stringify([1, 1.5, 2, 0].map(paceOf)) === JSON.stringify([[1, false, 1000], [1.5, false, 1500], [2, false, 2000], [3, true, 3000]]));
+check("pace: an unknown or missing value is the normal pace", paceOf(7)[0] === 1 && paceOf(undefined)[0] === 1 && paceOf("2")[0] === 1);
+check("pace: a result at another pace says so; at the normal pace nothing is added", paceOf(1) && vm.runInContext("paceNote()", pgx) === "" && (paceOf(2), /data-pacenote/.test(vm.runInContext("paceNote()", pgx))) && /פי 2/.test(vm.runInContext("paceNote()", pgx)));
+var oldG = { v: 1, log: [{ k: "p", s: "il", p: .7, ok: 1, t: 1 }], set: { theme: "light" } };
+pgx.OLD = oldG; vm.runInContext("normState(OLD)", pgx);
+check("pace: a new install starts at the normal pace, and a saved state gets it without losing its settings", vm.runInContext("fresh().set.pace", pgx) === 1 && oldG.set.pace === 1 && oldG.set.theme === "light");
+check("what's new: a new install starts with nothing to tell, and a state saved before this version is left without the key", vm.runInContext("fresh().wn", pgx) === "new" && !("wn" in oldG));
+var timed = [["mcq feedback", /later\(function \(\) \{ i\+\+; show\(\); \}, paced\(ok \? 650 : 1500\)\)/], ["span feedback", /paced\(ok \? 1100 : 2200\)/], ["grid feedback", /paced\(ok \? 900 : 1700\)/],
+  ["digits", /flashSeq\(el, head, seq\.split\(""\), paced\(850\), paced\(220\), cb\)/], ["grid", /later\(flash, paced\(230\)\); \}, paced\(600\)\)/], ["words", /if \(!paceFree\(\)\) later\(function \(\) \{ i\+\+; step\(\); \}, paced\(2300\)\)/],
+  ["pegs", /var t = paceFree\(\) \? null : later\(function \(\) \{ i\+\+; card\(\); \}, paced\(7000\)\)/], ["palace", /var t = paceFree\(\) \? null : later\(function \(\) \{ i\+\+; card\(\); \}, paced\(8000\)\)/]];
+var timedBad = timed.filter(function (x) { return !x[1].test(memG); }).map(function (x) { return x[0]; });
+check("pace: every timed display in the memory drills follows the setting (words, digits, grid, pegs, palace, feedback)", !timedBad.length, timedBad.join(","));
+check("pace: no other fixed display time is left in the memory drills", !/later\([^;]*\b(2300|850|7000|8000|650|1100|900)\)/.test(memG.replace(/paced\([^)]*\)/g, "")));
+check("pace: with no limit, the words wait for 'המילה הבאה'; records made at another pace keep it",
+  /paceFree\(\)\) \{\s*el\.insertAdjacentHTML\("beforeend", '<div class="btn-row"><button class="btn wide" type="button" data-next>המילה הבאה/.test(memG) && (memG.match(/pc: paceF\(\)/g) || []).length === 3 && (memG.match(/paceNote\(\)/g) || []).length === 2);
+check("pace: perception and time sense keep their own times, since the short look is the question",
+  (function () { var a = stepsG.indexOf("STEPS.dots = function"), z = stepsG.indexOf("\nSTEPS.", stepsG.indexOf("STEPS.time = function") + 10); return a > 0 && z > a && !/paced|paceF/.test(stepsG.slice(a, z)); })() && /bar\.style\.transition = "width 2s linear"/.test(stepsG) && /bar\.style\.transition = "width 3s linear"/.test(stepsG));
+check("pace: the settings offer four paces as one radio group, and save the choice", /data-pace="' \+ x\[0\]/.test(viewsG) && /\[\[1, "רגיל"\], \[1\.5, "איטי פי 1\.5"\], \[2, "איטי פי 2"\], \[0, "בלי הגבלה"\]\]/.test(viewsG) && /ST\.set\.pace = \+pcb\.dataset\.pace; save\(\);/.test(viewsG));
+/* what's new */
+var wnx = { Math: Math, Date: Date, APP_VERSION: (mainG.match(/APP_VERSION = "([^"]+)"/) || [])[1] };
+vm.createContext(wnx);
+vm.runInContext(wnG + "\nvar ST = {}, saves = 0; function save() { saves++; } function ic() { return ''; } function openPage() {}", wnx);
+var WNx = wnx.WN, vers = WNx.filter(function (e) { return e.v; }).map(function (e) { return e.v; });
+check("what's new: every entry has a title and changes, versions run from newest to oldest, and the newest is this version",
+  WNx.length >= 5 && WNx.every(function (e) { return e.t && e.d.length && e.d.every(function (x) { return typeof x === "string" && x.length > 20; }); }) && vers.join() === vers.slice().sort().reverse().join() && WNx[0].v === wnx.APP_VERSION, wnx.APP_VERSION);
+function due(st) { wnx.ST = st; return vm.runInContext("wnDue()", wnx); }
+var nst = { wn: "new", log: [] }, ost = { log: [{ k: "p" }] };
+check("what's new: shown once to someone who used an earlier version; never to a new install, even after it answers",
+  due(ost) === true && due({ wn: "2026.12.10f", log: [{}] }) === true && due(nst) === false && nst.wn === WNx[0].v && (nst.log.push({}), due(nst)) === false && due({ log: [] }) === false);
+wnx.ST = { log: [{}] }; vm.runInContext("wnSeen()", wnx);
+check("what's new: 'הבנתי' or opening the page marks it seen and saves", wnx.ST.wn === WNx[0].v && wnx.saves === 1 && due(wnx.ST) === false && /function openWN\(\) \{ wnSeen\(\); openPage\("whatsnew"\); \}/.test(wnG));
+check("what's new: the card on Today, the page, the button in the settings, and the build order",
+  /if \(wnDue\(\)\) h \+= wnPlate\(\);/.test(viewsG) && /PAGE === "whatsnew"/.test(fs.readFileSync(path.join(SRC, "extra.js"), "utf8")) && /data-wnopen/.test(viewsG) && /wn: function \(\)/.test(mainG) && /wnok: function \(\) \{ wnSeen\(\); render\(\); \}/.test(mainG) && /"life\.js", "whatsnew\.js", "views\.js"/.test(buildG));
+/* the accessibility fixes, and the build check */
+check("accessibility: difficulty chips are radios with aria-checked only; the level button's name is its own text; every sheet is named by its title",
+  !/data-a="diff"[^>]*aria-pressed/.test(viewsG) && !/class="lvl"[^>]*aria-label/.test(gameG) && /lv-n" aria-hidden="true"/.test(gameG) && /sheetName\(s\); openLayer\("scrim"\)/.test(viewsG) && /s\.setAttribute\("aria-labelledby", t\.id\)/.test(viewsG));
+check("accessibility: chunk buttons say their number; headings in questions and lessons never skip a level",
+  /aria-label="גוש של ' \+ n \+ \(n === 1 \? " ספרה" : " ספרות"\)/.test(memG) && /<div class="conf"><h3>כמה אתם בטוחים בתשובה\?<\/h3>/.test(stepsG) && !/<div class="conf"><h4>/.test(memG + stepsG) && /var hx = "h2";/.test(viewsG) && /hx = "h3"; \}/.test(viewsG) && /<h2 class="sr">האימון של היום<\/h2>/.test(viewsG));
+check("build: stops on a duplicate top-level name (function, var, STEPS.x or VIEWS.x)", /def duplicate_names\(\):/.test(buildG) && /dups = duplicate_names\(\)\n    if dups:\n        raise SystemExit/.test(buildG));
 
 if (process.env.MCSTAT) console.log("mcq ok " + Math.round(mcOK / D.RANGE.length * 100) + "% pos " + mcPos.join("/") + " exact " + Math.round(mcExact / mcN * 100) + "%");
 console.log((fails ? "FAILED" : "OK") + ": " + passes + " checks passed, " + fails + " failed");

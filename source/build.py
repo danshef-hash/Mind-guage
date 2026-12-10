@@ -5,9 +5,9 @@ import base64, json, os, re, shutil, asyncio, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
 DIST = os.path.join(ROOT, "dist")
-VERSION = "mg-2026-12-10f"
+VERSION = "mg-2026-12-10g"
 JS_ORDER = ["dataguard.js", "data_cal.js", "data_think.js", "data_mem.js", "data_more.js", "data_mem2.js", "data_bank2.js", "data_bank3.js", "data_bank4.js", "data_bank5.js", "data_think2.js", "data_think3.js", "data_think4.js", "data_bias.js", "data_read.js", "data_fermi2.js", "data_past.js", "data_diff.js", "data_src.js", "data_fixes.js", "data_acc.js", "data_ixbase.js", "lessons_a.js", "lessons_b.js", "lessons_c.js",
-            "ids.js", "core.js", "store.js", "learn.js", "gen.js", "game.js", "figs.js", "steps.js", "mem.js", "extra.js", "choice.js", "challenge.js", "people.js", "lists.js", "nums.js", "biasme.js", "bench.js", "life.js", "views.js", "main.js"]
+            "ids.js", "core.js", "store.js", "learn.js", "gen.js", "game.js", "figs.js", "steps.js", "mem.js", "extra.js", "choice.js", "challenge.js", "people.js", "lists.js", "nums.js", "biasme.js", "bench.js", "life.js", "whatsnew.js", "views.js", "main.js"]
 
 HEB_RANGE = "U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F"
 LAT_RANGE = ("U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, "
@@ -29,7 +29,30 @@ def font_face(file, rng):
 NAV = [("today", "היום"), ("cal", "כיול"), ("mem", "זיכרון"), ("think", "חשיבה"), ("prog", "התקדמות")]
 
 
+def duplicate_names():
+    """All the JavaScript runs in one function scope, so a second top-level function or var with the same name, or a second
+    STEPS.x / VIEWS.x, silently replaces the first. Returns every such name with the files that declare it."""
+    seen, dups = {}, {}
+    pat = re.compile(r"^(?:function\s+(\w+)\s*\(|var\s+(\w+)\b|((?:STEPS|VIEWS)\.\w+)\s*=\s*function\b)")
+    for name in JS_ORDER:
+        for no, line in enumerate(read(name).split("\n"), 1):
+            m = pat.match(line)
+            if not m:
+                continue
+            key = m.group(1) or m.group(2) or m.group(3)
+            where = f"{name}:{no}"
+            if key in seen:
+                dups.setdefault(key, [seen[key]]).append(where)
+            else:
+                seen[key] = where
+    return dups
+
+
 def build_html():
+    dups = duplicate_names()
+    if dups:
+        raise SystemExit("Duplicate top-level names (the later one silently replaces the earlier):\n" +
+                         "\n".join(f"  {k}: {', '.join(v)}" for k, v in sorted(dups.items())))
     css = font_face("rubik-hebrew-wght-normal.woff2", HEB_RANGE) + font_face("rubik-latin-wght-normal.woff2", LAT_RANGE) + read("style.css")
     js = "\n".join(read(n) for n in JS_ORDER)
     js = "/*! Mind Gauge. Copyright (c) 2026 Daniel Shefer. All rights reserved. See LICENSE. */\n" + '(function(){"use strict";\n' + js + "\n})();"

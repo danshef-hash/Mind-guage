@@ -159,7 +159,7 @@ function levelInfo() {
 }
 function levelStrip() {
   var li = levelInfo();
-  return '<button class="lvl" type="button" data-a="tab" data-v="prog" aria-label="רמה ' + li.L + '"><span class="lv-n">' + li.L + '</span><span class="lv-t"><b>רמה ' + li.L + ": " + li.t + '</b><span class="bar"><i style="width:' + li.pct + '%"></i></span></span><span class="lv-x"><bdi>' + li.into + " / " + li.need + "</bdi> XP</span></button>";
+  return '<button class="lvl" type="button" data-a="tab" data-v="prog"><span class="lv-n" aria-hidden="true">' + li.L + '</span><span class="lv-t"><b>רמה ' + li.L + ": " + li.t + '</b><span class="bar"><i style="width:' + li.pct + '%"></i></span></span><span class="lv-x"><bdi>' + li.into + " / " + li.need + "</bdi> XP</span></button>";
 }
 function achCard() {
   var li = levelInfo(), got = ACH.filter(function (a) { return ST.ach[a.id]; }).length;

@@ -9,6 +9,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "dist")
 FAILS, PASSES = [], []
+APPV = re.search(r'APP_VERSION = "([^"]+)"', open(os.path.join(ROOT, "src", "main.js"), encoding="utf8").read()).group(1)
 
 
 def check(name, ok, info=""):
@@ -925,6 +926,164 @@ async def stage_f_checks(b, URL):
     await ctx.close()
 
 
+# axe-core, the engine behind Lighthouse's accessibility audit, pinned in CI (see .github/workflows). Locally: AXE_PATH, or
+# npm install --prefix source/tests --no-save axe-core@4.14.1
+AXE_PATH = os.environ.get("AXE_PATH") or os.path.join(ROOT, "tests", "node_modules", "axe-core", "axe.min.js")
+AXE_RUN = """async () => { const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }, resultTypes: ['violations'] });
+  return r.violations.map(v => v.id + ' (' + v.nodes.length + '): ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')); }"""
+
+async def a11y_checks(b, URL):
+    """axe on every screen, sheet, page and kind of question, in both themes: no violation of WCAG 2.2 AA or best practice."""
+    if not os.path.exists(AXE_PATH):
+        check("accessibility: axe-core is installed (set AXE_PATH, or npm install --prefix source/tests axe-core)", not os.environ.get("AXE_REQUIRED"), AXE_PATH)
+        print("  (axe-core not found: accessibility audit skipped)"); return
+    AXE = open(AXE_PATH, encoding="utf8").read()
+    found = {}
+    for theme in ("dark", "light"):
+        ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+        pg = await ctx.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        await pg.goto(URL); await pg.wait_for_timeout(400)
+        st = seed_rich(); st["set"]["theme"] = theme
+        await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", st); await pg.reload(); await pg.wait_for_timeout(900)
+        async def audit(name):
+            if not await pg.evaluate("typeof axe !== 'undefined'"): await pg.add_script_tag(content=AXE)
+            found.setdefault(name, {})[theme] = await pg.evaluate(AXE_RUN)
+        async def tab(t):
+            await pg.goto(URL); await pg.wait_for_timeout(350); await pg.click(f'[data-tab="{t}"]'); await pg.wait_for_timeout(350)
+        async def run(t, v, name=None):
+            await tab(t); await pg.locator(f'[data-a="prac"][data-v="{v}"]').first.click(); await pg.wait_for_timeout(800)
+            await audit(name or ("question: " + v))
+        for t in ("today", "cal", "mem", "think", "prog"):
+            await tab(t)
+            if t == "prog":
+                closed = pg.locator("#view details:not([open]) > summary")
+                while await closed.count(): await closed.first.click(); await pg.wait_for_timeout(30)
+            await audit("screen: " + t)
+            if t == "cal":   # the link inside the difficulty note was 22px tall; inline links now have a 48px touch area
+                inl = await pg.evaluate("Array.from(document.querySelectorAll('#view .link.inl')).filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height))")
+                check(f"accessibility ({theme}): the inline link to 'מה האפליקציה למדה' has a 48px touch area", inl and min(inl) >= 48, str(inl))
+        # sheets, pages and a lesson
+        await tab("today"); await pg.locator('[data-a="settings"]').click(); await pg.wait_for_timeout(400); await audit("sheet: settings")
+        await tab("prog"); await pg.evaluate("() => { const d = document.querySelector('#view [data-a=ach]').closest('details'); if (d) d.querySelector('summary').click(); }"); await pg.wait_for_timeout(200)
+        await pg.locator('#view [data-a="ach"]').first.click(); await pg.wait_for_timeout(400); await audit("sheet: achievement")
+        for pgn, t in (("learn", "prog"), ("journal", "cal"), ("plan", "cal"), ("people", "mem"), ("lists", "mem"), ("nums", "mem")):
+            await tab(t); await pg.locator(f'#view [data-a="{pgn}"]').first.click(); await pg.wait_for_timeout(500)
+            await audit("page: " + pgn)
+        await tab("today"); await pg.locator('[data-a="settings"]').click(); await pg.wait_for_timeout(400); await pg.locator("#sheet [data-wnopen]").click(); await pg.wait_for_timeout(600); await audit("page: what's new")
+        await tab("cal"); await pg.evaluate("() => document.querySelector('#view [data-a=\"journal\"]').click()"); await pg.wait_for_timeout(400)
+        await pg.locator('#pageBody [data-pa="new"]').first.click(); await pg.wait_for_timeout(400); await audit("sheet: new prediction")
+        await tab("cal"); await pg.locator('#view [data-a="lesson"]').first.click(); await pg.wait_for_timeout(600); await audit("lesson")
+        # every kind of question, and the feedback after an answer
+        for t, vs in (("cal", ("range", "bin", "mcq", "levels", "spies", "past", "per", "time", "selfpred")), ("mem", ("srs", "read", "words", "palace", "pegs", "chunk", "digits", "grid")),
+                      ("think", ("trap", "prob", "bayes", "bias", "cause", "fermi"))):
+            for v in vs: await run(t, v)
+        await run("cal", "bin", "feedback: statement")
+        await pg.locator("#playBody [data-tf]").first.click(); await pg.wait_for_timeout(250)
+        await pg.locator("#playBody [data-c]").first.click(); await pg.wait_for_timeout(500); await audit("feedback: statement")
+        await run("cal", "bin", "summary")
+        await drive(pg); await audit("summary")
+        await tab("today"); await pg.locator('#view [data-a="daily"]').first.click(); await pg.wait_for_timeout(700); await audit("daily session")
+        check(f"accessibility ({theme}): no page errors while auditing", not errs, "; ".join(errs[:2]))
+        await ctx.close()
+    for name, by in found.items():
+        bad = [f"{th}: {v}" for th, vs in by.items() for v in vs]
+        check(f"accessibility: axe finds nothing (WCAG 2.2 AA and best practice), dark and light: {name}", not bad and len(by) == 2, "; ".join(bad[:3]))
+
+async def stage_g_checks(b, URL):
+    """Stage G: what's new after an update, and the display pace (WCAG 2.2.1)."""
+    ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    pg = await ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    async def mg(): return json.loads(await pg.evaluate("localStorage.getItem('mg1')"))
+    async def put(st):
+        await pg.evaluate("s=>localStorage.setItem('mg1',JSON.stringify(s))", st); await pg.reload(); await pg.wait_for_timeout(900)
+    async def prac(tab, v):
+        await pg.goto(URL); await pg.wait_for_timeout(450); await pg.click(f'[data-tab="{tab}"]'); await pg.wait_for_timeout(250)
+        await pg.locator(f'[data-a="prac"][data-v="{v}"]').first.click(); await pg.wait_for_timeout(600)
+    async def word(): return await pg.locator("#playBody [data-w]").inner_text()
+    async def pace_to(v):
+        S = await mg(); S["set"]["pace"] = v; await put(S)
+    card = pg.locator("#view [data-wncard]")
+
+    # --- what's new: a new install has nothing to tell, even after it answers
+    await pg.goto(URL); await pg.wait_for_timeout(700)
+    check("what's new: no card on a new install", await card.count() == 0)
+    await prac("cal", "bin"); await drive(pg)
+    await pg.goto(URL); await pg.wait_for_timeout(600)
+    S = await mg()
+    check("what's new: still no card after a new install's first answers, and the version is kept as seen", await card.count() == 0 and S.get("wn") == APPV and len(S["log"]) > 0, str(S.get("wn")))
+    # --- a state saved by an earlier version
+    await put(seed())
+    ct = await card.inner_text() if await card.count() else ""
+    check("what's new: shown once on Today to someone who used an earlier version", await card.count() == 1 and "מה חדש" in ct, ct[:60])
+    await pg.locator('#view [data-a="wnok"]').click(); await pg.wait_for_timeout(300)
+    S = await mg()
+    check("what's new: 'הבנתי' hides it, saves it, and it stays hidden after a restart", await card.count() == 0 and S.get("wn") == APPV and (await pg.reload() or True) and (await pg.wait_for_timeout(700) or True) and await card.count() == 0)
+    old = seed(); old["wn"] = "2026.12.10d"; await put(old)
+    check("what's new: shown again after a later update", await card.count() == 1)
+    await pg.locator('#view [data-a="wn"]').click(); await pg.wait_for_timeout(500)
+    cards = pg.locator("#pageBody .card.wn")
+    first = await cards.first.inner_text() if await cards.count() else ""
+    check("what's new: the page lists the changes, newest first, and marks your version", await pg.locator("#pageTtl").inner_text() == "מה חדש" and await cards.count() >= 5 and "הגרסה שלכם" in first and APPV in first, first[:80])
+    check("what's new: opening the page counts as seen", (await mg()).get("wn") == APPV)
+    await pg.locator("#pageBody [data-wnback]").click(); await pg.wait_for_timeout(500)
+    check("what's new: 'חזרה' at the end of the page goes back to Today", await pg.locator("#page.open").count() == 0 and await pg.locator("#view .hero").count() == 1)
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+    await pg.locator('[data-a="settings"]').click(); await pg.wait_for_timeout(400)
+    await pg.locator("#sheet [data-wnopen]").click(); await pg.wait_for_timeout(700)
+    check("what's new: also in the settings, under 'על האפליקציה'", await pg.locator("#pageTtl").inner_text() == "מה חדש" and await pg.locator("#scrim.open").count() == 0)
+
+    # --- the display pace
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+    await pg.locator('[data-a="settings"]').click(); await pg.wait_for_timeout(400)
+    opts = pg.locator("#sheet [data-paceset] [role=radio]")
+    check("pace: the settings offer four paces, the normal one chosen", await opts.count() == 4 and await pg.locator('#sheet [data-pace="1"]').get_attribute("aria-checked") == "true" and await pg.locator("#sheet [data-paceset] [role=radiogroup]").get_attribute("aria-label") == "קצב תצוגה")
+    await pg.locator('#sheet [data-pace="2"]').click(); await pg.wait_for_timeout(250)
+    check("pace: a choice is saved and shown", (await mg())["set"]["pace"] == 2 and await pg.locator('#sheet [data-pace="2"]').get_attribute("aria-checked") == "true" and await pg.locator('#sheet [data-pace="1"]').get_attribute("aria-checked") == "false")
+    await prac("mem", "words"); await pg.locator("#playBody [data-n]").first.click(); await pg.wait_for_timeout(700)
+    w0 = await word(); await pg.wait_for_timeout(2700); w1 = await word(); await pg.wait_for_timeout(2800); w2 = await word()
+    check("pace: twice as slow, each word stays about 4.6 seconds instead of 2.3", w0 and w0 == w1 and w2 != w1, f"{w0} {w1} {w2}")
+    await pace_to(0)
+    await prac("mem", "words"); await pg.locator("#playBody [data-n]").first.click(); await pg.wait_for_timeout(700)
+    w0 = await word(); await pg.wait_for_timeout(3500); w1 = await word()
+    nb = pg.locator("#playBody [data-next]"); bb = await nb.bounding_box()
+    await nb.click(); await pg.wait_for_timeout(300); w2 = await word()
+    check("pace: with no limit each word waits for 'המילה הבאה' (a 48px button)", w0 == w1 and w2 != w1 and bb and bb["height"] >= 48 and "המילה הבאה" in await nb.inner_text(), f"{w0} {w1} {w2}")
+    check("practice run completes: words with no time limit", await drive(pg))
+    await prac("mem", "pegs"); await drive(pg, 2)
+    p0 = await pg.locator("#playBody .flash").inner_text() if await pg.locator("#playBody .flash").count() else ""
+    await pg.wait_for_timeout(7600)
+    p1 = await pg.locator("#playBody .flash").inner_text() if await pg.locator("#playBody .flash").count() else ""
+    check("pace: with no limit a pegs card does not move on by itself", p0 and p0 == p1, p0[:30])
+    await pace_to(1.5)
+    await prac("mem", "digits"); found, k = "", 0
+    while k < 300 and not found:
+        if await pg.locator("#playBody [data-pacenote]").count(): found = await pg.locator("#playBody [data-pacenote]").inner_text()
+        else: await drive(pg, 1)
+        k += 1
+    rec = (await mg())["mem"].get("dsf", {}).get("h", [])
+    check("pace: a measurement at another pace says so on its result, and is saved with the pace", "פי 1.5" in found and rec and rec[-1].get("pc") == 1.5, found[:60])
+    await pace_to(1)
+    await prac("mem", "digits"); await drive(pg, 300)
+    rec = (await mg())["mem"].get("dsf", {}).get("h", [])
+    check("pace: at the normal pace a record is as before", rec and "pc" not in rec[-1])
+
+    # --- touch targets and contrast for the card and the pace choice
+    for theme in ("dark", "light"):
+        old = seed(); old["set"]["theme"] = theme; await put(old)
+        small = await pg.evaluate("""Array.from(document.querySelectorAll('#view [data-wncard] button')).filter(e => e.offsetParent)
+            .map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 20), Math.round(r.height)]; }).filter(x => x[1] < 48)""")
+        cr = await pg.evaluate(CONTRAST, ["[data-wncard] h3", "[data-wncard] p", "[data-wncard] .btn"])
+        await pg.locator('[data-a="settings"]').click(); await pg.wait_for_timeout(400)
+        small += await pg.evaluate("""Array.from(document.querySelectorAll('#sheet [data-paceset] button, #sheet [data-wnopen]')).map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 20), Math.round(r.height)]; }).filter(x => x[1] < 48)""")
+        cr += await pg.evaluate(CONTRAST, ["[data-paceset] h4", "[data-paceset] p", "[data-paceset] button span", "[data-wnopen]"])
+        bad = [x for x in cr if x["r"] < 4.5]
+        check(f"what's new and pace ({theme}): 48px buttons and contrast of at least 4.5:1", not small and len(cr) >= 6 and not bad, str(small[:2]) + str(bad[:2]))
+    check("stage G: no page errors", not errs, "; ".join(errs[:3]))
+    await ctx.close()
+
+
 async def main():
     port = socket.socket(); port.bind(("127.0.0.1", 0)); PORT = port.getsockname()[1]; port.close()
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -1278,6 +1437,8 @@ async def main():
             await life_checks(b, URL)
             await stage_e_checks(b, URL)
             await stage_f_checks(b, URL)
+            await stage_g_checks(b, URL)
+            await a11y_checks(b, URL)
             await b.close()
     finally:
         srv.terminate()

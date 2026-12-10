@@ -32,7 +32,7 @@ var CONF2 = [[.5, "50%", "ניחוש"], [.6, "60%", "נטייה"], [.7, "70%", "
 function confSet(n) { if (n <= 2) return CONF2; return [[1 / n, Math.round(100 / n) + "%", "ניחוש"], [.5, "50%", "נטייה"], [.7, "70%", "בטוח"], [.9, "90%", "מאוד"], [.99, "99%", "ודאי"]]; }
 function confHTML(n, mir) {
   var set = confSet(n), hasM = mir && Object.keys(mir).length;
-  return '<div class="conf"><h4>כמה אתם בטוחים בתשובה?</h4><div class="cg' + (set.length === 5 ? " c5" : "") + '">' +
+  return '<div class="conf"><h3>כמה אתם בטוחים בתשובה?</h3><div class="cg' + (set.length === 5 ? " c5" : "") + '">' +
     set.map(function (c, i) { var m = hasM && mir[c[0]]; return '<button type="button" data-ci="' + i + '"><b class="ltr">' + c[1] + "</b><small>" + c[2] + "</small>" + (hasM ? '<em class="mir">' + (m ? "צדקתם <bdi>" + pct(m.acc) + "</bdi>" : "&nbsp;") + "</em>" : "") + "</button>"; }).join("") + "</div>" +
     (hasM ? '<p class="mir-note">מתחת לכל רמה: כמה צדקתם בה עד עכשיו. מכויל זה כשהמספרים קרובים לאחוז שמעליהם.</p>' : "") + "</div>";
 }

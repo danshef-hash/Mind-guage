@@ -143,6 +143,7 @@ VIEWS.today = function () {
     (oc != null ? '<div class="big ltr">' + signed(oc) + '</div><div class="lbl">' + (Math.abs(oc) <= 5 ? "נקודות מהכיול המושלם" : oc > 0 ? "נקודות ביטחון יתר" : "נקודות ביטחון חסר") + '</div><span class="verdict ' + vd.c + '">' + vd.t + "</span>"
       : '<div class="big" style="font-size:26px">המד מתכייל</div><div class="lbl">' + (o.n ? "עוד " + (10 - o.n) + " תשובות והמחוג יראה איפה אתם" : "אחרי 10 תשובות המחוג יראה אם יש לכם ביטחון יתר או חסר") + "</div>") +
     "</div>" + figsRow(o) + "</section>";
+  h += '<h2 class="sr">האימון של היום</h2>';
   var doneToday = ST.daily[dayNum()], due = srsDue().length, drill = todayDrill(), lc = listState().cur;
   var plan = dailyPlan();
   /* "הרשימה שלי": a list placed earlier waits for its check at the next visit, with no notifications */
@@ -151,6 +152,8 @@ VIEWS.today = function () {
   /* a backup reminder, with no notifications, and until a first monthly check is made, the opening check */
   if (bkDue()) h += bkPlate();
   if (benchNone()) h += basePlate();
+  /* after an update with changes you can see, once (whatsnew.js) */
+  if (wnDue()) h += wnPlate();
   var LA = plan.life ? plan.life.add : null, pnr = plan.nr + (LA && LA.type === "rng" ? 1 : 0), pnb = plan.nb + (LA && LA.type === "bin" ? 1 : 0);
   var parts = [["range", pnr === 1 ? "טווח אחד" : pnr + " טווחים"], ["bin", pnb === 1 ? "טענה אחת" : pnb + " נכון או לא"], [PR[drill] ? PR[drill].ic : "mem", DRILL_NAMES[drill]], ["think", plan.think === 1 ? "שאלת חשיבה" : plan.think + " שאלות חשיבה"]];
   if (pairsReady()) parts.unshift(["srs", "שליפה מהאימון הקודם"]);
@@ -188,7 +191,7 @@ VIEWS.cal = function () {
   h += '<h2 class="sec">נושאים לשאלות הידע</h2><div class="chips" role="group" aria-label="נושאים">' + Object.keys(CATS).map(function (k) { return '<button class="chip" type="button" data-a="cat" data-v="' + k + '" aria-pressed="' + (cats.indexOf(k) >= 0) + '">' + esc(CATS[k]) + "</button>"; }).join("") +
     '</div><p class="note">' + RANGE.length + " שאלות טווח ו-" + BIN.length + " טענות במאגר. שאלה לא חוזרת עד שעברתם על כל המאגר בנושאים שבחרתם. שאלות התפיסה והזמן לא תלויות בנושא.</p>";
   var dm = ST.set.diff || "auto", lvB = (ST.adapt && ST.adapt.b) || 2;
-  h += '<h2 class="sec">רמת הקושי</h2><div class="chips" role="radiogroup" aria-label="רמת הקושי">' + [["auto", "מותאם אישית"], ["mix", "מעורב"], ["easy", "קל"], ["hard", "קשה"]].map(function (x) { return '<button class="chip" type="button" role="radio" data-a="diff" data-v="' + x[0] + '" aria-checked="' + (dm === x[0]) + '" aria-pressed="' + (dm === x[0]) + '">' + x[1] + "</button>"; }).join("") +
+  h += '<h2 class="sec">רמת הקושי</h2><div class="chips" role="radiogroup" aria-label="רמת הקושי">' + [["auto", "מותאם אישית"], ["mix", "מעורב"], ["easy", "קל"], ["hard", "קשה"]].map(function (x) { return '<button class="chip" type="button" role="radio" data-a="diff" data-v="' + x[0] + '" aria-checked="' + (dm === x[0]) + '">' + x[1] + "</button>"; }).join("") +
     '</div><p class="note">' + (dm === "auto" ? "בכל נושא בנפרד, ובטווחים וגם בטענות, הקושי זז לפי התשובות שלכם, כדי שתצדקו בערך ב-70% מהמקרים. כך יש מקום לכל רמות הביטחון. את הרמה בכל נושא אפשר לראות ולתקן ב<button class=\"link inl\" type=\"button\" data-a=\"learn\">מה האפליקציה למדה עליכם</button>." : dm === "mix" ? "שליש קלות, שליש בינוניות ושליש קשות. זה המצב הטוב ביותר כדי לראות את אפקט ״קשה–קל״ בגרף ההתקדמות." : "כל השאלות יגיעו מהרמה הזו, כל עוד יש כאלה שעוד לא ראיתם.") + "</p>";
   h += '<h2 class="sec">שיעורים</h2>' + lessonRows("cal");
   return h;
@@ -466,16 +469,18 @@ function openLesson(id) {
   var L = lessonById(id); if (!L) return; CUR_LESSON = L;
   var sec = LESSONS.filter(function (x) { return x.sec === L.sec; }), idx = sec.indexOf(L), nxt = sec[idx + 1];
   var h = '<div class="ls-top"><small>' + esc(SECS[L.sec]) + ", שיעור " + (idx + 1) + " מתוך " + sec.length + "</small><h1>" + esc(L.t) + "</h1><p>" + esc(L.s) + ". כ-" + L.m + " דקות קריאה.</p></div>";
+  /* heading levels never skip one (axe: heading-order): an example before the first section heading is one level below the title */
+  var hx = "h2";
   L.b.forEach(function (b, i) {
     var t = b[0];
     if (t === "p") h += '<p class="ls-p">' + b[1] + "</p>";
-    else if (t === "h") h += '<h2 class="ls-h">' + b[1] + "</h2>";
-    else if (t === "ex") h += '<div class="ls-ex"><h4>' + b[1] + "</h4>" + b[2] + "</div>";
-    else if (t === "vs") h += '<div class="ls-vs"><div><h4>' + b[1][0] + "</h4>" + b[1][1] + "</div><div><h4>" + b[2][0] + "</h4>" + b[2][1] + "</div></div>";
+    else if (t === "h") { h += '<h2 class="ls-h">' + b[1] + "</h2>"; hx = "h3"; }
+    else if (t === "ex") h += '<div class="ls-ex"><' + hx + ">" + b[1] + "</" + hx + ">" + b[2] + "</div>";
+    else if (t === "vs") h += '<div class="ls-vs"><div><' + hx + ">" + b[1][0] + "</" + hx + ">" + b[1][1] + "</div><div><" + hx + ">" + b[2][0] + "</" + hx + ">" + b[2][1] + "</div></div>";
     else if (t === "sci") h += '<div class="ls-sci"><div class="lab">' + ic("flask") + "מה המחקר אומר</div>" + b[1] + "</div>";
     else if (t === "tip") h += '<div class="ls-tip"><div class="lab">' + ic("think") + "בפועל</div>" + b[1] + "</div>";
     else if (t === "fig") h += '<figure class="ls-fig">' + FIGS[b[1]]() + "</figure>";
-    else if (t === "key") h += '<div class="ls-key"><h4>בקצרה</h4><ul>' + b[1].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>";
+    else if (t === "key") h += '<div class="ls-key"><' + hx + ">בקצרה</" + hx + "><ul>" + b[1].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>";
     else if (t === "go") h += '<button class="btn soft wide" type="button" data-go="' + b[1] + '" style="margin:0 0 14px">' + ic(PR[b[1]] ? PR[b[1]].ic : b[1] === "journal" ? "journal" : b[1] === "plan" ? "time" : b[1] === "people" ? "names" : b[1] === "lists" ? "list" : b[1] === "nums" ? "hash" : "play") + esc(b[2]) + "</button>";
     else if (t === "q") {
       var ord = shuffle(b[2].map(function (_, k) { return k; }));
@@ -511,17 +516,21 @@ function lessonClick(e) {
 }
 
 /* ============ sheets ============ */
-function openSheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html; openLayer("scrim"); }
+function openSheet(html) { var s = $("#sheet"); s.innerHTML = '<div class="grab"></div>' + html; sheetName(s); openLayer("scrim"); }
+/* the dialog's accessible name is the sheet's own title (axe: aria-dialog-name) */
+function sheetName(s) { var t = s.querySelector("h2, h3"); if (t) { if (!t.id) t.id = "sheetTtl"; s.setAttribute("aria-labelledby", t.id); s.removeAttribute("aria-label"); } else { s.removeAttribute("aria-labelledby"); s.setAttribute("aria-label", "חלון"); } }
 function closeSheet() { history.back(); }
 function toastSheet(title, text) { openSheet("<h3>" + title + "</h3><p>" + text + '</p><button class="btn wide" type="button" data-sx>הבנתי</button>'); }
 function askExit() {
   openSheet('<h3>לצאת מהאימון?</h3><p>התשובות שכבר נתתם נשמרו, והן כבר נכנסו לגרף הכיול.' + (RUN && RUN.kind === "chal" ? " אתגר היום יסתיים עכשיו: השאלות שעוד לא עניתם עליהן יקבלו 0 נקודות, ואין אתגר נוסף היום." : "") + '</p><div class="btn-row"><button class="btn soft" type="button" data-sx>להמשיך</button><button class="btn" type="button" data-exit>לצאת</button></div>');
 }
 function openSettings() {
-  var th = ST.set.theme || "dark", reps = ST.reports || [], unsent = reps.filter(function (r) { return !r.sent; }), fl = (ST.flags.r || []).length + (ST.flags.b || []).length;
+  var th = ST.set.theme || "dark", pc = ST.set.pace == null ? 1 : ST.set.pace, reps = ST.reports || [], unsent = reps.filter(function (r) { return !r.sent; }), fl = (ST.flags.r || []).length + (ST.flags.b || []).length;
   openSheet('<h3>הגדרות</h3><h4 class="fh" style="margin-top:4px">מראה</h4><div class="seg" role="radiogroup" aria-label="מראה">' +
     [["dark", "כהה", "moon"], ["light", "בהיר", "sun"], ["auto", "לפי המכשיר", "auto"]].map(function (x) { return '<button type="button" role="radio" data-thm="' + x[0] + '" aria-checked="' + (th === x[0]) + '">' + ic(x[2]) + "<span>" + x[1] + "</span></button>"; }).join("") + "</div>" +
     '<button class="toggle" type="button" role="switch" aria-checked="' + (!!ST.set.haptic) + '" data-hap><span><b style="display:block;font-weight:600">רטט במשוב</b><span style="color:var(--mute);font-size:14px">רטט קצר בתשובה נכונה ושגויה, במכשירים שתומכים</span></span><span class="sw"></span></button>' +
+    '<div class="setsec" data-paceset><h4 class="fh">קצב תצוגה בתרגילי זיכרון</h4><p>כמה זמן מוצגים מילים, ספרות, משבצות וכרטיסים לפני שהם נעלמים או מתחלפים. ״בלי הגבלה״: מה שלומדים מחכה ל״הבא״, ורצפים מוצגים לאט פי 3. בתפיסה ובתחושת זמן הזמן הקצר הוא חלק מהשאלה, ולכן הוא לא משתנה.</p><div class="seg s4" role="radiogroup" aria-label="קצב תצוגה">' +
+    [[1, "רגיל"], [1.5, "איטי פי 1.5"], [2, "איטי פי 2"], [0, "בלי הגבלה"]].map(function (x) { return '<button type="button" role="radio" data-pace="' + x[0] + '" aria-checked="' + (pc === x[0]) + '"><span>' + x[1] + "</span></button>"; }).join("") + "</div></div>" +
     '<div class="setsec"><h4 class="fh">התאמה אישית</h4><p>האפליקציה לומדת מהתשובות שלכם ומתאימה את עצמה. אפשר לראות מה היא למדה, לתקן ולאפס.</p><button class="btn soft wide" type="button" data-learn>מה האפליקציה למדה עליכם</button></div>' +
     '<div class="setsec"><h4 class="fh">שמירת ההתקדמות</h4><p data-dgstat></p><button class="btn soft wide" type="button" data-dgopen>גיבוי ושחזור</button></div>' +
     '<div class="setsec"><h4 class="fh">דיווחים על טעויות בשאלות</h4><p>' + (reps.length ? "שמרתם " + plural(reps.length, "דיווח אחד", "דיווחים") + (unsent.length ? ", ו-" + plural(unsent.length, "אחד", "") + (unsent.length > 1 ? " מהם" : "") + " עוד לא נשלח." : ", וכולם נשלחו.") : "עוד לא דיווחתם על טעויות. בכל שאלת ידע יש קישור ״יש טעות בשאלה?״ מתחת למשוב.") + "</p>" +
@@ -533,6 +542,7 @@ function openSettings() {
     '<details class="more"><summary>פרטיות</summary><p class="cap">מידע כללי בלבד, ולא ייעוץ משפטי.</p><p>האפליקציה לא אוספת ולא שולחת שום נתון: אין חשבון, אין שרת, אין עוגיות מעקב ואין כלי מדידה. כל התשובות, התחזיות וההגדרות נשמרות רק בדפדפן במכשיר הזה, ונמחקות אם מוחקים את נתוני האתר או בוחרים ״איפוס״. קבצי האפליקציה נטענים מ-GitHub Pages, שרואה בקשות רשת רגילות כמו כל אתר, לפי המדיניות של GitHub (עשויה להשתנות). דיווח על טעות יוצא מהמכשיר רק אם בוחרים לפתוח אותו ב-GitHub, ושם הוא ציבורי.</p></details>' +
     '<details class="more"><summary>מקורות לחלק הכיול</summary><ul class="srcs">' + SOURCES.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></details>" +
     '<details class="more"><summary>זכויות יוצרים</summary><p>© ' + COPYRIGHT_YEAR + " " + COPYRIGHT_OWNER + ". " + COPYRIGHT_HE + "</p></details>" +
+    '<button class="btn soft wide" type="button" data-wnopen>' + ic("star") + "מה חדש בעדכונים האחרונים</button>" +
     '<p style="font-size:13px;color:var(--dim)">גרסה ' + APP_VERSION + '<br>© ' + COPYRIGHT_YEAR + " " + COPYRIGHT_OWNER + ". כל הזכויות שמורות.</p></div>" +
     '<button class="btn wide soft" type="button" data-sx>סגירה</button>');
   if (window.DG) DG.fill();
@@ -568,7 +578,9 @@ function sheetClick(e) {
   var tp = t.closest("[data-tp]"); if (tp && planClick(tp)) return;
   if (reportClick(t)) return;
   if (t.closest("[data-learn]")) { ACT.learn(); return; }
+  if (t.closest("[data-wnopen]")) { ACT.wn(); return; }
   var thb = t.closest("[data-thm]"); if (thb) { themeSet(thb.dataset.thm); return; }
+  var pcb = t.closest("[data-pace]"); if (pcb) { ST.set.pace = +pcb.dataset.pace; save(); $$("#sheet [data-pace]").forEach(function (b) { b.setAttribute("aria-checked", b === pcb ? "true" : "false"); }); haptic("tap"); return; }
   if (t.closest("[data-repall]")) { var us = ST.reports.filter(function (r) { return !r.sent; }); try { window.open(issueURL(us), "_blank", "noopener"); } catch (x) { } us.forEach(function (r) { r.sent = 1; }); save(); AFTER = openSettings; closeSheet(); return; }
   if (t.closest("[data-unflag]")) { ST.flags = { r: [], b: [] }; save(); AFTER = openSettings; closeSheet(); return; }
   if (predSheetClick(t)) return;

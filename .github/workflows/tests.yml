@@ -1,5 +1,6 @@
 # Runs on every push: checks the content, rebuilds the app from source/, makes sure the published
-# files match that build, and plays through the app in a headless browser (including offline).
+# files match that build, and plays through the app in a headless browser (including offline), with an axe-core
+# accessibility audit of every screen in both themes.
 name: tests
 on:
   push:
@@ -28,9 +29,12 @@ jobs:
           for f in index.html sw.js app.webmanifest manifest.webmanifest README.md; do
             cmp "source/dist/$f" "$f" || { echo "::error::$f at the root is not the build of source/. Rebuild and copy."; exit 1; }
           done
-      - name: Install browser
+      - name: Install browser and axe-core
         run: |
           pip install playwright
           python -m playwright install --with-deps chromium
-      - name: Browser checks
+          npm install --prefix source/tests --no-save --no-package-lock axe-core@4.14.1
+      - name: Browser checks (including the axe accessibility audit, which must run)
+        env:
+          AXE_REQUIRED: "1"
         run: python source/tests/test_browser.py source/dist

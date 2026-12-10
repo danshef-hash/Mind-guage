@@ -73,17 +73,25 @@ var KEY = "mg1", ST, LS_CAP = 5000;
 var LS_VALID = false, BOOT_SID = null, LS_GOOD = null, LS_FAILED = false, BOOT_REP = null, BOOT_LOGN = 0;
 function fresh() {
   return { v: 1, created: Date.now(), log: [], seen: {}, mem: {}, think: {}, fermi: [], meta: [], srs: {}, pending: null, days: {}, lessons: {}, sessions: [], daily: {}, chal: { res: [], cur: null }, people: { list: [] }, bme: { open: {}, res: [], seen: {}, nm: {} },
-    lists: { cur: null, res: [], ab: { n: 0, y: 0 } }, nums: { list: [] }, lifep: { last: -99, n: 0, made: 0 }, rpk: 0, bk: { q: 0, x: 0 }, rpf: [],
+    lists: { cur: null, res: [], ab: { n: 0, y: 0 } }, nums: { list: [] }, lifep: { last: -99, n: 0, made: 0 }, rpk: 0, bk: { q: 0, x: 0 }, rpf: [], wn: "new",
     reports: [], flags: { r: [], b: [] }, adapt: { b: 2 }, plans: [], learn: { src: {}, dw: {}, runs: [], adj: {}, on: { focus: 1, int: 1 }, len: "auto", rs: {} },
     ix: contentIx().packed, fixes: ixFixesAllDone(),
-    set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto" } };
+    set: { haptic: 1, cats: null, loci: null, pegsSeen: 0, theme: "dark", diff: "auto", pace: 1 } };
 }
 /* fill fields that older versions did not have. ix and fixes are left out on purpose: a state without them predates
    them, and ids.js reads that as "saved by v3.5 or earlier". rpf too: a state without it predates stage E, and ids.js
    fills it once from the Fermi questions met so far (rpBoot) */
+/* display pace (WCAG 2.2.1, stage G): 1 normal, 1.5 and 2 slower, 0 no time limit. Every timed display in the memory
+   drills is multiplied by paceF(). With no time limit, what you study (words, pegs, the memory palace) waits for "הבא",
+   and the drills that measure a span run three times slower, since there the pace is part of what is measured.
+   Perception and time sense keep their times: the short look is the question itself. */
+function paceF() { var p = ST && ST.set ? ST.set.pace : 1; return p === 0 ? 3 : p === 1.5 || p === 2 ? p : 1; }
+function paceFree() { return !!(ST && ST.set && ST.set.pace === 0); }
+function paced(ms) { return Math.round(ms * paceF()); }
+function paceNote() { return paceF() === 1 ? "" : '<p class="note" data-pacenote>בקצב תצוגה ' + (paceFree() ? "בלי הגבלת זמן (רצפים בקצב איטי פי 3)" : "איטי פי " + paceF()) + ". התוצאה נשמרת עם הקצב, וההשוואה לטווח הנפוץ פחות מדויקת.</p>"; }
 function normState(S) {
   var f = fresh();
-  for (var k in f) if (!(k in S) && k !== "ix" && k !== "fixes" && k !== "rpf") S[k] = f[k];
+  for (var k in f) if (!(k in S) && k !== "ix" && k !== "fixes" && k !== "rpf" && k !== "wn") S[k] = f[k];
   if (!S.set || typeof S.set !== "object") S.set = {};
   for (var s in f.set) if (!(s in S.set)) S.set[s] = f.set[s];
   if (!Array.isArray(S.log)) S.log = [];
