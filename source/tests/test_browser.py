@@ -33,11 +33,16 @@ def seed():
 
 
 async def vis(pg, sel):
+    """The first visible, enabled match. A drill can replace its buttons on a timer, so an element that is gone by the
+    time it is checked is skipped instead of being waited for."""
     loc = pg.locator("#playBody " + sel)
     for i in range(await loc.count()):
         el = loc.nth(i)
-        if await el.is_visible() and await el.is_enabled():
-            return el
+        try:
+            if await el.is_visible() and await el.is_enabled(timeout=1000):
+                return el
+        except Exception:
+            continue
     return None
 
 
